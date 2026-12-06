@@ -47,7 +47,7 @@ export default function Checkout() {
   const placeOrder = async () => {
     setErr('');
     if (!ship.name.trim() || !ship.phone.trim() || !ship.address.trim()) { setErr(lang === 'bn' ? 'ডেলিভারি তথ্য পূরণ করুন' : 'Please fill in delivery information'); return; }
-    if (payMethod !== 'cod' && !trxId.trim()) { setErr(lang === 'bn' ? 'ট্রানজেকশন আইডি দিন' : 'Enter the transaction ID'); return; }
+    if (payMethod !== 'cod' && payNum && !trxId.trim()) { setErr(lang === 'bn' ? 'ট্রানজেকশন আইডি দিন' : 'Enter the transaction ID'); return; }
     setBusy(true);
     try {
       const r = await api.post<{ order_code: string; status: string }>('/api/checkout', {
@@ -129,11 +129,21 @@ export default function Checkout() {
 
             {payMethod !== 'cod' ? (
               <div className="mt-3 space-y-3">
-                <div className="rounded-xl bg-sky-50 p-3 text-[12px] leading-relaxed text-sky-800">
-                  <p className="flex items-start gap-1.5"><Info size={14} className="mt-0.5 shrink-0" />
-                    {t('co.payInstruction', { n: advance, num: payNum, method: payMethod === 'bkash' ? t('co.bkash') : t('co.nagad') })}
-                  </p>
-                </div>
+                {payNum ? (
+                  <div className="rounded-xl bg-sky-50 p-3 text-[12px] leading-relaxed text-sky-800">
+                    <p className="flex items-start gap-1.5"><Info size={14} className="mt-0.5 shrink-0" />
+                      {t('co.payInstruction', { n: advance, num: payNum, method: payMethod === 'bkash' ? t('co.bkash') : t('co.nagad') })}
+                    </p>
+                  </div>
+                ) : (
+                  <div className="rounded-xl bg-amber-50 p-3 text-[12px] leading-relaxed text-amber-800">
+                    <p className="flex items-start gap-1.5"><Info size={14} className="mt-0.5 shrink-0" />
+                      {lang === 'bn'
+                        ? 'মোবাইল ব্যাংকিং নম্বর এখনো সেট করা হয়নি। অর্ডার করার পর আপনার ড্যাশবোর্ডে পেমেন্ট নির্দেশনা পাবেন, অথবা ক্যাশ অন ডেলিভারি বেছে নিন।'
+                        : 'Mobile-banking numbers have not been published yet. Choose Cash on Delivery, or place the order and you will receive payment instructions in your dashboard.'}
+                    </p>
+                  </div>
+                )}
                 <div className="grid gap-3 sm:grid-cols-2">
                   <Field label={t('co.trxId')}><input className="input font-mono" value={trxId} onChange={e => setTrxId(e.target.value)} placeholder="e.g. 8N7A2K9XYZ" /></Field>
                   <Field label={t('auth.payName') + ' (' + t('c.optional') + ')'}><input className="input" inputMode="tel" value={payNumber} onChange={e => setPayNumber(e.target.value)} /></Field>
@@ -165,7 +175,7 @@ export default function Checkout() {
           <div className="mt-3">
             <p className="label">{t('cart.voucher')}</p>
             <div className="flex gap-2">
-              <input className="input py-1.5 text-[12.5px] uppercase" value={voucher} onChange={e => { setVoucher(e.target.value); setVoucherErr(''); }} placeholder="WINTER10" />
+              <input className="input py-1.5 text-[12.5px] uppercase" value={voucher} onChange={e => { setVoucher(e.target.value); setVoucherErr(''); }} placeholder={lang === 'bn' ? 'ভাউচার কোড লিখুন' : 'Enter voucher code'} />
               <button type="button" onClick={applyVoucher} className="shrink-0 rounded-xl border border-slate-200 px-3 text-[12px] font-bold text-slate-600 hover:bg-slate-50">{t('cart.applyVoucher')}</button>
             </div>
             {voucherErr && <p className="mt-1 text-[11px] font-semibold text-red-600">{voucherErr}</p>}
@@ -176,6 +186,19 @@ export default function Checkout() {
             {discount > 0 && <div className="flex justify-between text-emerald-600"><dt>{t('c.discount')}</dt><dd className="font-semibold">−{fmt(discount)}</dd></div>}
             <div className="flex justify-between"><dt className="text-slate-500">{t('c.delivery')}</dt><dd className="font-semibold">{fmt(delivery)}</dd></div>
             <div className="flex justify-between border-t border-slate-100 pt-2 text-base"><dt className="font-extrabold">{t('c.total')}</dt><dd className="font-extrabold text-forest-900">{fmt(total)}</dd></div>
+            {cart.items.reduce((a, i) => a + i.cashback * i.qty, 0) > 0 && (
+              <div className="mt-1 rounded-lg bg-emerald-50 px-2.5 py-2">
+                <div className="flex justify-between text-[12px] font-bold text-emerald-700">
+                  <dt>💰 {lang === 'bn' ? 'ক্যাশব্যাক পাবেন' : 'Cashback you will earn'}</dt>
+                  <dd>{fmt(cart.items.reduce((a, i) => a + i.cashback * i.qty, 0))}</dd>
+                </div>
+                <p className="mt-0.5 text-[10.5px] leading-snug text-emerald-600">
+                  {lang === 'bn'
+                    ? 'ডেলিভারির পর ও রিটার্ন পিরিয়ড শেষে আপনার ওয়ালেটে যোগ হবে — অর্ডারের সময় কাটা হয় না।'
+                    : 'Added to your wallet after delivery and the return period — it is not deducted from this total.'}
+                </p>
+              </div>
+            )}
             {payMethod !== 'cod' && <div className="flex justify-between text-[11.5px] text-amber-700"><dt>{t('co.advance')}</dt><dd className="font-bold">{fmt(advance)}</dd></div>}
           </dl>
           {err && <p className="mt-2 rounded-lg bg-red-50 px-3 py-2 text-[12px] font-semibold text-red-600">{err}</p>}

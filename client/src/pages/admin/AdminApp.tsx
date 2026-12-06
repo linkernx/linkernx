@@ -39,7 +39,7 @@ export default function AdminApp() {
     { to: '/admin/cashback', icon: HandCoins, label: t('a.cashback') },
     { to: '/admin/customers', icon: Users, label: t('a.customers') + ' · ' + t('a.referrals') },
     { to: '/admin/withdrawals', icon: ArrowRightLeft, label: t('a.withdrawals') },
-    { to: '/admin/content', icon: LayoutGrid, label: t('a.homepage') + ' · ' + t('a.banners') + ' · ' + t('a.vouchers') },
+    { to: '/admin/content', icon: LayoutGrid, label: t('a.homepage') },
     { to: '/admin/reports', icon: ChartNoAxesColumn, label: t('a.reports') },
     { to: '/admin/settings', icon: Settings, label: t('a.settings') },
     { to: '/admin/logs', icon: ScrollText, label: t('a.audit') }

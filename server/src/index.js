@@ -269,7 +269,11 @@ app.get('/api/public/bootstrap', (_req, res) => {
     'affiliate_disclosure_en', 'affiliate_disclosure_bn', 'direct_cashback_note_en', 'direct_cashback_note_bn', 'return_period_days'];
   const pub = {};
   publicKeys.forEach(k => { if (s[k] !== undefined) pub[k] = s[k]; });
-  const categories = db.prepare('SELECT slug,name_en,name_bn,icon,banner,featured,is_offer,sort_order FROM categories WHERE visible=1 ORDER BY sort_order').all();
+  // Only categories that are visible AND actually contain products reach the storefront.
+  const categories = db.prepare(`SELECT slug,name_en,name_bn,icon,banner,featured,is_offer,sort_order
+    FROM categories c
+    WHERE c.visible = 1 AND EXISTS (SELECT 1 FROM products p WHERE p.category_id = c.id)
+    ORDER BY c.sort_order`).all();
   res.json({ settings: pub, categories });
 });
 
@@ -739,7 +743,10 @@ app.post('/api/notifications/:id/read', requireUser, (req, res) => {
 app.get('/api/admin/overview', requireAdmin, (_req, res) => {
   settle();
   const q = (sql, ...a) => db.prepare(sql).get(...a);
-  const directDelivered = q("SELECT COALESCE(SUM(total),0) s, COUNT(*) c FROM orders WHERE status='delivered'");
+  // Revenue and profit must exclude the delivery charge: the courier fee is
+  // collected from the customer and paid out to the courier, so it is not income.
+  const directDelivered = q("SELECT COALESCE(SUM(subtotal),0) s, COUNT(*) c FROM orders WHERE status='delivered'");
+  const deliveryCollected = q("SELECT COALESCE(SUM(delivery_charge),0) s FROM orders WHERE status='delivered'");
   const allOrders = q('SELECT COUNT(*) c FROM orders');
   const supplierCost = q(`SELECT COALESCE(SUM(oi.qty * p.supplier_cost),0) s FROM order_items oi
     JOIN orders o ON o.id = oi.order_id JOIN products p ON p.id = oi.product_id WHERE o.status='delivered'`);
@@ -756,6 +763,7 @@ app.get('/api/admin/overview', requireAdmin, (_req, res) => {
       total_orders: allOrders.c,
       supplier_cost_delivered: supplierCost.s,
       direct_gross_profit: Math.round((directDelivered.s - supplierCost.s) * 100) / 100,
+      delivery_fee_collected: deliveryCollected.s,
       affiliate_confirmed_commission: affCommission.s,
       affiliate_customer_cashback: affCashback.s,
       affiliate_linkernx_share: Math.round((affCommission.s - affCashback.s) * 100) / 100,

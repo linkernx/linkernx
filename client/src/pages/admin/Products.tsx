@@ -1,12 +1,13 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Pencil, Plus, Trash2 } from 'lucide-react';
+import { Pencil, Plus, Trash2, Upload, X } from 'lucide-react';
 import { api, ApiError } from '../../lib/api';
 import { useLang } from '../../i18n';
 import { useToast } from '../../lib/store';
 import { Field, Modal, Spinner, TypeBadge } from '../../components/ui';
 import { useFetch } from '../../lib/useFetch';
 import { AdminHead, LoadError, Money, PrivateField } from './ui';
+import { useConfirm } from '../../components/ConfirmDialog';
 
 interface P {
   id: number; slug: string; product_type: 'direct' | 'affiliate'; name_en: string; name_bn: string;
@@ -26,6 +27,27 @@ const empty = {
 };
 
 export default function Products() {
+  const confirm = useConfirm();
+  const [uploading, setUploading] = useState(false);
+
+  /* Upload a product image to the DB-backed media library (survives redeploys). */
+  const pickImage = async (file?: File | null) => {
+    if (!file) return;
+    setUploading(true);
+    try {
+      const dataUrl = await new Promise<string>((resolve, reject) => {
+        const fr = new FileReader();
+        fr.onload = () => resolve(String(fr.result));
+        fr.onerror = () => reject(new Error('read failed'));
+        fr.readAsDataURL(file);
+      });
+      const r = await api.post<{ url: string }>('/api/admin/media', { filename: file.name, data_url: dataUrl });
+      setForm((f: any) => ({ ...f, images: [f.images, r.url].filter(Boolean).join('\n') }));
+      push(t('c.saved'));
+    } catch (e: any) {
+      push(e instanceof ApiError ? (e.data?.error || e.message) : 'Upload failed', 'error');
+    } finally { setUploading(false); }
+  };
   const { t, lang, fmt } = useLang();
   const { push } = useToast();
   const { data: listData, error: listError, loading: listLoading, reload: reloadList } = useFetch<P[]>('/api/admin/products');
@@ -97,7 +119,13 @@ export default function Products() {
   };
 
   const del = async (p: P) => {
-    if (!confirm(`${t('c.delete')}: ${p.name_en}?`)) return;
+    const ok = await confirm({
+      title: t('c.delete'),
+      message: `${p.name_en} — ${lang === 'bn' ? 'মুছে ফেলতে চান? এটি ফেরানো যাবে না।' : 'Delete this product? This cannot be undone.'}`,
+      confirmLabel: t('c.delete'),
+      danger: true
+    });
+    if (!ok) return;
     try {
       const r = await api.del(`/api/admin/products/${p.id}`);
       push(r.archived ? (r.message || t('c.saved')) : t('c.deleted'), r.archived ? 'info' : 'success');
@@ -146,8 +174,8 @@ export default function Products() {
                   <td><span className={`chip ${p.status === 'active' ? 'bg-emerald-50 text-emerald-700' : p.status === 'hidden' ? 'bg-slate-100 text-slate-500' : 'bg-amber-50 text-amber-700'}`}>{p.status}</span></td>
                   <td>
                     <div className="flex gap-1">
-                      <button onClick={() => openEdit(p)} className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-brand-700" aria-label={t('c.edit')}><Pencil size={14} /></button>
-                      <button onClick={() => del(p)} className="rounded-lg p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600" aria-label={t('c.delete')}><Trash2 size={14} /></button>
+                      <button onClick={() => openEdit(p)} className="flex items-center gap-1 rounded-lg px-2 py-1.5 text-[11px] font-bold text-sky-600 hover:bg-sky-50 hover:text-sky-800"><Pencil size={12} /> {t('c.edit')}</button>
+                      <button onClick={() => del(p)} className="flex items-center gap-1 rounded-lg px-2 py-1.5 text-[11px] font-bold text-red-500 hover:bg-red-50 hover:text-red-700"><Trash2 size={12} /> {t('c.delete')}</button>
                     </div>
                   </td>
                 </tr>
@@ -176,8 +204,32 @@ export default function Products() {
           <Field label={t('a.nameBn')}><input className="input font-bangla" value={form.name_bn} onChange={e => setForm((f: any) => ({ ...f, name_bn: e.target.value }))} /></Field>
           <Field label={t('a.descEn')}><textarea className="input" rows={3} value={form.desc_en} onChange={e => setForm((f: any) => ({ ...f, desc_en: e.target.value }))} /></Field>
           <Field label={t('a.descBn')}><textarea className="input font-bangla" rows={3} value={form.desc_bn} onChange={e => setForm((f: any) => ({ ...f, desc_bn: e.target.value }))} /></Field>
-          <Field label={t('a.imageUrl')} hint={lang === 'bn' ? 'প্রতি লাইনে একটি URL' : 'One URL per line'}>
-            <textarea className="input font-mono text-[11px]" rows={2} value={form.images} onChange={e => setForm((f: any) => ({ ...f, images: e.target.value }))} />
+          <Field label={lang === 'bn' ? 'প্রোডাক্ট ছবি' : 'Product images'}>
+            <div className="space-y-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <label className={`flex cursor-pointer items-center gap-1.5 rounded-xl px-3 py-2 text-[11.5px] font-bold text-white ${uploading ? 'bg-slate-400' : 'bg-forest-900 hover:bg-forest-800'}`}>
+                  <Upload size={13} /> {uploading ? (lang === 'bn' ? 'আপলোড হচ্ছে…' : 'Uploading…') : (lang === 'bn' ? 'ছবি আপলোড করুন' : 'Upload image')}
+                  <input type="file" accept="image/png,image/jpeg,image/webp,image/gif" className="hidden" disabled={uploading}
+                    onChange={e => { pickImage(e.target.files?.[0]); e.target.value = ''; }} />
+                </label>
+                <span className="text-[10.5px] text-slate-400">{lang === 'bn' ? 'PNG/JPG/WebP · সর্বোচ্চ ৫MB' : 'PNG / JPG / WebP · max 5 MB'}</span>
+              </div>
+              {form.images && (
+                <div className="flex flex-wrap gap-2">
+                  {form.images.split('\n').filter(Boolean).slice(0, 4).map((src: string, i: number) => (
+                    <span key={i} className="relative">
+                      <img src={src} alt="" className="h-16 w-16 rounded-lg border border-slate-200 object-cover" />
+                      <button type="button" onClick={() => setForm((f: any) => ({ ...f, images: f.images.split('\n').filter((_: string, j: number) => j !== i).join('\n') }))}
+                        className="absolute -right-1.5 -top-1.5 grid h-5 w-5 place-items-center rounded-full bg-red-600 text-white" aria-label="Remove">
+                        <X size={11} />
+                      </button>
+                    </span>
+                  ))}
+                </div>
+              )}
+              <textarea className="input font-mono text-[11px]" rows={2} placeholder={lang === 'bn' ? 'অথবা প্রতি লাইনে একটি URL' : 'Or one image URL per line'}
+                value={form.images} onChange={e => setForm((f: any) => ({ ...f, images: e.target.value }))} />
+            </div>
           </Field>
           <Field label={t('c.price') + ' (৳)'}><input className="input" type="number" value={form.price} onChange={e => setForm((f: any) => ({ ...f, price: e.target.value }))} /></Field>
           <Field label={t('a.oldPrice') + ' (৳)'}><input className="input" type="number" value={form.old_price} onChange={e => setForm((f: any) => ({ ...f, old_price: e.target.value }))} /></Field>

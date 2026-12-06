@@ -191,10 +191,21 @@ function FlashSale({ items, settings }: { items: Product[]; settings: any }) {
   const { t, lang } = useLang();
   const [left, setLeft] = useState({ h: 0, m: 0, s: 0 });
   useEffect(() => {
-    const end = settings?.flash_sale?.end_at ? new Date(settings.flash_sale.end_at.replace(' ', 'T') + 'Z').getTime() : Date.now() + 864e5;
+    // Countdown target: explicit end date, otherwise the end of today (never >24h).
+    const explicit = settings?.flash_sale?.end_at
+      ? new Date(settings.flash_sale.end_at.replace(' ', 'T') + 'Z').getTime()
+      : null;
+    const endOfToday = () => {
+      const d = new Date();
+      d.setHours(23, 59, 59, 999);
+      return d.getTime();
+    };
     const tick = () => {
-      const d = Math.max(0, end - Date.now());
-      setLeft({ h: Math.floor(d / 36e5), m: Math.floor((d % 36e5) / 6e4), s: Math.floor((d % 6e4) / 1000) });
+      const end = explicit && explicit > Date.now() ? explicit : endOfToday();
+      const ms = Math.max(0, end - Date.now());
+      // cap at 23:59:59 so the UI never reads "64:37:34"
+      const capped = Math.min(ms, 86399999);
+      setLeft({ h: Math.floor(capped / 36e5), m: Math.floor((capped % 36e5) / 6e4), s: Math.floor((capped % 6e4) / 1000) });
     };
     tick();
     const id = setInterval(tick, 1000);
@@ -237,7 +248,7 @@ function FlashSale({ items, settings }: { items: Product[]; settings: any }) {
 }
 
 function HowItWorks() {
-  const { t } = useLang();
+  const { t, lang } = useLang();
   const steps = [
     { icon: '🛍️', t: 'home.step1.t', d: 'home.step1.d' },
     { icon: '💳', t: 'home.step2.t', d: 'home.step2.d' },
@@ -262,6 +273,30 @@ function HowItWorks() {
               <p className="mt-1 text-[11px] leading-relaxed text-emerald-100/70">{t(s.d)}</p>
             </div>
           ))}
+        </div>
+
+        {/* Honest cashback timing + exclusions (competitor pattern) */}
+        <div className="mt-4 grid gap-2 sm:grid-cols-3">
+          <div className="rounded-xl bg-white/5 p-3 ring-1 ring-white/10">
+            <p className="text-[10px] font-extrabold uppercase tracking-wide text-brand-300">
+              {lang === 'bn' ? 'ট্র্যাক হয়' : 'Tracks in'}
+            </p>
+            <p className="mt-0.5 text-[12px] font-bold text-white">{lang === 'bn' ? '১–৩ কর্মদিবস' : '1–3 working days'}</p>
+          </div>
+          <div className="rounded-xl bg-white/5 p-3 ring-1 ring-white/10">
+            <p className="text-[10px] font-extrabold uppercase tracking-wide text-brand-300">
+              {lang === 'bn' ? 'নিশ্চিত হয়' : 'Confirms in'}
+            </p>
+            <p className="mt-0.5 text-[12px] font-bold text-white">{lang === 'bn' ? 'রিটার্ন পিরিয়ড শেষে' : 'After the return period'}</p>
+          </div>
+          <div className="rounded-xl bg-white/5 p-3 ring-1 ring-white/10">
+            <p className="text-[10px] font-extrabold uppercase tracking-wide text-brand-300">
+              {lang === 'bn' ? 'প্রযোজ্য নয়' : 'Excludes'}
+            </p>
+            <p className="mt-0.5 text-[11px] font-bold leading-snug text-white">
+              {lang === 'bn' ? 'ডেলিভারি চার্জ, বাতিল অর্ডার, গিফট কার্ড' : 'Delivery fees, cancelled orders, gift cards'}
+            </p>
+          </div>
         </div>
       </div>
     </section>
@@ -344,18 +379,25 @@ export default function Home() {
   if (!data) return <Spinner />;
 
   const hero = byKey['hero'];
-  const get = (k: string) => byKey[k]?.items || [];
+  // Deduplicate across sections: a product appears only once per page load.
+  const seen = new Set<number>();
+  const get = (k: string) => {
+    const items = (byKey[k]?.items || []) as Product[];
+    const fresh = items.filter(p => !seen.has(p.id));
+    fresh.forEach(p => seen.add(p.id));
+    return fresh;
+  };
 
   return (
     <div className="pb-4">
       {hero && <HeroCarousel banners={hero.items as Banner[]} />}
       {byKey['trust'] && <TrustStrip />}
       {byKey['shortcuts'] && <Shortcuts />}
-      {byKey['vouchers'] && <VoucherRow vouchers={get('vouchers') as Voucher[]} />}
+      {byKey['vouchers'] && <VoucherRow vouchers={(byKey['vouchers']?.items || []) as unknown as Voucher[]} />}
 
       {byKey['daily'] && (
         <section className="container-app mt-8">
-          <SectionHead title={t('home.dailyDeals')} sub={site ? pick(byKey['daily'], 'title') : undefined} link="/products?sort=popular" />
+          <SectionHead title={t('home.dailyDeals')} sub={lang === 'bn' ? 'আজকের সবচেয়ে জনপ্রিয় পণ্য' : 'Today’s most popular products'} link="/products?sort=popular" />
           <HomeGrid items={get('daily')} />
         </section>
       )}
@@ -397,12 +439,18 @@ export default function Home() {
         </section>
       )}
 
-      {data.sections.filter(s => s.kind === 'category' && s.items.length > 0).map(s => (
-        <section key={s.key} className="container-app mt-10">
-          <SectionHead title={pick(s, 'title')} link={`/category/${s.config?.category}`} />
-          <HomeGrid items={s.items} />
-        </section>
-      ))}
+      {data.sections.filter(s => s.kind === 'category').map(s => {
+        // Same dedupe rule as the curated rails; skip the section if nothing is left.
+        const fresh = (s.items as Product[]).filter(p => !seen.has(p.id));
+        fresh.forEach(p => seen.add(p.id));
+        if (!fresh.length) return null;
+        return (
+          <section key={s.key} className="container-app mt-10">
+            <SectionHead title={pick(s, 'title')} link={`/category/${s.config?.category}`} />
+            <HomeGrid items={fresh} />
+          </section>
+        );
+      })}
 
       {byKey['recommended'] && (
         <section className="container-app mt-10">

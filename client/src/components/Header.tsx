@@ -126,8 +126,14 @@ export default function Header() {
       {/* top promo strip */}
       <div className="bg-forest-950 text-white">
         <div className="container-app flex h-8 items-center justify-between gap-2 text-[11px] font-medium">
-          <p className="truncate opacity-90">
-            {lang === 'bn' ? '🚚 ঢাকায় ৳৮০ · বাইরে ৳১৩০ · ক্যাশব্যাক সহ ডেলিভারি' : '🚚 Delivery ৳80 in Dhaka · ৳130 outside · Cashback on delivered orders'}
+          <p className="min-w-0 flex-1 truncate opacity-90">
+            {/* Mobile gets the short version so nothing is cut off mid-word */}
+            <span className="sm:hidden">
+              {lang === 'bn' ? '🚚 ৳৮০ ঢাকায় · ৳১৩০ বাইরে' : '🚚 ৳80 Dhaka · ৳130 outside'}
+            </span>
+            <span className="hidden sm:inline">
+              {lang === 'bn' ? '🚚 ঢাকায় ৳৮০ · বাইরে ৳১৩০ · ক্যাশব্যাক সহ ডেলিভারি' : '🚚 Delivery ৳80 in Dhaka · ৳130 outside · Cashback on delivered orders'}
+            </span>
           </p>
           <div className="flex shrink-0 items-center gap-1" role="group" aria-label={t('nav.language')}>
             <button onClick={() => setLang('en')} className={`rounded px-1.5 py-0.5 transition ${lang === 'en' ? 'bg-white/15 font-bold' : 'opacity-75 hover:opacity-100'}`}>English</button>

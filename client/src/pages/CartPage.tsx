@@ -68,12 +68,23 @@ export default function CartPage() {
           <h2 className="mb-3 text-base font-extrabold text-slate-900">{t('co.summary')}</h2>
           <dl className="space-y-2 text-[13px]">
             <div className="flex justify-between"><dt className="text-slate-500">{t('c.subtotal')}</dt><dd className="font-semibold">{fmt(cart.subtotal)}</dd></div>
-            <div className="flex justify-between"><dt className="text-slate-500">{t('c.delivery')} ({lang === 'bn' ? 'ঢাকা' : 'Dhaka'})</dt><dd className="font-semibold">{fmt(dDhaka)}+</dd></div>
+            <div className="flex justify-between">
+              <dt className="text-slate-500">{t('c.delivery')} ({lang === 'bn' ? 'ঢাকা' : 'Dhaka'})</dt>
+              <dd className="font-semibold">{fmt(dDhaka)}</dd>
+            </div>
             {cashbackTotal > 0 && (
               <div className="flex justify-between rounded-lg bg-emerald-50 px-2 py-1.5"><dt className="font-semibold text-emerald-700">💰 {t('c.cashback')}</dt><dd className="font-bold text-emerald-700">+{fmt(cashbackTotal)}</dd></div>
             )}
+            <div className="mt-1 flex justify-between border-t border-slate-200 pt-2.5 text-[15px]">
+              <dt className="font-extrabold text-slate-900">{t('c.total')}</dt>
+              <dd className="font-extrabold text-accent-600">{fmt(cart.subtotal + dDhaka)}</dd>
+            </div>
           </dl>
-          <p className="mt-2 text-[11px] leading-relaxed text-slate-400">{t('dash.ledgerNote')}</p>
+          <p className="mt-2 text-[11px] leading-relaxed text-slate-400">
+            {lang === 'bn'
+              ? 'ডেলিভারি চার্জ শেষ ধাপে ঠিকানা অনুযায়ী নির্ধারিত হয় (ঢাকার বাইরে ৳130)।'
+              : 'Final delivery charge is set by area at checkout (৳130 outside Dhaka).'}
+          </p>
           <button onClick={() => nav('/checkout')} className="mt-4 w-full rounded-xl bg-forest-900 py-3 text-sm font-bold text-white transition hover:bg-forest-800">
             {t('cart.checkout')}
           </button>

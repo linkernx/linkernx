@@ -4,9 +4,11 @@ import { api, ApiError } from '../../lib/api';
 import { useLang } from '../../i18n';
 import { useToast } from '../../lib/store';
 import { Field, Modal, Spinner } from '../../components/ui';
+import { useConfirm } from '../../components/ConfirmDialog';
 import { AdminHead } from './ui';
 
 export default function Categories() {
+  const confirm = useConfirm();
   const { t, lang } = useLang();
   const { push } = useToast();
   const [cats, setCats] = useState<any[] | null>(null);
@@ -43,7 +45,8 @@ export default function Categories() {
     catch (e: any) { push(e instanceof ApiError ? e.data?.error : t('c.error'), 'error'); }
   };
   const delCat = async (c: any) => {
-    if (!confirm(`${t('c.delete')}: ${c.name_en}?`)) return;
+    const ok = await confirm({ title: t('c.delete'), message: `${c.name_en}?`, confirmLabel: t('c.delete'), danger: true });
+    if (!ok) return;
     try { await api.del(`/api/admin/categories/${c.id}`); push(t('c.deleted')); loadAll(); }
     catch (e: any) { push(e instanceof ApiError ? e.data?.error : t('c.error'), 'error'); }
   };
@@ -78,8 +81,8 @@ export default function Categories() {
                   <td>{c.featured ? '⭐' : '—'}</td>
                   <td>
                     <div className="flex gap-1">
-                      <button onClick={() => { setEditId(c.id); setF({ ...c, visible: !!c.visible, featured: !!c.featured }); setModal('cat'); }} className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-brand-700"><Pencil size={14} /></button>
-                      <button onClick={() => delCat(c)} className="rounded-lg p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600"><Trash2 size={14} /></button>
+                      <button onClick={() => { setEditId(c.id); setF({ ...c, visible: !!c.visible, featured: !!c.featured }); setModal('cat'); }} className="flex items-center gap-1 rounded-lg px-2 py-1.5 text-[11px] font-bold text-slate-500 hover:bg-slate-100 hover:text-brand-700"><Pencil size={12} /> {t('c.edit')}</button>
+                      <button onClick={() => delCat(c)} className="flex items-center gap-1 rounded-lg px-2 py-1.5 text-[11px] font-bold text-red-500 hover:bg-red-50 hover:text-red-700"><Trash2 size={12} /> {t('c.delete')}</button>
                     </div>
                   </td>
                 </tr>
@@ -97,7 +100,7 @@ export default function Categories() {
                   <td className="text-[12.5px] font-bold text-slate-800">{s.name}</td>
                   <td className="text-[12px] text-slate-500">{s.contact || '—'}</td>
                   <td className="text-[12px] text-slate-500">{s.note || '—'}</td>
-                  <td><button onClick={() => { setEditId(s.id); setF({ ...s }); setModal('sup'); }} className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-brand-700"><Pencil size={14} /></button></td>
+                  <td><button onClick={() => { setEditId(s.id); setF({ ...s }); setModal('sup'); }} className="flex items-center gap-1 rounded-lg px-2 py-1.5 text-[11px] font-bold text-slate-500 hover:bg-slate-100 hover:text-brand-700"><Pencil size={12} /> {t('c.edit')}</button></td>
                 </tr>
               ))}
               {sups.length === 0 && <tr><td colSpan={4} className="py-8 text-center text-[12px] text-slate-400">—</td></tr>}

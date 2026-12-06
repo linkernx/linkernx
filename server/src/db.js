@@ -456,10 +456,11 @@ export function seed() {
     setSetting('min_withdrawal', 500);
     setSetting('referral_bonus', 30);
     setSetting('return_period_days', 7);
-    setSetting('demo_mode', true);
+    // Fresh installs start in PRODUCTION mode with NO invented payment numbers.
+    setSetting('demo_mode', false);
     setSetting('payment_numbers', {
-      bkash: { number: '01700000000', label: 'bKash (Demo — set your real number in Admin → Settings)' },
-      nagad: { number: '01700000000', label: 'Nagad (Demo — set your real number in Admin → Settings)' }
+      bkash: { number: '', label: 'bKash' },
+      nagad: { number: '', label: 'Nagad' }
     });
     setSetting('contact', {
       support_note_en: 'Support is handled through your dashboard and order pages. Real contact details will be published by the store admin.',
@@ -469,11 +470,9 @@ export function seed() {
     setSetting('affiliate_disclosure_en', 'Partner Deals are completed on the merchant\u2019s own website. Linkernx may earn a commission. Cashback depends on the merchant\u2019s verified commission and is never guaranteed before confirmation.');
     setSetting('affiliate_disclosure_bn', 'পার্টনার ডিল কেনাকাটা মার্চেন্টের নিজস্ব ওয়েবসাইটে সম্পন্ন হয়। লিংকারনেক্স কমিশন পেতে পারে। ক্যাশব্যাক মার্চেন্টের যাচাইকৃত কমিশনের উপর নির্ভর করে এবং নিশ্চিত হওয়ার আগে কখনো গ্যারান্টি দেওয়া হয় না।');
 
-    /* admin + demo customer */
-    const admin = db.prepare(`INSERT INTO users(full_name,email,mobile,password_hash,referral_code,role,email_verified)
+    /* admin only — real customers register themselves. No seed accounts. */
+    db.prepare(`INSERT INTO users(full_name,email,mobile,password_hash,referral_code,role,email_verified)
       VALUES(?,?,?,?,?, 'admin',1)`).run('Huzaif (Admin)', 'abuhuzaifasnote@gmail.com', null, hashPassword('@Link-7x@'), 'LNXADMIN');
-    const cust = db.prepare(`INSERT INTO users(full_name,email,mobile,password_hash,pay_number,pay_type,referral_code,role,email_verified)
-      VALUES(?,?,?,?,?,?,?, 'customer',1)`).run('Demo Customer', 'customer@demo.linkernx.com', '01711111111', hashPassword('Demo@1234'), '01711111111', 'bkash', 'LNXDEMO1');
 
     /* categories */
     const cats = [
@@ -600,13 +599,13 @@ export function seed() {
         cat: 'beauty-care', price: 205, q: 'Laikou Japan Sakura Sunscreen', feat: 0
       },
       {
-        slug: 'premium-cotton-winter-hoodie', name_en: 'Premium Cotton Winter Hoodie', name_bn: 'প্রিমিয়াম কটন শীতকালীন হুডি',
+        slug: 'premium-cotton-winter-hoodie', img: '/products/premium-cotton-winter-hoodie.svg', name_en: 'Premium Cotton Winter Hoodie', name_bn: 'প্রিমিয়াম কটন শীতকালীন হুডি',
         desc_en: 'Cotton-blend fleece hoodie for winter, available in multiple sizes and colors on Daraz. Confirm size chart with the seller.',
         desc_bn: 'শীতের জন্য কটন-ব্লেন্ড ফ্লিস হুডি, ডারাজে একাধিক সাইজ ও রঙে পাওয়া যায়। সাইজ চার্ট সেলারের সাথে নিশ্চিত করুন।',
         cat: 'winter-collection', price: 410, q: 'Premium Cotton Winter Hoodie', feat: 0
       },
       {
-        slug: 'before-the-coffee-gets-cold', name_en: 'Before the Coffee Gets Cold (Book)', name_bn: 'বিফোর দ্য কফি গেটস কোল্ড (বই)',
+        slug: 'before-the-coffee-gets-cold', img: '/products/before-the-coffee-gets-cold.svg', name_en: 'Before the Coffee Gets Cold (Book)', name_bn: 'বিফোর দ্য কফি গেটস কোল্ড (বই)',
         desc_en: "Toshikazu Kawaguchi's beloved novel about a Tokyo café where guests can travel in time. Check edition and language on Daraz.",
         desc_bn: 'তশিকাজু কাওয়াগুচির প্রিয় উপন্যাস — টোকিওর এক ক্যাফে যেখানে অতিথিরা সময় ভ্রমণ করতে পারেন। ডারাজে সংস্করণ ও ভাষা দেখে নিন।',
         cat: 'books', price: 78, q: 'Before the Coffee Gets Cold book', feat: 1
@@ -616,7 +615,7 @@ export function seed() {
       VALUES(?,?,?,?,?,?,?,?,?,0,'[]',?,?, 'active','Daraz',?,?,NULL,NULL,'manual_verification',?,?,?)`);
     aff.forEach((p, i) => {
       const url = darazQ(p.q);
-      insAff.run(p.slug, 'affiliate', p.name_en, p.name_bn, p.desc_en, p.desc_bn, catId(p.cat), JSON.stringify([`/products/${p.slug}.jpg`]), p.price,
+      insAff.run(p.slug, 'affiliate', p.name_en, p.name_bn, p.desc_en, p.desc_bn, catId(p.cat), JSON.stringify([p.img || `/products/${p.slug}.jpg`]), p.price,
         'Delivery, returns and warranty are handled by Daraz and the seller.',
         'ডেলিভারি, রিটার্ন ও ওয়ারেন্টি ডারাজ এবং সেলার পরিচালনা করে।',
         url, url, 4.3 + (i % 3) * 0.2, 120 + i * 63, p.feat);
@@ -653,28 +652,8 @@ export function seed() {
     /* ---------------- VOUCHERS ---------------- */
     const insV = db.prepare('INSERT INTO vouchers(code,title_en,title_bn,desc_en,desc_bn,discount_pct,min_spend,expires_at) VALUES(?,?,?,?,?,?,?,?)');
     insV.run('WINTER10', '10% off winter orders', 'শীতের অর্ডারে ১০% ছাড়', 'Get 10% off direct store orders above ৳1000. Applied at checkout.', '৳১০০০ এর বেশি ডিরেক্ট স্টোর অর্ডারে ১০% ছাড়। চেকআউটে প্রয়োগ হবে।', 10, 1000, '2026-02-28');
-    insV.run('FIRST50', '৳50 off your first order', 'প্রথম অর্ডারে ৳৫০ ছাড়', 'New customers save ৳50 on their first Linkernx Store order.', 'নতুন গ্রাহকরা প্রথম লিংকারনেক্স স্টোর অর্ডারে ৳৫০ সাশ্রয় করুন।', 5, 500, '2026-03-31');
+    insV.run('FIRST50', '10% off your first order — min ৳500', 'প্রথম অর্ডারে ১০% ছাড় — সর্বনিম্ন ৳৫০০', 'Save 10% (that is ৳50 on a ৳500 order). Applies once per customer.', '১০% সাশ্রয় (৳৫০০ অর্ডারে ৳৫০)। প্রতি গ্রাহকের জন্য একবার।', 10, 500, '2026-03-31');
 
-    /* ---------------- demo data: clicks / orders / referrals ---------------- */
-    // A delivered historical order for the demo customer (gives referrer eligibility + wallet history)
-    const demoUser = cust.lastInsertRowid;
-    const p1 = db.prepare("SELECT * FROM products WHERE slug='winter-hoodie'").get();
-    const orderCode = makeOrderCode();
-    const o = db.prepare(`INSERT INTO orders(code,user_id,status,subtotal,delivery_charge,total,advance_amount,pay_method,trx_id,ship_name,ship_phone,ship_address,ship_area,delivered_at,cashback_released_at)
-      VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,datetime('now','-12 days'),datetime('now','-5 days'))`)
-      .run(orderCode, demoUser, 'delivered', 800, 80, 880, 80, 'bkash', 'DEMOTRX1001', 'Demo Customer', '01711111111', 'House 12, Road 4, Dhanmondi, Dhaka', 'dhaka');
-    db.prepare('INSERT INTO order_items(order_id,product_id,name_en,name_bn,price,qty,cashback_each,variant) VALUES(?,?,?,?,?,?,?,?)')
-      .run(o.lastInsertRowid, p1.id, p1.name_en, p1.name_bn, 800, 1, 100, '{"Size":"L","Color":"Grey"}');
-    db.prepare("INSERT INTO payments(order_id,method,amount,trx_id,status,verified_by,verified_at) VALUES(?,?,?,?, 'verified',1,datetime('now','-18 days'))")
-      .run(o.lastInsertRowid, 'bkash', 80, 'DEMOTRX1001');
-    db.prepare(`INSERT INTO wallet_transactions(user_id,source_type,source_id,amount,status,note,confirmed_at) VALUES(?,?,?,?, 'confirmed',?,datetime('now','-5 days'))`)
-      .run(demoUser, 'direct', o.lastInsertRowid, 100, 'Cashback for order ' + orderCode);
-
-    // one recorded demo click
-    db.prepare(`INSERT INTO daraz_clicks(click_code,customer_id,product_id,product_name,product_price,destination_url,clicked_at)
-      VALUES(?,?,?,?,?,?,datetime('now','-2 days'))`)
-      .run(makeClickCode(), demoUser, db.prepare("SELECT id FROM products WHERE slug='lenovo-he05x-neckband'").get().id,
-        'Lenovo HE05X Neckband', 179, darazQ('Lenovo HE05X Neckband'));
   });
   tx();
   return { seeded: true };

@@ -1,5 +1,6 @@
 import React, { lazy, Suspense } from 'react';
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import { ConfirmProvider } from './components/ConfirmDialog';
 import Header from './components/Header';
 import Footer from './components/Footer';
 import { DemoBanner, Spinner } from './components/ui';
@@ -75,6 +76,7 @@ export default function App() {
   const isAdmin = pathname.startsWith('/admin');
   const isAuth = pathname === '/login' || pathname === '/register';
   return (
+    <ConfirmProvider>
     <div className="flex min-h-screen flex-col">
       <ScrollTop />
       {!isAdmin && <Header />}
@@ -121,5 +123,6 @@ export default function App() {
       </main>
       {!isAdmin && <Footer />}
     </div>
+    </ConfirmProvider>
   );
 }

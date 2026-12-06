@@ -27,7 +27,8 @@ export default function Logs({ reports }: { reports?: boolean }) {
             <div className="grid gap-4 lg:grid-cols-2">
               <section className="rounded-2xl border border-slate-100 bg-white shadow-card">
                 <h2 className="border-b border-slate-50 px-4 py-3 text-[13px] font-extrabold">{lang === 'bn' ? 'অর্ডার স্ট্যাটাস অনুযায়ী' : 'Orders by status'}</h2>
-                <table className="table">
+                <div className="table-wrap rounded-none border-0 shadow-none">
+                <table className="table min-w-[420px]">
                   <thead><tr><th>{t('c.status')}</th><th>Count</th><th>{t('c.total')}</th></tr></thead>
                   <tbody>
                     {rep.direct.orders_by_status.map((r: any) => (
@@ -35,6 +36,7 @@ export default function Logs({ reports }: { reports?: boolean }) {
                     ))}
                   </tbody>
                 </table>
+                </div>
               </section>
               <section className="rounded-2xl border border-slate-100 bg-white p-4 shadow-card">
                 <h2 className="mb-2 text-[13px] font-extrabold">{lang === 'bn' ? 'দায় ও পেমেন্ট' : 'Liabilities & payments'}</h2>
@@ -55,16 +57,20 @@ export default function Logs({ reports }: { reports?: boolean }) {
                 </div>
               </section>
             </div>
-            <section className="mt-4 rounded-2xl border border-slate-100 bg-white shadow-card">
-              <h2 className="border-b border-slate-50 px-4 py-3 text-[13px] font-extrabold">{lang === 'bn' ? 'ডারাজ সাবমিশন স্ট্যাটাস' : 'Daraz submissions by status'}</h2>
-              <table className="table">
-                <tbody>
-                  {rep.affiliate.submissions_by_status.map((r: any) => (
-                    <tr key={r.status}><td className="text-[12px]">{r.status.replaceAll('_', ' ')}</td><td className="text-[12px] font-bold">{r.c}</td></tr>
-                  ))}
-                </tbody>
-              </table>
-            </section>
+            {/* Only render when there is data — an empty card reads as "broken" */}
+            {rep.affiliate.submissions_by_status.length > 0 && (
+              <section className="mt-4 rounded-2xl border border-slate-100 bg-white shadow-card">
+                <h2 className="border-b border-slate-50 px-4 py-3 text-[13px] font-extrabold">{lang === 'bn' ? 'ডারাজ সাবমিশন স্ট্যাটাস' : 'Daraz submissions by status'}</h2>
+                <table className="table">
+                  <thead><tr><th>{t('c.status')}</th><th>Count</th></tr></thead>
+                  <tbody>
+                    {rep.affiliate.submissions_by_status.map((r: any) => (
+                      <tr key={r.status}><td className="text-[12px]">{r.status.replaceAll('_', ' ')}</td><td className="text-[12px] font-bold">{r.c}</td></tr>
+                    ))}
+                  </tbody>
+                </table>
+              </section>
+            )}
           </>
         )}
       </div>
@@ -85,7 +91,21 @@ export default function Logs({ reports }: { reports?: boolean }) {
                   <td className="text-[11.5px] text-slate-600">{l.admin_name}</td>
                   <td><span className="chip bg-slate-100 font-mono text-[10px] text-slate-600">{l.action}</span></td>
                   <td className="font-mono text-[10.5px] text-slate-400">{l.entity} {l.entity_id ? '#' + l.entity_id : ''}</td>
-                  <td className="max-w-[340px] truncate font-mono text-[10px] text-slate-400">{l.detail}</td>
+                  <td className="max-w-[340px]">
+                    <span className="block text-[11px] text-slate-600" title={String(l.detail || '')}>
+                      {(() => {
+                        if (!l.detail) return <span className="text-slate-300">—</span>;
+                        let v: any = l.detail;
+                        try { v = typeof v === 'string' ? JSON.parse(v) : v; } catch { return String(l.detail).slice(0, 90); }
+                        if (v === null || typeof v !== 'object') return String(v);
+                        const parts = Object.entries(v)
+                          .filter(([, x]) => x !== null && x !== '' && typeof x !== 'object')
+                          .slice(0, 3)
+                          .map(([k, x]) => `${k.replaceAll('_', ' ')}: ${String(x).slice(0, 28)}`);
+                        return parts.length ? parts.join(' · ') : '—';
+                      })()}
+                    </span>
+                  </td>
                 </tr>
               ))}
               {logs.length === 0 && <tr><td colSpan={5} className="py-10 text-center text-[12px] text-slate-400">—</td></tr>}

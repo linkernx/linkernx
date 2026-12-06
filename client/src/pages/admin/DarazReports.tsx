@@ -48,6 +48,8 @@ export default function DarazReports() {
   const [manual, setManual] = useState(false);
   const [mOrder, setMOrder] = useState('');
   const [mCommission, setMCommission] = useState('');
+  const [mSubId, setMSubId] = useState('');
+  const [mStatus, setMStatus] = useState('');
   const [busy, setBusy] = useState(false);
 
   const load = () => reloadData();
@@ -118,9 +120,14 @@ export default function DarazReports() {
     setBusy(true);
     try {
       await api.post('/api/admin/daraz-reports/commit', {
-        filename: 'manual-entry', rows: [{ daraz_order_id: mOrder.trim(), commission: mCommission !== '' ? Number(mCommission) : null }]
+        filename: 'manual-entry', rows: [{
+          daraz_order_id: mOrder.trim(),
+          sub_id: mSubId.trim() || null,
+          order_status: mStatus.trim() || null,
+          commission: mCommission !== '' ? Number(mCommission) : null
+        }]
       });
-      push(t('c.saved')); setMOrder(''); setMCommission(''); load();
+      push(t('c.saved')); setMOrder(''); setMCommission(''); setMSubId(''); setMStatus(''); load();
     } catch (e: any) { push(e instanceof ApiError ? e.data?.error : t('c.error'), 'error'); }
     finally { setBusy(false); }
   };
@@ -140,16 +147,33 @@ export default function DarazReports() {
             <div className="grid gap-2 sm:grid-cols-3">
               <Field label={t('dr.darazOrder')}><input className="input font-mono" value={mOrder} onChange={e => setMOrder(e.target.value)} /></Field>
               <Field label={lang === 'bn' ? 'কমিশন (৳)' : 'Commission (৳)'}><input className="input" type="number" value={mCommission} onChange={e => setMCommission(e.target.value)} /></Field>
-              <div className="flex items-end"><button onClick={commitManual} disabled={busy} className="w-full rounded-xl bg-forest-900 py-2.5 text-[12px] font-bold text-white">{t('c.save')}</button></div>
+              <Field label={lang === 'bn' ? 'সাব-আইডি (ঐচ্ছিক)' : 'Sub-ID (optional)'}><input className="input font-mono" value={mSubId} onChange={e => setMSubId(e.target.value)} placeholder="—" /></Field>
+              <Field label={lang === 'bn' ? 'অর্ডার স্ট্যাটাস (ঐচ্ছিক)' : 'Order status (optional)'}><input className="input" value={mStatus} onChange={e => setMStatus(e.target.value)} placeholder="e.g. Delivered" /></Field>
+              <div className="flex items-end sm:col-span-2"><button onClick={commitManual} disabled={busy} className="w-full rounded-xl bg-forest-900 py-2.5 text-[12px] font-bold text-white">{t('c.save')}</button></div>
+              <p className="text-[10.5px] leading-snug text-slate-400 sm:col-span-3">
+                {lang === 'bn'
+                  ? 'ম্যানুয়াল এন্ট্রি কখনো স্বয়ংক্রিয়ভাবে ক্যাশব্যাক দেয় না — মিল যাচাই করে অ্যাডমিন অনুমোদন করেন।'
+                  : 'Manual entries never auto-credit cashback — an admin must review the match first.'}
+              </p>
             </div>
           ) : (
             <>
-              <div className="grid gap-2 sm:grid-cols-3">
-                <Field label={lang === 'bn' ? 'রিপোর্ট ফাইল' : 'Report file'}>
-                  <input ref={fileRef} type="file" accept=".csv,text/csv" onChange={onFile} className="block w-full text-[11px] text-slate-500 file:mr-2 file:rounded-lg file:border-0 file:bg-slate-100 file:px-3 file:py-2 file:text-[11px] file:font-bold file:text-slate-600" />
-                </Field>
-                <Field label={lang === 'bn' ? 'শুরুর তারিখ' : 'Report from'}><input type="date" className="input" value={from} onChange={e => setFrom(e.target.value)} /></Field>
-                <Field label={lang === 'bn' ? 'শেষ তারিখ' : 'Report to'}><input type="date" className="input" value={to} onChange={e => setTo(e.target.value)} /></Field>
+              <div className="mb-3 flex flex-wrap items-center gap-2">
+                <label className="flex cursor-pointer items-center gap-1.5 rounded-xl bg-forest-900 px-3.5 py-2.5 text-[11.5px] font-bold text-white hover:bg-forest-800">
+                  <Upload size={13} /> {lang === 'bn' ? 'CSV ফাইল বাছুন' : 'Choose CSV file'}
+                  <input ref={fileRef} type="file" accept=".csv,text/csv" onChange={onFile} className="hidden" />
+                </label>
+                <span className="text-[11px] text-slate-500">
+                  {filename || (lang === 'bn' ? 'কোনো ফাইল বাছা হয়নি' : 'No file selected')}
+                </span>
+                <button onClick={doPreview} disabled={busy || !rawRows.length || !mapping.daraz_order_id}
+                  className="ml-auto rounded-xl bg-brand-700 px-4 py-2.5 text-[11.5px] font-bold text-white disabled:opacity-40">
+                  {busy ? (lang === 'bn' ? 'পড়া হচ্ছে…' : 'Reading…') : (lang === 'bn' ? 'প্রিভিউ দেখুন' : 'Preview import')}
+                </button>
+              </div>
+              <div className="grid gap-2 sm:grid-cols-2">
+                <Field label={lang === 'bn' ? 'রিপোর্ট শুরুর তারিখ' : 'Report from'}><input type="date" className="input" value={from} onChange={e => setFrom(e.target.value)} /></Field>
+                <Field label={lang === 'bn' ? 'রিপোর্ট শেষ তারিখ' : 'Report to'}><input type="date" className="input" value={to} onChange={e => setTo(e.target.value)} /></Field>
               </div>
 
               {headers.length > 0 && (
@@ -166,9 +190,6 @@ export default function DarazReports() {
                       </label>
                     ))}
                   </div>
-                  <button onClick={doPreview} disabled={busy || !mapping.daraz_order_id} className="mt-3 rounded-xl bg-brand-700 px-4 py-2 text-[12px] font-bold text-white disabled:opacity-50">
-                    {t('shop.search') === 'Search' ? 'Preview matches' : 'প্রিভিউ'}
-                  </button>
                 </div>
               )}
             </>

@@ -17,7 +17,7 @@ export interface Product {
 }
 
 export default function ProductCard({ p, compact }: { p: Product; compact?: boolean }) {
-  const { t, pick, lang } = useLang();
+  const { t, pick, lang, fmt } = useLang();
   const cart = useCart();
   const wish = useWishlist();
   const { push } = useToast();
@@ -68,11 +68,21 @@ export default function ProductCard({ p, compact }: { p: Product; compact?: bool
         <div className="flex items-center gap-1 text-[11px] text-slate-400">
           <Star size={11} className="fill-amber-400 text-amber-400" />
           <span className="font-semibold text-slate-500">{p.rating?.toFixed(1)}</span>
-          <span>· {p.sold} {t('c.reviews')}</span>
+          <span>· {p.sold.toLocaleString('en-US')}&nbsp;{t('c.reviews')}</span>
         </div>
         <div className="mt-auto flex flex-wrap items-center gap-1.5 pt-1">
           <Price value={p.price} old={p.old_price} size={compact ? 'sm' : 'md'} />
+          {p.old_price && p.old_price > p.price && (
+            <span className="rounded bg-red-50 px-1.5 py-0.5 text-[10px] font-extrabold text-red-600 ring-1 ring-inset ring-red-200">
+              {Math.round((1 - p.price / p.old_price) * 100)}% {t('c.off')}
+            </span>
+          )}
         </div>
+        {p.old_price && p.old_price > p.price && (
+          <p className="text-[10.5px] font-semibold text-emerald-600">
+            {lang === 'bn' ? 'সেভ' : 'You save'} {fmt(p.old_price - p.price)}
+          </p>
+        )}
         {isDirect ? (
           <div className="flex flex-wrap gap-1">
             {!!p.cashback && <CashbackChip amount={p.cashback} />}

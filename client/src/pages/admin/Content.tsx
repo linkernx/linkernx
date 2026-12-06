@@ -6,8 +6,10 @@ import { useToast } from '../../lib/store';
 import { Field, Modal, Spinner } from '../../components/ui';
 import { AdminHead, LoadError } from './ui';
 import { useFetch } from '../../lib/useFetch';
+import { useConfirm } from '../../components/ConfirmDialog';
 
 export default function Content() {
+  const confirm = useConfirm();
   const { t, lang } = useLang();
   const { push } = useToast();
   const [tab, setTab] = useState<'sections' | 'banners' | 'vouchers'>('sections');
@@ -59,7 +61,8 @@ export default function Content() {
     await toggleSection(s, { sort_order: s.sort_order + dir });
   };
   const delSection = async (s: any) => {
-    if (!confirm(`${t('c.delete')}: ${s.title_en}?`)) return;
+    const ok = await confirm({ title: t('c.delete'), message: `${s.title_en}?`, confirmLabel: t('c.delete'), danger: true });
+    if (!ok) return;
     await api.del(`/api/admin/sections/${s.id}`); load();
   };
 
@@ -82,9 +85,9 @@ export default function Content() {
 
   const editBanner = (b: any) => { setErr(''); setF({ ...b, enabled: !!b.enabled }); setModal('banner'); };
   const toggleBanner = async (b: any) => { await api.put(`/api/admin/banners/${b.id}`, { enabled: !b.enabled }); load(); };
-  const delBanner = async (b: any) => { if (!confirm(t('c.delete') + '?')) return; await api.del(`/api/admin/banners/${b.id}`); load(); };
+  const delBanner = async (b: any) => { const ok = await confirm({ title: t('c.delete'), message: `${b.title_en}?`, confirmLabel: t('c.delete'), danger: true }); if (!ok) return; await api.del(`/api/admin/banners/${b.id}`); load(); };
   const toggleVoucher = async (v: any) => { await api.put(`/api/admin/vouchers/${v.id}`, { active: !v.active }); load(); };
-  const delVoucher = async (v: any) => { if (!confirm(t('c.delete') + '?')) return; await api.del(`/api/admin/vouchers/${v.id}`); load(); };
+  const delVoucher = async (v: any) => { const ok = await confirm({ title: t('c.delete'), message: `${v.code}?`, confirmLabel: t('c.delete'), danger: true }); if (!ok) return; await api.del(`/api/admin/vouchers/${v.id}`); load(); };
 
   return (
     <div>
@@ -110,12 +113,19 @@ export default function Content() {
                     <p className="font-bangla text-[10px] text-slate-400">{s.title_bn}</p>
                   </td>
                   <td><span className="chip bg-slate-100 text-slate-600">{s.kind}</span></td>
-                  <td className="text-[10.5px] text-slate-400">{s.config}</td>
+                  <td className="text-[10.5px] text-slate-400">
+                    {(() => {
+                      let cfg: any = {};
+                      try { cfg = typeof s.config === 'string' ? JSON.parse(s.config || '{}') : (s.config || {}); } catch { cfg = {}; }
+                      if (cfg.category) return <span className="chip bg-brand-50 text-brand-700">{cfg.category}</span>;
+                      return <span className="text-slate-300">—</span>;
+                    })()}
+                  </td>
                   <td>
                     <div className="flex items-center gap-1">
-                      <button onClick={() => move(s, -1)} className="rounded p-1 text-slate-400 hover:bg-slate-100"><ChevronUp size={13} /></button>
-                      <span className="text-[11px]">{s.sort_order}</span>
-                      <button onClick={() => move(s, 1)} className="rounded p-1 text-slate-400 hover:bg-slate-100"><ChevronDown size={13} /></button>
+                      <button onClick={() => move(s, -1)} title={lang === 'bn' ? 'উপরে সরান' : 'Move up'} aria-label={lang === 'bn' ? 'উপরে সরান' : 'Move up'} className="rounded p-1 text-slate-400 hover:bg-slate-100"><ChevronUp size={13} /></button>
+                      <span className="text-[11px] font-semibold text-slate-500" title={lang === 'bn' ? 'অবস্থান' : 'Position'}>{s.sort_order + 1}</span>
+                      <button onClick={() => move(s, 1)} title={lang === 'bn' ? 'নিচে সরান' : 'Move down'} aria-label={lang === 'bn' ? 'নিচে সরান' : 'Move down'} className="rounded p-1 text-slate-400 hover:bg-slate-100"><ChevronDown size={13} /></button>
                     </div>
                   </td>
                   <td>
@@ -124,7 +134,7 @@ export default function Content() {
                       <span className={`absolute top-0.5 h-4 w-4 rounded-full bg-white transition ${s.enabled ? 'left-[18px]' : 'left-0.5'}`} />
                     </button>
                   </td>
-                  <td><button onClick={() => delSection(s)} className="rounded-lg p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600"><Trash2 size={14} /></button></td>
+                  <td><button onClick={() => delSection(s)} className="flex items-center gap-1 rounded-lg px-2 py-1.5 text-[11px] font-bold text-red-500 hover:bg-red-50 hover:text-red-700"><Trash2 size={12} /> {t('c.delete')}</button></td>
                 </tr>
               ))}
             </tbody>
@@ -148,7 +158,7 @@ export default function Content() {
               <p className="font-bangla text-[11px] text-slate-400">{b.title_bn}</p>
               <p className="mt-1 line-2 text-[11px] text-slate-500">{b.subtitle_en}</p>
               <div className="mt-2 flex items-center justify-between text-[10.5px] text-slate-400">
-                <span>{b.link} · #{b.sort_order}</span>
+                <span>{b.link} · {lang === 'bn' ? 'অবস্থান' : 'Position'} {b.sort_order + 1}</span>
                 <div className="flex gap-1">
                   <button onClick={() => editBanner(b)} className="rounded-lg bg-sky-50 px-2 py-1 text-[10px] font-bold text-sky-700">{lang === 'bn' ? 'সম্পাদনা' : 'Edit'}</button>
                   <button onClick={() => toggleBanner(b)} className={`rounded-lg px-2 py-1 text-[10px] font-bold ${b.enabled ? 'bg-amber-50 text-amber-700' : 'bg-emerald-50 text-emerald-700'}`}>{b.enabled ? (lang === 'bn' ? 'নিষ্ক্রিয়' : 'Disable') : (lang === 'bn' ? 'সক্রিয়' : 'Enable')}</button>
@@ -177,7 +187,7 @@ export default function Content() {
                   <td>
                     <button onClick={() => toggleVoucher(v)} className={`chip ${v.active ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500'}`}>{v.active ? t('a.statusActive') : t('a.statusHidden')}</button>
                   </td>
-                  <td><button onClick={() => delVoucher(v)} className="rounded-lg p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600"><Trash2 size={14} /></button></td>
+                  <td><button onClick={() => delVoucher(v)} className="flex items-center gap-1 rounded-lg px-2 py-1.5 text-[11px] font-bold text-red-500 hover:bg-red-50 hover:text-red-700"><Trash2 size={12} /> {t('c.delete')}</button></td>
                 </tr>
               ))}
             </tbody>

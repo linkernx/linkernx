@@ -2,6 +2,8 @@ import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { X, ShieldCheck, Store, ExternalLink, SearchX } from 'lucide-react';
 import { useLang } from '../i18n';
+import { useSite } from '../lib/site';
+// demo_mode gating
 
 export function Logo({ size = 'md', light = false }: { size?: 'sm' | 'md' | 'lg'; light?: boolean }) {
   const dims = size === 'lg' ? 'h-10 w-10' : size === 'sm' ? 'h-7 w-7' : 'h-9 w-9';
@@ -152,12 +154,14 @@ export function Spinner({ label }: { label?: string }) {
 }
 
 export function DemoBanner() {
-  const { lang } = useLang();
+  const site = useSite();
+  const rawDemo: any = site?.settings?.demo_mode;
+  const isDemo = rawDemo === true || rawDemo === 'true';
+  // Production: no banner at all. Only shows when demo mode is explicitly ON.
+  if (!isDemo) return null;
   return (
     <div className="border-b border-amber-200/60 bg-amber-50 px-3 py-1.5 text-center text-[11px] font-semibold text-amber-800">
-      {lang === 'bn'
-        ? 'ডেমো মোড: ক্যাশব্যাক সেটেলমেন্ট কয়েক মিনিটে হয় (প্রোডাকশনে রিটার্ন পিরিয়ড শেষে)। ইমেইল ডেলিভারি ও গুগল লগইনের জন্য সেটআপ প্রয়োজন।'
-        : 'Demo Mode: cashback settlement runs within a few minutes (production waits for the return period). Email delivery & Google login need the listed setup steps.'}
+      Demo mode is on — some data is sample data.
     </div>
   );
 }

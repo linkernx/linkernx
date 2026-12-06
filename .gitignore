@@ -6,3 +6,6 @@ server/uploads/
 deploy/backup-*.db
 *.tsbuildinfo
 .qa/
+server/data/*.db
+server/data/*.db-journal
+deploy/backup-*.json
