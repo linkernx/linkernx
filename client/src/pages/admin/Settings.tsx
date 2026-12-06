@@ -98,21 +98,30 @@ export default function Settings() {
         <section className="rounded-2xl border border-slate-100 bg-white p-4 shadow-card">
           <h2 className="mb-3 text-[13px] font-extrabold text-slate-900">{lang === 'bn' ? 'কনটেন্ট ও ডিসক্লোজার' : 'Content & disclosure'}</h2>
           <div className="space-y-2">
-            <Field label="Affiliate disclosure (EN)"><textarea className="input" rows={2} value={s.affiliate_disclosure_en || ''} onChange={e => setS({ ...s, affiliate_disclosure_en: e.target.value })} /></Field>
-            <Field label="Affiliate disclosure (BN)"><textarea className="input font-bangla" rows={2} value={s.affiliate_disclosure_bn || ''} onChange={e => setS({ ...s, affiliate_disclosure_bn: e.target.value })} /></Field>
+            <Field label="Affiliate disclosure (EN)"><textarea className="input" rows={4} value={s.affiliate_disclosure_en || ''} onChange={e => setS({ ...s, affiliate_disclosure_en: e.target.value })} /></Field>
+            <Field label="Affiliate disclosure (BN)"><textarea className="input font-bangla" rows={4} value={s.affiliate_disclosure_bn || ''} onChange={e => setS({ ...s, affiliate_disclosure_bn: e.target.value })} /></Field>
             <Field label="Contact note (EN)"><textarea className="input" rows={2} value={s.contact?.support_note_en || ''} onChange={e => setS({ ...s, contact: { ...s.contact, support_note_en: e.target.value } })} /></Field>
             <Field label="Contact note (BN)"><textarea className="input font-bangla" rows={2} value={s.contact?.support_note_bn || ''} onChange={e => setS({ ...s, contact: { ...s.contact, support_note_bn: e.target.value } })} /></Field>
           </div>
         </section>
       </div>
 
-      <div className="mt-4 rounded-2xl border border-amber-200 bg-amber-50/60 p-4 text-[11.5px] leading-relaxed text-amber-800">
-        <b>Demo Mode:</b> {lang === 'bn'
-          ? 'ইমেইল ডেলিভারি ও গুগল সাইন-ইন সেটআপ প্রয়োজন। ক্যাশব্যাক সেটেলমেন্ট এখন কয়েক মিনিটে হয়; প্রোডাকশনে রিটার্ন পিরিয়ড শেষে হবে।'
-          : 'Email delivery and Google Sign-In require the documented setup steps. Cashback settlement runs within a few minutes; in production it will run at the end of the return period.'}
+      <div className={`mt-4 rounded-2xl border p-4 text-[11.5px] leading-relaxed ${s.demo_mode ? 'border-amber-200 bg-amber-50/60 text-amber-800' : 'border-slate-200 bg-slate-50 text-slate-600'}`}>
+        <b>{lang === 'bn' ? 'ডেমো মোড' : 'Demo mode'} — {s.demo_mode
+          ? (lang === 'bn' ? 'চালু' : 'ON')
+          : (lang === 'bn' ? 'বন্ধ (প্রোডাকশন)' : 'OFF (production)')}</b>
+        <p className="mt-0.5">
+          {s.demo_mode
+            ? (lang === 'bn'
+              ? 'সাইটে একটি হলুদ ডেমো ব্যানার দেখাবে এবং ক্যাশব্যাক কয়েক মিনিটে সেটেল হবে। ব্যবহারকারীদের দেখানোর আগে বন্ধ করুন।'
+              : 'A yellow demo banner is shown to every visitor and cashback settles within minutes. Turn this off before real customers use the site.')
+            : (lang === 'bn'
+              ? 'সাইটে কোনো ডেমো ব্যানার নেই। ক্যাশব্যাক রিটার্ন পিরিয়ড শেষে সেটেল হবে।'
+              : 'No demo banner is shown to visitors. Cashback settles at the end of the return period.')}
+        </p>
         <label className="mt-2 flex items-center gap-2 font-bold">
           <input type="checkbox" checked={!!s.demo_mode} onChange={e => setS({ ...s, demo_mode: e.target.checked })} className="h-4 w-4 rounded text-amber-600" />
-          demo_mode
+          {lang === 'bn' ? 'ডেমো মোড চালু করুন' : 'Enable demo mode'}
         </label>
       </div>
       {saved && <p className="mt-2 text-[12px] font-semibold text-emerald-600">✓ {t('a.settingsSaved')}</p>}
