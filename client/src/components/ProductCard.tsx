@@ -43,7 +43,7 @@ export default function ProductCard({ p, compact }: { p: Product; compact?: bool
   };
 
   return (
-    <div className="group relative flex h-full flex-col overflow-hidden rounded-2xl border border-slate-100 bg-white shadow-card transition hover:-translate-y-0.5 hover:shadow-lift">
+    <div className="group relative flex h-full flex-col overflow-hidden rounded-2xl border border-slate-200/70 bg-white shadow-card transition hover:-translate-y-0.5 hover:shadow-lift">
       <Link to={`/product/${p.slug}`} className="relative block aspect-square overflow-hidden bg-slate-50">
         <ImageWithFallback src={img} alt={pick(p, 'name')} className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.04]" />
         <div className="absolute left-2 top-2 flex flex-col gap-1">

@@ -1,66 +1,165 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { ShieldCheck } from 'lucide-react';
+import { Facebook, Youtube, Instagram, ShieldCheck } from 'lucide-react';
 import { useLang } from '../i18n';
 import { useSite } from '../lib/site';
 import { Logo } from './ui';
 
+/*
+ * Footer styled after Daraz: a short, airy dark panel with four columns of
+ * small links, then a light bottom bar holding the copyright and social icons.
+ * Long-form legal copy lives on the /legal/* pages instead of here.
+ */
 export default function Footer() {
   const { t, pick, lang } = useLang();
   const site = useSite();
-  const cats = (site?.categories || []).slice(0, 7);
-  const contactNote = site?.settings?.contact ? (lang === 'bn' ? site.settings.contact.support_note_bn : site.settings.contact.support_note_en) : '';
+  const cats = (site?.categories || []).slice(0, 6);
 
   const serviceLinks = [
-    { to: '/dashboard', label: t('nav.dashboard') },
-    { to: '/dashboard/daraz-orders', label: t('dr.title') },
-    { to: '/dashboard/wallet', label: t('dash.wallet') },
+    { to: '/how-it-works', label: t('ft.howItWorks') },
+    { to: '/cashback', label: t('nav.cashback') },
     { to: '/referral', label: t('nav.referral') },
-    { to: '/legal/returns', label: t('ft.returns') }
+    { to: '/dashboard/orders', label: t('dash.orders') },
+    { to: '/legal/returns', label: t('ft.returns') },
+    { to: '/legal/terms', label: t('ft.terms') }
+  ];
+
+  const payBadges = [
+    { key: 'cod', labelBn: 'ক্যাশ অন ডেলিভারি', labelEn: 'Cash on Delivery', color: 'bg-forest-600' },
+    { key: 'bkash', label: 'bKash', color: 'bg-[#e2136e]' },
+    { key: 'nagad', label: 'Nagad', color: 'bg-[#ee1c25]' }
+  ];
+
+  const socials = [
+    { href: 'https://www.facebook.com/', label: 'Facebook', Icon: Facebook },
+    { href: 'https://www.youtube.com/', label: 'YouTube', Icon: Youtube },
+    { href: 'https://www.instagram.com/', label: 'Instagram', Icon: Instagram }
   ];
 
   return (
-    <footer className="mt-12 bg-forest-950 text-emerald-50/80">
-      <div className="container-app grid grid-cols-2 gap-8 py-10 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="col-span-2 max-w-sm">
-          <Logo light />
-          <p className="mt-3 text-[13px] leading-relaxed">{t('ft.aboutText')}</p>
-          <div className="mt-4 inline-flex items-center gap-2 rounded-lg bg-white/5 px-3 py-2 text-[11px] font-semibold text-emerald-100/90 ring-1 ring-white/10">
-            <ShieldCheck size={14} className="text-brand-300" />
-            {lang === 'bn' ? 'সার্ভার-সাইড যাচাই · অডিটেবল ক্যাশব্যাক' : 'Server-verified · auditable cashback'}
-          </div>
-        </div>
+    <footer className="mt-14 bg-forest-950 text-emerald-50/70">
+      {/* ---- main footer: four airy columns ---- */}
+      <div className="container-app grid grid-cols-1 gap-x-10 gap-y-10 py-14 sm:grid-cols-2 lg:grid-cols-4 lg:py-16">
+        {/* Customer Service */}
         <div>
-          <h4 className="mb-3 text-[12px] font-bold uppercase tracking-wider text-white">{t('ft.customerService')}</h4>
-          <ul className="space-y-2 text-[13px]">
+          <h4 className="mb-5 text-[15px] font-bold tracking-wide text-white">
+            {t('ft.customerService')}
+          </h4>
+          <ul className="space-y-3.5 text-[12px] leading-none">
             {serviceLinks.map(l => (
-              <li key={l.to}><Link to={l.to} className="transition hover:text-white">{l.label}</Link></li>
+              <li key={l.to}>
+                <Link to={l.to} className="text-emerald-50/65 transition hover:text-white">
+                  {l.label}
+                </Link>
+              </li>
             ))}
-            <li><Link to="/how-it-works" className="transition hover:text-white">{t('ft.howItWorks')}</Link></li>
           </ul>
         </div>
+
+        {/* Popular categories */}
         <div>
-          <h4 className="mb-3 text-[12px] font-bold uppercase tracking-wider text-white">{t('ft.popularCategories')}</h4>
-          <ul className="space-y-2 text-[13px]">
-            {cats.map(c => <li key={c.slug}><Link to={`/category/${c.slug}`} className="transition hover:text-white">{pick(c, 'name')}</Link></li>)}
+          <h4 className="mb-5 text-[15px] font-bold tracking-wide text-white">
+            {t('ft.popularCategories')}
+          </h4>
+          <ul className="space-y-3.5 text-[12px] leading-none">
+            {cats.map(c => (
+              <li key={c.slug}>
+                <Link to={`/category/${c.slug}`} className="text-emerald-50/65 transition hover:text-white">
+                  {pick(c, 'name')}
+                </Link>
+              </li>
+            ))}
           </ul>
         </div>
-        <div className="col-span-2 lg:col-span-1">
-          <h4 className="mb-3 text-[12px] font-bold uppercase tracking-wider text-white">{t('ft.contact')}</h4>
-          <p className="text-[13px] leading-relaxed">{contactNote || t('ft.contactNote')}</p>
-          <div className="mt-3 space-y-1.5 text-[13px]">
-            <Link to="/legal/privacy" className="block transition hover:text-white">{t('ft.privacy')}</Link>
-            <Link to="/legal/terms" className="block transition hover:text-white">{t('ft.terms')}</Link>
-            <Link to="/legal/returns" className="block transition hover:text-white">{t('ft.returns')}</Link>
-            <Link to="/legal/affiliate" className="block transition hover:text-white">{t('ft.affiliateDisclosure')}</Link>
-            <Link to="/legal/cashback" className="block transition hover:text-white">{t('ft.cashbackPolicy')}</Link>
+
+        {/* Payment methods */}
+        <div>
+          <h4 className="mb-5 text-[15px] font-bold tracking-wide text-white">
+            {lang === 'bn' ? 'পেমেন্ট' : 'Payment Methods'}
+          </h4>
+          <div className="flex flex-col items-start gap-3">
+            {payBadges.map(b => (
+              <span
+                key={b.key}
+                className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-[10.5px] font-bold leading-none text-white shadow-sm ${b.color}`}
+              >
+                <ShieldCheck size={11} className="shrink-0 opacity-90" />
+                {b.label || (lang === 'bn' ? b.labelBn : b.labelEn)}
+              </span>
+            ))}
           </div>
+          <p className="mt-4 text-[11px] leading-relaxed text-emerald-50/45">
+            {lang === 'bn' ? 'সব পেমেন্ট ম্যানুয়ালি যাচাই করা হয়।' : 'All payments are verified manually.'}
+          </p>
+        </div>
+
+        {/* Follow us */}
+        <div>
+          <h4 className="mb-5 text-[15px] font-bold tracking-wide text-white">
+            {lang === 'bn' ? 'ফলো করুন' : 'Follow Us'}
+          </h4>
+          <div className="flex items-center gap-3">
+            {socials.map(({ href, label, Icon }) => (
+              <a
+                key={label}
+                href={href}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={label}
+                className="grid h-9 w-9 place-items-center rounded-full bg-white/10 text-emerald-50/80 ring-1 ring-white/10 transition hover:bg-white/20 hover:text-white"
+              >
+                <Icon size={15} />
+              </a>
+            ))}
+          </div>
+          <p className="mt-4 max-w-[190px] text-[11px] leading-relaxed text-emerald-50/45">
+            {lang === 'bn'
+              ? 'নতুন অফার ও ক্যাশব্যাক আপডেট পেতে ফলো করুন।'
+              : 'Follow for new offers and cashback updates.'}
+          </p>
         </div>
       </div>
-      <div className="border-t border-white/10">
-        <div className="container-app flex flex-col items-center justify-between gap-2 py-4 text-[11px] sm:flex-row">
-          <p>© {new Date().getFullYear()} Linkernx. {t('ft.rights')}</p>
-          <p className="opacity-70">{lang === 'bn' ? 'ডারাজ একটি স্বতন্ত্র মার্চেন্ট — লিংকারনেক্স ডারাজের মালিক নয়।' : 'Daraz is an independent merchant — Linkernx is not owned by or affiliated with Daraz.'}</p>
+
+      {/* ---- one-line brand line (replaces the long About paragraph) ---- */}
+      <div className="container-app border-t border-white/10">
+        <div className="flex flex-col items-start gap-3 py-5 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-center gap-3">
+            <Logo light size="sm" />
+            <p className="max-w-md text-[11.5px] leading-relaxed text-emerald-50/50">
+              {lang === 'bn'
+                ? 'বাংলাদেশের হাইব্রিড শপিং প্ল্যাটফর্ম — সরাসরি কিনুন, ট্র্যাকড ক্যাশব্যাক নিন।'
+                : 'Bangladesh\u2019s hybrid shopping platform \u2014 buy direct, earn tracked cashback.'}
+            </p>
+          </div>
+          <Link
+            to="/legal/privacy"
+            className="text-[11.5px] font-semibold text-emerald-50/60 transition hover:text-white"
+          >
+            {t('ft.privacy')}
+          </Link>
+        </div>
+      </div>
+
+      {/* ---- bottom bar: white, hairline divider ---- */}
+      <div className="border-t border-white/10 bg-white">
+        <div className="container-app flex flex-col items-center justify-between gap-3 py-4 sm:flex-row">
+          <p className="text-[11.5px] font-semibold text-slate-500">
+            © Linkernx {new Date().getFullYear()}
+          </p>
+          <div className="flex items-center gap-2">
+            {socials.map(({ href, label, Icon }) => (
+              <a
+                key={`b-${label}`}
+                href={href}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={label}
+                className="grid h-7 w-7 place-items-center rounded-full text-slate-400 transition hover:bg-slate-100 hover:text-forest-800"
+              >
+                <Icon size={13} />
+              </a>
+            ))}
+          </div>
         </div>
       </div>
     </footer>

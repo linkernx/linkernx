@@ -374,7 +374,7 @@ export default function Home() {
           <div className="mb-4 flex items-center gap-3 rounded-2xl border-l-4 border-forest-800 bg-forest-50/60 p-4">
             <span className="grid h-10 w-10 place-items-center rounded-xl bg-forest-900 text-white"><Store size={19} /></span>
             <div className="min-w-0 flex-1">
-              <h2 className="text-lg font-extrabold text-forest-900">{pick(byKey['store'], 'title')}</h2>
+              <h2 className="text-[20px] font-extrabold text-forest-900 sm:text-[22px]">{pick(byKey['store'], 'title')}</h2>
               <p className="text-[12px] text-slate-500">{t('home.storeSub')}</p>
             </div>
             <Link to="/store" className="shrink-0 text-[13px] font-bold text-forest-800 hover:underline">{t('c.viewAll')} →</Link>
@@ -388,7 +388,7 @@ export default function Home() {
           <div className="mb-4 flex items-center gap-3 rounded-2xl border-l-4 border-accent-500 bg-accent-50/70 p-4">
             <span className="grid h-10 w-10 place-items-center rounded-xl bg-accent-500 text-white"><Flame size={19} /></span>
             <div className="min-w-0 flex-1">
-              <h2 className="text-lg font-extrabold text-accent-700">{pick(byKey['partner'], 'title')}</h2>
+              <h2 className="text-[20px] font-extrabold text-accent-700 sm:text-[22px]">{pick(byKey['partner'], 'title')}</h2>
               <p className="text-[12px] text-slate-500">{t('home.partnerSub')}</p>
             </div>
             <Link to="/partner-deals" className="shrink-0 text-[13px] font-bold text-accent-700 hover:underline">{t('c.viewAll')} →</Link>
