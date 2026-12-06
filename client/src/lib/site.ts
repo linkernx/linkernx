@@ -1,0 +1,44 @@
+import { useEffect, useState } from 'react';
+import { api } from './api';
+
+export interface Category { slug: string; name_en: string; name_bn: string; icon?: string; featured?: number; is_offer?: number; product_count?: number }
+export interface SiteSettings {
+  site_name: string; delivery_dhaka: number; delivery_outside: number; affiliate_cashback_pct: number;
+  min_withdrawal: number; referral_bonus: number; demo_mode: boolean;
+  payment_numbers: { bkash: { number: string; label: string }; nagad: { number: string; label: string } };
+  contact: { support_note_en: string; support_note_bn: string };
+  flash_sale?: { start_at: string; end_at: string; enabled: boolean };
+  affiliate_disclosure_en?: string; affiliate_disclosure_bn?: string;
+  direct_cashback_note_en?: string; direct_cashback_note_bn?: string;
+  return_period_days?: number;
+}
+export interface SiteData { settings: SiteSettings; categories: Category[] }
+
+let cache: SiteData | null = null;
+let inflight: Promise<SiteData> | null = null;
+
+export function loadSite(): Promise<SiteData> {
+  if (cache) return Promise.resolve(cache);
+  if (!inflight) {
+    inflight = api.get<SiteData>('/api/public/bootstrap').then(d => { cache = d; inflight = null; return d; }).catch(e => { inflight = null; throw e; });
+  }
+  return inflight;
+}
+
+export function useSite() {
+  const [data, setData] = useState<SiteData | null>(cache);
+  useEffect(() => {
+    let alive = true;
+    loadSite().then(d => { if (alive) setData(d); }).catch(() => {});
+    return () => { alive = false; };
+  }, []);
+  return data;
+}
+
+export const DEFAULT_SETTINGS: SiteSettings = {
+  site_name: 'Linkernx', delivery_dhaka: 80, delivery_outside: 130, affiliate_cashback_pct: 40,
+  min_withdrawal: 500, referral_bonus: 30, demo_mode: true,
+  payment_numbers: { bkash: { number: '01700000000', label: 'bKash' }, nagad: { number: '01700000000', label: 'Nagad' } },
+  contact: { support_note_en: '', support_note_bn: '' },
+  return_period_days: 7
+};

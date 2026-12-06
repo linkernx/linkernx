@@ -1,0 +1,240 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import {
+  ExternalLink, Heart, Minus, Plus, RotateCcw, ShieldCheck, ShoppingCart, Star, Store, Truck, Wallet
+} from 'lucide-react';
+import { api } from '../lib/api';
+import { useLang } from '../i18n';
+import { useAuth, useCart, useToast, useWishlist, pushRecent } from '../lib/store';
+import { ImageWithFallback, Price, Spinner, StatusChip, TypeBadge } from '../components/ui';
+import ProductCard, { Product } from '../components/ProductCard';
+import { useSite } from '../lib/site';
+
+export interface ProductDetail extends Product {
+  category: { slug: string; name_en: string; name_bn: string } | null;
+  delivery_info_en?: string; delivery_info_bn?: string;
+  original_url?: string; cashback_eligible?: string;
+  variants?: { name: string; options: string[] }[];
+}
+
+export default function ProductPage() {
+  const { slug } = useParams();
+  const { t, pick, fmt, lang, setLang } = useLang();
+  const { user } = useAuth();
+  const cart = useCart();
+  const wish = useWishlist();
+  const { push } = useToast();
+  const nav = useNavigate();
+  const site = useSite();
+
+  const [p, setP] = useState<ProductDetail | null>(null);
+  const [err, setErr] = useState(false);
+  const [qty, setQty] = useState(1);
+  const [imgIdx, setImgIdx] = useState(0);
+  const [variants, setVariants] = useState<Record<string, string>>({});
+  const [related, setRelated] = useState<Product[]>([]);
+  const [redirecting, setRedirecting] = useState(false);
+
+  useEffect(() => {
+    setP(null); setErr(false); setImgIdx(0); setQty(1);
+    api.get<ProductDetail>(`/api/products/${slug}`).then(d => {
+      setP(d); pushRecent(d.slug);
+      setVariants(Object.fromEntries((d.variants || []).map(v => [v.name, v.options[0]])));
+      if (d.category) api.get<Product[]>(`/api/products?category=${d.category.slug}&limit=6`).then(r => setRelated(r.filter(x => x.id !== d.id).slice(0, 4))).catch(() => {});
+    }).catch(() => setErr(true));
+  }, [slug]);
+
+  if (err) return <div className="container-app py-24 text-center"><p className="text-lg font-bold text-slate-600">{t('c.notFound')}</p><Link to="/products" className="link mt-3 inline-block">{t('c.back')}</Link></div>;
+  if (!p) return <Spinner />;
+
+  const isDirect = p.product_type === 'direct';
+  const out = isDirect && (p.stock ?? 0) <= 0;
+  const pct = p.affiliate_cashback_pct || site?.settings.affiliate_cashback_pct || 40;
+  const images = p.images?.length ? p.images : [''];
+
+  const addToCart = (buyNow = false) => {
+    if (!isDirect || out) return;
+    cart.add({
+      productId: p.id, slug: p.slug, name_en: p.name_en, name_bn: p.name_bn,
+      price: p.price, image: images[0], stock: p.stock || 0, cashback: p.cashback || 0,
+      variant: variants, qty
+    });
+    if (buyNow) nav('/checkout');
+    else push(lang === 'bn' ? 'কার্টে যোগ হয়েছে' : 'Added to cart');
+  };
+
+  const goPartner = () => {
+    if (!user) {
+      nav(`/login?next=${encodeURIComponent('/go/' + p.slug)}&reason=affiliate_login`);
+      return;
+    }
+    setRedirecting(true);
+    // Internal Linkernx tracking route — it records the click server-side then redirects.
+    window.location.href = '/go/' + p.slug;
+  };
+
+  return (
+    <div className="container-app py-5">
+      <nav className="mb-3 flex flex-wrap items-center gap-1.5 text-[12px] text-slate-400" aria-label="Breadcrumb">
+        <Link to="/" className="hover:text-brand-700">{t('nav.home')}</Link><span>/</span>
+        {p.category && <><Link to={`/category/${p.category.slug}`} className="hover:text-brand-700">{pick(p.category, 'name')}</Link><span>/</span></>}
+        <span className="line-2 font-medium text-slate-600">{pick(p, 'name')}</span>
+      </nav>
+
+      <div className="grid gap-6 lg:grid-cols-2">
+        {/* gallery */}
+        <div>
+          <div className="relative overflow-hidden rounded-2xl border border-slate-100 bg-slate-50">
+            <ImageWithFallback src={images[imgIdx]} alt={pick(p, 'name')} className="aspect-square w-full object-cover" />
+            <div className="absolute left-3 top-3"><TypeBadge type={p.product_type} /></div>
+            <button onClick={() => { const added = wish.toggle(p.id); push(added ? (lang === 'bn' ? 'উইশলিস্টে যোগ' : 'Added to wishlist') : (lang === 'bn' ? 'সরানো হয়েছে' : 'Removed'), 'info'); }}
+              className={`absolute right-3 top-3 grid h-9 w-9 place-items-center rounded-full bg-white shadow-card ${wish.has(p.id) ? 'text-red-500' : 'text-slate-400'}`}
+              aria-label={t('nav.wishlist')}>
+              <Heart size={17} fill={wish.has(p.id) ? 'currentColor' : 'none'} />
+            </button>
+          </div>
+          {images.length > 1 && (
+            <div className="mt-2 flex gap-2">
+              {images.map((im, i) => (
+                <button key={i} onClick={() => setImgIdx(i)} className={`h-16 w-16 overflow-hidden rounded-lg border-2 ${i === imgIdx ? 'border-brand-600' : 'border-transparent'}`}>
+                  <ImageWithFallback src={im} alt="" className="h-full w-full object-cover" />
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* info */}
+        <div>
+          <h1 className="text-xl font-extrabold leading-snug text-slate-900 sm:text-2xl">{pick(p, 'name')}</h1>
+          <div className="mt-1.5 flex flex-wrap items-center gap-3 text-[12px] text-slate-500">
+            <span className="flex items-center gap-1"><Star size={13} className="fill-amber-400 text-amber-400" /><b className="text-slate-700">{p.rating?.toFixed(1)}</b></span>
+            <span>{p.sold} {t('c.reviews')}</span>
+            {isDirect ? (
+              <span className={`chip ${out ? 'bg-red-50 text-red-600' : 'bg-emerald-50 text-emerald-700'}`}>{out ? t('c.outStock') : t('c.inStock')}</span>
+            ) : (
+              <StatusChip status="pending_verification" label={lang === 'bn' ? 'ম্যানুয়াল যাচাই' : 'Manual verification'} />
+            )}
+          </div>
+
+          <div className="mt-4 rounded-2xl border border-slate-100 bg-gradient-to-br from-white to-emerald-50/40 p-4">
+            <Price value={p.price} old={p.old_price} size="lg" />
+            {isDirect && !!p.cashback && (
+              <p className="mt-1.5 flex items-center gap-1.5 text-[12px] font-semibold text-emerald-700">
+                <Wallet size={14} /> {t('p.cashbackDirect', { n: fmt(p.cashback).replace('৳', '') })}
+              </p>
+            )}
+            {!isDirect && (
+              <p className="mt-1.5 flex items-center gap-1.5 text-[12px] text-slate-500">
+                <ExternalLink size={13} className="text-accent-500" />
+                {lang === 'bn' ? `মার্চেন্ট: ${p.merchant}` : `Merchant: ${p.merchant}`} · {lang === 'bn' ? 'যোগ্য কমিশনের' : 'Up to'} {pct}% {t('c.cashback').toLowerCase()}
+              </p>
+            )}
+          </div>
+
+          {/* variants */}
+          {isDirect && (p.variants || []).map(v => (
+            <div key={v.name} className="mt-4">
+              <p className="label">{v.name}</p>
+              <div className="flex flex-wrap gap-1.5">
+                {v.options.map(o => (
+                  <button key={o} onClick={() => setVariants(x => ({ ...x, [v.name]: o }))}
+                    className={`rounded-lg border px-3 py-1.5 text-[12px] font-semibold transition ${variants[v.name] === o ? 'border-forest-900 bg-forest-900 text-white' : 'border-slate-200 bg-white text-slate-600 hover:border-slate-400'}`}>
+                    {o}
+                  </button>
+                ))}
+              </div>
+            </div>
+          ))}
+
+          {/* quantity + actions */}
+          {isDirect ? (
+            <div className="mt-5 flex flex-wrap items-center gap-3">
+              <div className="flex items-center rounded-xl border border-slate-200">
+                <button onClick={() => setQty(q => Math.max(1, q - 1))} className="px-3 py-2.5 text-slate-500 hover:bg-slate-50" aria-label="Decrease"><Minus size={14} /></button>
+                <span className="w-9 text-center text-sm font-bold">{qty}</span>
+                <button onClick={() => setQty(q => Math.min(p.stock || 1, q + 1))} className="px-3 py-2.5 text-slate-500 hover:bg-slate-50" aria-label="Increase"><Plus size={14} /></button>
+              </div>
+              <button onClick={() => addToCart(false)} disabled={out}
+                className="flex flex-1 items-center justify-center gap-2 rounded-xl border-2 border-forest-900 px-5 py-2.5 text-sm font-bold text-forest-900 transition hover:bg-forest-50 disabled:opacity-40 sm:flex-none">
+                <ShoppingCart size={16} /> {t('c.addToCart')}
+              </button>
+              <button onClick={() => addToCart(true)} disabled={out}
+                className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-forest-900 px-6 py-2.5 text-sm font-bold text-white shadow-md transition hover:bg-forest-800 disabled:opacity-40 sm:flex-none">
+                {t('c.buyNow')}
+              </button>
+            </div>
+          ) : (
+            <div className="mt-5 space-y-3">
+              <div className="rounded-xl border border-accent-200 bg-accent-50 p-3.5 text-[12px] leading-relaxed text-accent-800">
+                <p className="flex items-start gap-1.5 font-semibold">
+                  <ExternalLink size={14} className="mt-0.5 shrink-0" />
+                  {t('p.affiliateNotice', { m: p.merchant || 'Daraz' })}
+                </p>
+                <p className="mt-1.5 text-[11px] opacity-80">{t('p.priceNote')}</p>
+              </div>
+              <button onClick={goPartner} disabled={redirecting}
+                className="flex w-full items-center justify-center gap-2 rounded-xl bg-accent-500 px-6 py-3 text-sm font-bold text-white shadow-md transition hover:bg-accent-600 disabled:opacity-60">
+                <ExternalLink size={16} /> {redirecting ? t('c.loading') : t('c.shopAtPartner')}
+              </button>
+              {!user && (
+                <p className="text-center text-[11px] font-semibold text-slate-500">🔒 {t('p.loginToEarn')}</p>
+              )}
+              <div className="rounded-xl bg-slate-50 p-3 text-[11px] leading-relaxed text-slate-500">
+                <b className="text-slate-700">{t('p.cashbackInfo')}:</b> {t('p.cashbackAffiliate', { pct })}
+              </div>
+            </div>
+          )}
+
+          {/* trust rows */}
+          <div className="mt-5 space-y-2 border-t border-slate-100 pt-4 text-[12px] text-slate-600">
+            {isDirect ? (
+              <>
+                <p className="flex items-center gap-2"><Truck size={15} className="text-brand-600" /> {pick(p, 'delivery_info') || (lang === 'bn' ? '২–৬ দিনে ডেলিভারি' : 'Delivery in 2–6 days')}</p>
+                <p className="flex items-center gap-2"><ShieldCheck size={15} className="text-brand-600" /> {t('p.secureCheckout')}</p>
+                <p className="flex items-center gap-2"><RotateCcw size={15} className="text-brand-600" /> {t('p.returnPolicy')}</p>
+              </>
+            ) : (
+              <>
+                <p className="flex items-center gap-2"><Truck size={15} className="text-accent-500" /> {lang === 'bn' ? 'ডেলিভারি ও রিটার্ন মার্চেন্ট পরিচালনা করে' : 'Delivery & returns are handled by the merchant'}</p>
+                <p className="flex items-center gap-2"><ShieldCheck size={15} className="text-accent-500" /> {lang === 'bn' ? 'আপনার ক্লিক লিংকারনেক্সে রেকর্ড হয়' : 'Your click is recorded on Linkernx'}</p>
+              </>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* description */}
+      <div className="mt-8 rounded-2xl border border-slate-100 bg-white p-5 shadow-card">
+        <h2 className="mb-2 text-base font-extrabold text-slate-900">{t('c.description')}</h2>
+        <p className="text-[13.5px] leading-relaxed text-slate-600">{pick(p, 'desc') || (lang === 'bn' ? 'বিবরণ শীঘ্রই আসছে।' : 'Description coming soon.')}</p>
+        {!isDirect && (
+          <p className="mt-3 rounded-lg bg-slate-50 p-3 text-[11.5px] leading-relaxed text-slate-500">
+            {lang === 'bn' ? site?.settings.affiliate_disclosure_bn : site?.settings.affiliate_disclosure_en}
+          </p>
+        )}
+      </div>
+
+      {related.length > 0 && (
+        <div className="mt-8">
+          <h2 className="section-title mb-3">{t('p.relatedProducts')}</h2>
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+            {related.map(r => <ProductCard key={r.id} p={r} />)}
+          </div>
+        </div>
+      )}
+
+      {/* mobile sticky action */}
+      {isDirect && !out && (
+        <div className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-100 bg-white/95 p-3 backdrop-blur safe-b sm:hidden">
+          <div className="flex items-center gap-2">
+            <div className="flex-1"><Price value={p.price * qty} /></div>
+            <button onClick={() => addToCart(false)} className="rounded-xl border-2 border-forest-900 px-4 py-2.5 text-[13px] font-bold text-forest-900">{t('c.addToCart')}</button>
+            <button onClick={() => addToCart(true)} className="rounded-xl bg-forest-900 px-5 py-2.5 text-[13px] font-bold text-white">{t('c.buyNow')}</button>
+          </div>
+        </div>
+      )}
+      {isDirect && !out && <div className="h-20 sm:hidden" />}
+    </div>
+  );
+}

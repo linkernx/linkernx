@@ -1,0 +1,6 @@
+deploy/.env.deploy
+deploy/data-export.json
+node_modules/
+client/dist/
+server/uploads/
+deploy/backup-*.db

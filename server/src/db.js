@@ -1,0 +1,683 @@
+import Database from 'better-sqlite3';
+import LibsqlDatabase from 'libsql';
+import crypto from 'node:crypto';
+import path from 'node:path';
+import fs from 'node:fs';
+import { fileURLToPath } from 'node:url';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const DATA_DIR = path.join(__dirname, '..', 'data');
+fs.mkdirSync(DATA_DIR, { recursive: true });
+fs.mkdirSync(path.join(__dirname, '..', 'uploads'), { recursive: true });
+
+/*
+ * Storage driver selection.
+ *  - DATABASE_URL set  -> hosted Turso / libSQL (production; same sync API,
+ *                         so every prepared statement below is unchanged)
+ *  - otherwise         -> local SQLite file (development / sandbox)
+ */
+const REMOTE_URL = process.env.DATABASE_URL;
+const REMOTE_TOKEN = process.env.DATABASE_AUTH_TOKEN;
+
+export const db = REMOTE_URL
+  ? new LibsqlDatabase(REMOTE_URL, { authToken: REMOTE_TOKEN })
+  : new Database(path.join(DATA_DIR, 'linkernx.db'));
+
+export const usingRemoteDb = !!REMOTE_URL;
+if (!REMOTE_URL) {
+  db.pragma('journal_mode = DELETE');
+  db.pragma('foreign_keys = ON');
+}
+
+/* ------------------------------------------------------------------ */
+/* PASSWORD HASHING (scrypt, never plaintext)                          */
+/* ------------------------------------------------------------------ */
+export function hashPassword(pw) {
+  const salt = crypto.randomBytes(16).toString('hex');
+  const hash = crypto.scryptSync(String(pw), salt, 64).toString('hex');
+  return `scrypt:${salt}:${hash}`;
+}
+export function verifyPassword(pw, stored) {
+  if (!stored) return false;
+  const [algo, salt, hash] = stored.split(':');
+  if (algo !== 'scrypt' || !salt || !hash) return false;
+  const test = crypto.scryptSync(String(pw), salt, 64).toString('hex');
+  try { return crypto.timingSafeEqual(Buffer.from(hash, 'hex'), Buffer.from(test, 'hex')); } catch { return false; }
+}
+
+/* ------------------------------------------------------------------ */
+/* SCHEMA                                                              */
+/* ------------------------------------------------------------------ */
+db.exec(`
+CREATE TABLE IF NOT EXISTS users (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  full_name TEXT NOT NULL,
+  email TEXT NOT NULL UNIQUE COLLATE NOCASE,
+  mobile TEXT UNIQUE,
+  password_hash TEXT,
+  pay_number TEXT,
+  pay_type TEXT CHECK (pay_type IN ('bkash','nagad') OR pay_type IS NULL),
+  referral_code TEXT UNIQUE,
+  referred_by INTEGER REFERENCES users(id),
+  role TEXT NOT NULL DEFAULT 'customer' CHECK (role IN ('customer','admin')),
+  email_verified INTEGER NOT NULL DEFAULT 0,
+  verify_code TEXT,
+  provider TEXT NOT NULL DEFAULT 'password',
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS sessions (
+  token TEXT PRIMARY KEY,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  expires_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS payment_number_changes (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER NOT NULL REFERENCES users(id),
+  old_number TEXT,
+  new_number TEXT,
+  changed_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS settings (
+  key TEXT PRIMARY KEY,
+  value TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS counters (name TEXT PRIMARY KEY, value INTEGER NOT NULL DEFAULT 0);
+
+CREATE TABLE IF NOT EXISTS categories (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  slug TEXT NOT NULL UNIQUE,
+  name_en TEXT NOT NULL,
+  name_bn TEXT NOT NULL,
+  icon TEXT,
+  banner TEXT,
+  visible INTEGER NOT NULL DEFAULT 1,
+  featured INTEGER NOT NULL DEFAULT 0,
+  sort_order INTEGER NOT NULL DEFAULT 0,
+  is_offer INTEGER NOT NULL DEFAULT 0
+);
+
+CREATE TABLE IF NOT EXISTS suppliers (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  name TEXT NOT NULL,
+  contact TEXT,
+  note TEXT,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS affiliate_merchants (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  name TEXT NOT NULL,
+  slug TEXT NOT NULL UNIQUE,
+  website TEXT,
+  notes TEXT,
+  active INTEGER NOT NULL DEFAULT 1
+);
+
+CREATE TABLE IF NOT EXISTS products (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  slug TEXT NOT NULL UNIQUE,
+  product_type TEXT NOT NULL CHECK (product_type IN ('direct','affiliate')),
+  name_en TEXT NOT NULL,
+  name_bn TEXT NOT NULL,
+  desc_en TEXT NOT NULL DEFAULT '',
+  desc_bn TEXT NOT NULL DEFAULT '',
+  category_id INTEGER REFERENCES categories(id),
+  images TEXT NOT NULL DEFAULT '[]',
+  supplier_id INTEGER REFERENCES suppliers(id),
+  supplier_cost REAL,                        -- PRIVATE, admin only
+  price REAL NOT NULL DEFAULT 0,
+  old_price REAL,
+  stock INTEGER NOT NULL DEFAULT 0,
+  cashback REAL NOT NULL DEFAULT 0,
+  variants TEXT NOT NULL DEFAULT '[]',
+  delivery_info_en TEXT,
+  delivery_info_bn TEXT,
+  status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active','hidden','archived')),
+  merchant TEXT,
+  original_url TEXT,
+  tracking_url TEXT,
+  subid_param TEXT,
+  est_commission REAL,                       -- PRIVATE, admin only
+  cashback_eligible TEXT NOT NULL DEFAULT 'manual_verification',
+  rating REAL NOT NULL DEFAULT 4.5,
+  sold INTEGER NOT NULL DEFAULT 0,
+  featured INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS homepage_sections (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  section_key TEXT NOT NULL UNIQUE,
+  title_en TEXT NOT NULL,
+  title_bn TEXT NOT NULL,
+  kind TEXT NOT NULL,             -- hero | trust | shortcuts | vouchers | daily | flash | featured | store | partner | category | recommended | recently_viewed | howitworks | newsletter
+  config TEXT NOT NULL DEFAULT '{}',
+  sort_order INTEGER NOT NULL DEFAULT 0,
+  enabled INTEGER NOT NULL DEFAULT 1
+);
+
+CREATE TABLE IF NOT EXISTS promotional_banners (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  title_en TEXT NOT NULL,
+  title_bn TEXT NOT NULL,
+  subtitle_en TEXT,
+  subtitle_bn TEXT,
+  image TEXT,
+  link TEXT,
+  cta_en TEXT,
+  cta_bn TEXT,
+  sort_order INTEGER NOT NULL DEFAULT 0,
+  enabled INTEGER NOT NULL DEFAULT 1,
+  starts_at TEXT,
+  ends_at TEXT
+);
+
+CREATE TABLE IF NOT EXISTS media_assets (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  filename TEXT NOT NULL,
+  mime TEXT NOT NULL,
+  bytes INTEGER NOT NULL,
+  data BLOB NOT NULL,
+  uploaded_by INTEGER,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS vouchers (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  code TEXT NOT NULL UNIQUE,
+  title_en TEXT NOT NULL,
+  title_bn TEXT NOT NULL,
+  desc_en TEXT,
+  desc_bn TEXT,
+  discount_pct REAL NOT NULL DEFAULT 0,
+  min_spend REAL NOT NULL DEFAULT 0,
+  active INTEGER NOT NULL DEFAULT 1,
+  expires_at TEXT
+);
+
+CREATE TABLE IF NOT EXISTS subscribers (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  email TEXT NOT NULL UNIQUE COLLATE NOCASE,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS orders (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  code TEXT NOT NULL UNIQUE,
+  user_id INTEGER NOT NULL REFERENCES users(id),
+  status TEXT NOT NULL DEFAULT 'pending_payment',
+  subtotal REAL NOT NULL,
+  delivery_charge REAL NOT NULL,
+  total REAL NOT NULL,
+  advance_amount REAL NOT NULL DEFAULT 0,
+  pay_method TEXT NOT NULL,
+  trx_id TEXT,
+  pay_number TEXT,
+  ship_name TEXT NOT NULL,
+  ship_phone TEXT NOT NULL,
+  ship_address TEXT NOT NULL,
+  ship_area TEXT NOT NULL CHECK (ship_area IN ('dhaka','outside')),
+  customer_note TEXT,
+  admin_note TEXT,
+  supplier_id INTEGER REFERENCES suppliers(id),
+  supplier_order_ref TEXT,
+  delivered_at TEXT,
+  cashback_released_at TEXT,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS order_items (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  order_id INTEGER NOT NULL REFERENCES orders(id) ON DELETE CASCADE,
+  product_id INTEGER NOT NULL REFERENCES products(id),
+  name_en TEXT NOT NULL,
+  name_bn TEXT NOT NULL,
+  price REAL NOT NULL,
+  qty INTEGER NOT NULL,
+  cashback_each REAL NOT NULL DEFAULT 0,
+  variant TEXT
+);
+
+CREATE TABLE IF NOT EXISTS payments (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  order_id INTEGER NOT NULL REFERENCES orders(id),
+  method TEXT NOT NULL,
+  amount REAL NOT NULL,
+  trx_id TEXT,
+  status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','verified','rejected')),
+  verified_by INTEGER REFERENCES users(id),
+  verified_at TEXT,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS wallet_transactions (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER NOT NULL REFERENCES users(id),
+  source_type TEXT NOT NULL CHECK (source_type IN ('direct','affiliate','referral','withdrawal','adjustment')),
+  source_id INTEGER,
+  amount REAL NOT NULL,
+  status TEXT NOT NULL CHECK (status IN ('pending','confirmed','paid','rejected','cancelled','reversed')),
+  note TEXT,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  confirmed_at TEXT,
+  paid_at TEXT
+);
+CREATE UNIQUE INDEX IF NOT EXISTS ux_wallet_source ON wallet_transactions(user_id, source_type, source_id) WHERE source_type != 'adjustment';
+
+CREATE TABLE IF NOT EXISTS daraz_clicks (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  click_code TEXT NOT NULL UNIQUE,
+  customer_id INTEGER NOT NULL REFERENCES users(id),
+  product_id INTEGER NOT NULL REFERENCES products(id),
+  product_name TEXT NOT NULL,
+  product_price REAL,
+  destination_url TEXT NOT NULL,
+  clicked_at TEXT NOT NULL DEFAULT (datetime('now')),
+  status TEXT NOT NULL DEFAULT 'recorded' CHECK (status IN ('recorded','converted','expired'))
+);
+
+CREATE TABLE IF NOT EXISTS daraz_order_submissions (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER NOT NULL REFERENCES users(id),
+  daraz_order_id TEXT NOT NULL UNIQUE,
+  click_id INTEGER REFERENCES daraz_clicks(id),
+  product_id INTEGER REFERENCES products(id),
+  purchase_date TEXT,
+  screenshot_path TEXT,
+  customer_note TEXT,
+  status TEXT NOT NULL DEFAULT 'pending_verification',
+  admin_note TEXT,
+  verified_commission REAL,
+  cashback_amount REAL,
+  verified_by INTEGER REFERENCES users(id),
+  verified_at TEXT,
+  submitted_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS daraz_verification_logs (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  submission_id INTEGER NOT NULL REFERENCES daraz_order_submissions(id),
+  admin_id INTEGER NOT NULL REFERENCES users(id),
+  previous_status TEXT,
+  new_status TEXT,
+  verification_note TEXT,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS daraz_report_imports (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  filename TEXT,
+  report_from TEXT,
+  report_to TEXT,
+  rows_total INTEGER NOT NULL DEFAULT 0,
+  matched INTEGER NOT NULL DEFAULT 0,
+  unmatched INTEGER NOT NULL DEFAULT 0,
+  imported_by INTEGER NOT NULL REFERENCES users(id),
+  imported_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS daraz_conversion_reports (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  import_id INTEGER NOT NULL REFERENCES daraz_report_imports(id),
+  daraz_order_id TEXT,
+  product_id TEXT,
+  product_name TEXT,
+  sub_id TEXT,
+  order_status TEXT,
+  sales_amount REAL,
+  commission REAL,
+  match_status TEXT NOT NULL DEFAULT 'unmatched',
+  matched_submission_id INTEGER REFERENCES daraz_order_submissions(id),
+  raw JSON
+);
+
+CREATE TABLE IF NOT EXISTS referral_rewards (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  referrer_id INTEGER NOT NULL REFERENCES users(id),
+  referee_id INTEGER NOT NULL REFERENCES users(id),
+  order_id INTEGER REFERENCES orders(id),
+  amount REAL NOT NULL,
+  status TEXT NOT NULL DEFAULT 'pending',
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE UNIQUE INDEX IF NOT EXISTS ux_referral_referee_order ON referral_rewards(referee_id, order_id);
+
+CREATE TABLE IF NOT EXISTS withdrawal_requests (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER NOT NULL REFERENCES users(id),
+  amount REAL NOT NULL,
+  method TEXT NOT NULL CHECK (method IN ('bkash','nagad')),
+  pay_number TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','approved','paid','rejected')),
+  admin_note TEXT,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  processed_at TEXT
+);
+
+CREATE TABLE IF NOT EXISTS notifications (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER NOT NULL REFERENCES users(id),
+  title_en TEXT NOT NULL,
+  title_bn TEXT NOT NULL,
+  body_en TEXT,
+  body_bn TEXT,
+  link TEXT,
+  is_read INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS admin_audit_logs (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  admin_id INTEGER NOT NULL REFERENCES users(id),
+  action TEXT NOT NULL,
+  entity TEXT,
+  entity_id TEXT,
+  detail TEXT,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE INDEX IF NOT EXISTS ix_products_type ON products(product_type, status);
+CREATE INDEX IF NOT EXISTS ix_products_cat ON products(category_id);
+CREATE INDEX IF NOT EXISTS ix_orders_user ON orders(user_id, created_at);
+CREATE INDEX IF NOT EXISTS ix_wallet_user ON wallet_transactions(user_id, status);
+CREATE INDEX IF NOT EXISTS ix_clicks_user ON daraz_clicks(customer_id, clicked_at);
+CREATE INDEX IF NOT EXISTS ix_subs_status ON daraz_order_submissions(status);
+CREATE INDEX IF NOT EXISTS ix_subs_user ON daraz_order_submissions(user_id);
+`);
+
+/* ------------------------------------------------------------------ */
+/* HELPERS                                                             */
+/* ------------------------------------------------------------------ */
+export const nowISO = () => new Date().toISOString().replace('T', ' ').slice(0, 19);
+
+export function nextCounter(name) {
+  const row = db.prepare('INSERT INTO counters(name, value) VALUES(?,1) ON CONFLICT(name) DO UPDATE SET value = value + 1 RETURNING value').get(name);
+  return row.value;
+}
+export function makeOrderCode() {
+  return 'LNX-' + String(nextCounter('order')).padStart(6, '0');
+}
+export function makeReferralCode() {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  let s = '';
+  for (let i = 0; i < 6; i++) s += chars[crypto.randomInt(chars.length)];
+  return 'LNX' + s;
+}
+export function makeClickCode() {
+  const d = new Date();
+  const day = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`;
+  const n = nextCounter('click_' + day);
+  return `LNXCLK-${day}-${String(n).padStart(6, '0')}`;
+}
+
+export function getSetting(key, fallback = null) {
+  const row = db.prepare('SELECT value FROM settings WHERE key = ?').get(key);
+  if (!row) return fallback;
+  try { return JSON.parse(row.value); } catch { return row.value; }
+}
+export function setSetting(key, value) {
+  db.prepare('INSERT INTO settings(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value = excluded.value')
+    .run(key, JSON.stringify(value));
+}
+export function num(v, d = 0) {
+  const n = Number(v);
+  return Number.isFinite(n) ? n : d;
+}
+export function audit(adminId, action, entity, entityId, detail) {
+  db.prepare('INSERT INTO admin_audit_logs(admin_id,action,entity,entity_id,detail) VALUES(?,?,?,?,?)')
+    .run(adminId, action, entity || null, entityId != null ? String(entityId) : null, detail ? (typeof detail === 'string' ? detail : JSON.stringify(detail)) : null);
+}
+export function notify(userId, title_en, title_bn, body_en, body_bn, link = null) {
+  db.prepare('INSERT INTO notifications(user_id,title_en,title_bn,body_en,body_bn,link) VALUES(?,?,?,?,?,?)')
+    .run(userId, title_en, title_bn, body_en || null, body_bn || null, link);
+}
+
+/* ------------------------------------------------------------------ */
+/* SEED — only runs when tables are empty (never destroys data)        */
+/* ------------------------------------------------------------------ */
+export function seed() {
+  const hasUsers = db.prepare('SELECT COUNT(*) c FROM users').get().c > 0;
+  if (hasUsers) return { seeded: false };
+
+  const tx = db.transaction(() => {
+    /* settings */
+    setSetting('site_name', 'Linkernx');
+    setSetting('delivery_dhaka', 80);
+    setSetting('delivery_outside', 130);
+    setSetting('affiliate_cashback_pct', 40);
+    setSetting('direct_cashback_note_en', 'Cashback is paid from actual profit and confirmed after the return period.');
+    setSetting('direct_cashback_note_bn', 'ক্যাশব্যাক প্রকৃত লাভ থেকে দেওয়া হয় এবং রিটার্ন সময় শেষে নিশ্চিত হয়।');
+    setSetting('min_withdrawal', 500);
+    setSetting('referral_bonus', 30);
+    setSetting('return_period_days', 7);
+    setSetting('demo_mode', true);
+    setSetting('payment_numbers', {
+      bkash: { number: '01700000000', label: 'bKash (Demo — set your real number in Admin → Settings)' },
+      nagad: { number: '01700000000', label: 'Nagad (Demo — set your real number in Admin → Settings)' }
+    });
+    setSetting('contact', {
+      support_note_en: 'Support is handled through your dashboard and order pages. Real contact details will be published by the store admin.',
+      support_note_bn: 'সাপোর্ট ড্যাশবোর্ড ও অর্ডার পেজের মাধ্যমে দেওয়া হয়। প্রকৃত যোগাযোগের তথ্য অ্যাডমিন প্রকাশ করবেন।'
+    });
+    setSetting('flash_sale', { title_en: 'Flash Sale', title_bn: 'ফ্ল্যাশ সেল', start_at: nowISO(), end_at: new Date(Date.now() + 3 * 864e5).toISOString().replace('T', ' ').slice(0, 19), enabled: true });
+    setSetting('affiliate_disclosure_en', 'Partner Deals are completed on the merchant\u2019s own website. Linkernx may earn a commission. Cashback depends on the merchant\u2019s verified commission and is never guaranteed before confirmation.');
+    setSetting('affiliate_disclosure_bn', 'পার্টনার ডিল কেনাকাটা মার্চেন্টের নিজস্ব ওয়েবসাইটে সম্পন্ন হয়। লিংকারনেক্স কমিশন পেতে পারে। ক্যাশব্যাক মার্চেন্টের যাচাইকৃত কমিশনের উপর নির্ভর করে এবং নিশ্চিত হওয়ার আগে কখনো গ্যারান্টি দেওয়া হয় না।');
+
+    /* admin + demo customer */
+    const admin = db.prepare(`INSERT INTO users(full_name,email,mobile,password_hash,referral_code,role,email_verified)
+      VALUES(?,?,?,?,?, 'admin',1)`).run('Huzaif (Admin)', 'abuhuzaifasnote@gmail.com', null, hashPassword('@Link-7x@'), 'LNXADMIN');
+    const cust = db.prepare(`INSERT INTO users(full_name,email,mobile,password_hash,pay_number,pay_type,referral_code,role,email_verified)
+      VALUES(?,?,?,?,?,?,?, 'customer',1)`).run('Demo Customer', 'customer@demo.linkernx.com', '01711111111', hashPassword('Demo@1234'), '01711111111', 'bkash', 'LNXDEMO1');
+
+    /* categories */
+    const cats = [
+      ['mens-fashion', "Men's Fashion", 'পুরুষদের ফ্যাশন', '👔'],
+      ['womens-fashion', "Women's Fashion", 'নারীদের ফ্যাশন', '👗'],
+      ['kids-baby', 'Kids & Baby', 'শিশু ও বেবি', '🧸'],
+      ['winter-collection', 'Winter Collection', 'শীতকালীন কালেকশন', '❄️'],
+      ['electronics', 'Electronics & Gadgets', 'ইলেকট্রনিক্স ও গ্যাজেট', '🔌'],
+      ['mobile-accessories', 'Mobile Accessories', 'মোবাইল এক্সেসরিজ', '📱'],
+      ['home-kitchen', 'Home & Kitchen', 'হোম ও কিচেন', '🍳'],
+      ['home-appliances', 'Home Appliances', 'হোম অ্যাপ্লায়েন্স', '🧺'],
+      ['beauty-care', 'Beauty & Personal Care', 'বিউটি ও পার্সোনাল কেয়ার', '💄'],
+      ['health-fitness', 'Health & Fitness', 'স্বাস্থ্য ও ফিটনেস', '💪'],
+      ['watches', 'Watches & Accessories', 'ঘড়ি ও এক্সেসরিজ', '⌚'],
+      ['bags', 'Bags & Lifestyle', 'ব্যাগ ও লাইফস্টাইল', '👜'],
+      ['shoes', 'Shoes & Footwear', 'জুতা ও ফুটওয়্যার', '👟'],
+      ['islamic', 'Islamic Lifestyle', 'ইসলামিক লাইফস্টাইল', '🕌'],
+      ['books', 'Books & Stationery', 'বই ও স্টেশনারি', '📚'],
+      ['sports', 'Sports & Outdoor', 'স্পোর্টস ও আউটডোর', '⚽'],
+      ['daily', 'Daily Essentials', 'দৈনন্দিন প্রয়োজনীয়তা', '🧴'],
+      ['special', 'Special Offers', 'বিশেষ অফার', '🏷️']
+    ];
+    const insCat = db.prepare('INSERT INTO categories(slug,name_en,name_bn,icon,sort_order,featured,is_offer) VALUES(?,?,?,?,?,?,?)');
+    cats.forEach((c, i) => insCat.run(c[0], c[1], c[2], c[3], i, [3, 4, 5].includes(i) ? 1 : 0, c[0] === 'special' ? 1 : 0));
+    const catId = slug => db.prepare('SELECT id FROM categories WHERE slug=?').get(slug).id;
+
+    /* suppliers + merchants */
+    const sup = db.prepare('INSERT INTO suppliers(name,contact,note) VALUES(?,?,?)').run('Dhaka Winter Suppliers', 'Contact via admin', 'Primary winter goods supplier (demo seed)');
+    db.prepare('INSERT INTO affiliate_merchants(name,slug,website,notes) VALUES(?,?,?,?)')
+      .run('Daraz', 'daraz', 'https://www.daraz.com.bd', 'Demo destination links use Daraz search URLs. Replace each product tracking_url with your own approved affiliate tracking link in Admin → Products.');
+
+    /* ---------------- DIRECT PRODUCTS ---------------- */
+    const direct = [
+      {
+        slug: 'padding-jacket', name_en: 'Padding Jacket', name_bn: 'প্যাডিং জ্যাকেট',
+        desc_en: 'Premium warm padding jacket with a water-resistant shell, quilted lining and two zip pockets. Lightweight but toasty — ideal for winter commuting and travel.',
+        desc_bn: 'প্রিমিয়াম উষ্ণ প্যাডিং জ্যাকেট — ওয়াটার-রেজিস্ট্যান্ট শেল, কুইল্টেড লাইনিং ও দুটি জিপ পকেট। হালকা অথচ উষ্ণ — শীতের যাতায়াত ও ভ্রমণের জন্য আদর্শ।',
+        cat: 'winter-collection', price: 950, old: 1200, stock: 25, cb: 100, cost: 620,
+        imgs: ['/products/padding-jacket.jpg'],
+        variants: [['Size', ['M', 'L', 'XL', 'XXL']], ['Color', ['Black', 'Navy Blue', 'Olive']]],
+        feat: 1
+      },
+      {
+        slug: 'cotton-comforter-single', name_en: 'Cotton Comforter (Single)', name_bn: 'কটন কমফোর্টার (সিঙ্গেল)',
+        desc_en: 'Soft 100% cotton single comforter with breathable filling. Machine washable, lightweight and perfect for Bangladeshi winters.',
+        desc_bn: 'নরম ১০০% কটন সিঙ্গেল কমফোর্টার, শ্বাসপ্রশ্বাসযোগ্য ফিলিং সহ। মেশিনে ধোয়া যায়, হালকা ও বাংলাদেশের শীতের জন্য উপযুক্ত।',
+        cat: 'winter-collection', price: 1250, old: 1600, stock: 18, cb: 100, cost: 880,
+        imgs: ['/products/comforter-single.jpg'],
+        variants: [['Color', ['Ivory', 'Sky Blue', 'Grey']]],
+        feat: 1
+      },
+      {
+        slug: 'winter-hoodie', name_en: 'Winter Hoodie', name_bn: 'শীতকালীন হুডি',
+        desc_en: 'Heavy-weight fleece hoodie with kangaroo pocket and adjustable drawstrings. Warm, durable and easy to style for everyday winter wear.',
+        desc_bn: 'হেভি-ওয়েট ফ্লিস হুডি — ক্যাঙ্গারু পকেট ও অ্যাডজাস্টেবল ড্রস্ট্রিং। উষ্ণ, টেকসই ও প্রতিদিনের শীতের পোশাকের জন্য সহজ ম্যাচ।',
+        cat: 'winter-collection', price: 800, old: 1100, stock: 40, cb: 100, cost: 520,
+        imgs: ['/products/winter-hoodie.jpg'],
+        variants: [['Size', ['M', 'L', 'XL']], ['Color', ['Grey', 'Black', 'Maroon']]],
+        feat: 1
+      },
+      {
+        slug: 'ladies-zipper-hoodie', name_en: 'Ladies Zipper Hoodie', name_bn: 'লেডিস জিপার হুডি',
+        desc_en: 'Fashionable slim-fit zipper hoodie for women with soft inner fleece. Full zip front, two side pockets and a cozy hood.',
+        desc_bn: 'মহিলাদের ফ্যাশনেবল স্লিম-ফিট জিপার হুডি, নরম ইনার ফ্লিস সহ। ফুল জিপ সামনে, দুটি সাইড পকেট ও আরামদায়ক হুড।',
+        cat: 'womens-fashion', price: 750, old: 1000, stock: 30, cb: 80, cost: 480,
+        imgs: ['/products/ladies-hoodie.jpg'],
+        variants: [['Size', ['S', 'M', 'L']], ['Color', ['Pink', 'Purple', 'Beige']]],
+        feat: 1
+      },
+      {
+        slug: 'kids-hoodie-set', name_en: 'Kids Hoodie Set', name_bn: 'কিডস হুডি সেট',
+        desc_en: 'Two-piece winter set for kids — hooded sweatshirt with matching jogger pants. Soft cotton blend, gentle on skin and easy to wash.',
+        desc_bn: 'শিশুদের দুই পিসের শীতের সেট — হুডসহ সোয়েটশার্ট ও ম্যাচিং জগার প্যান্ট। নরম কটন ব্লেন্ড, ত্বকের জন্য আরামদায়ক ও সহজে ধোয়া যায়।',
+        cat: 'kids-baby', price: 750, old: 950, stock: 22, cb: 100, cost: 450,
+        imgs: ['/products/kids-hoodie.jpg'],
+        variants: [['Size', ['2-3Y', '4-5Y', '6-7Y', '8-9Y']], ['Color', ['Blue', 'Red', 'Grey']]],
+        feat: 0
+      },
+      {
+        slug: 'comforter-set-5-pieces', name_en: '5 Pieces Comforter Set', name_bn: '৫ পিস কমফোর্টার সেট',
+        desc_en: 'Complete 5-piece bedding set: one comforter, two pillow covers and two cushion covers in a coordinated winter design.',
+        desc_bn: 'সম্পূর্ণ ৫ পিস বেডিং সেট: একটি কমফোর্টার, দুটি বালিশের কভার ও দুটি কুশন কভার — মিলিত শীতকালীন ডিজাইনে।',
+        cat: 'home-kitchen', price: 3400, old: 4200, stock: 10, cb: 200, cost: 2450,
+        imgs: ['/products/comforter-set.jpg'],
+        variants: [['Color', ['Royal Blue', 'Maroon', 'Golden']]],
+        feat: 1
+      }
+    ];
+    const insProd = db.prepare(`INSERT INTO products(slug,product_type,name_en,name_bn,desc_en,desc_bn,category_id,images,supplier_id,supplier_cost,price,old_price,stock,cashback,variants,delivery_info_en,delivery_info_bn,status,rating,sold,featured)
+      VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?, 'active',?,?,?)`);
+    direct.forEach((p, i) => {
+      insProd.run(p.slug, 'direct', p.name_en, p.name_bn, p.desc_en, p.desc_bn, catId(p.cat), JSON.stringify(p.imgs), sup.lastInsertRowid, p.cost, p.price, p.old, p.stock, p.cb,
+        JSON.stringify(p.variants.map(v => ({ name: v[0], options: v[1] }))),
+        'Delivered within 2–4 days inside Dhaka, 3–6 days outside Dhaka. Cash on delivery available.',
+        'ঢাকার ভিতরে ২–৪ দিনে, ঢাকার বাইরে ৩–৬ দিনে ডেলিভারি। ক্যাশ অন ডেলিভারি সুবিধা আছে।',
+        4.4 + (i % 4) * 0.1, 40 + i * 17, p.feat);
+    });
+
+    /* ---------------- AFFILIATE PRODUCTS (Daraz) ---------------- */
+    const darazQ = q => `https://www.daraz.com.bd/catalog/?q=${encodeURIComponent(q)}`;
+    const aff = [
+      {
+        slug: 'lenovo-he05x-neckband', name_en: 'Lenovo HE05X Neckband', name_bn: 'লেনোভো HE05X নেকব্যান্ড',
+        desc_en: 'Bluetooth 5.0 magnetic neckband with up to 8 hours playtime, IPX5 water resistance and built-in mic. Check current price and seller on Daraz before buying.',
+        desc_bn: 'ব্লুটুথ ৫.০ ম্যাগনেটিক নেকব্যান্ড — ৮ ঘণ্টা পর্যন্ত প্লে-টাইম, IPX5 ওয়াটার রেজিস্ট্যান্স ও ইনবিল্ট মাইক। কেনার আগে ডারাজে বর্তমান দাম ও সেলার দেখে নিন।',
+        cat: 'mobile-accessories', price: 179, q: 'Lenovo HE05X Neckband', feat: 1
+      },
+      {
+        slug: 'laikou-spf50-sunscreen', name_en: 'LAIKOU SPF50 Sunscreen', name_bn: 'লাইকো SPF50 সানস্ক্রিন',
+        desc_en: 'SPF50 PA+++ facial sunscreen with a lightweight, non-greasy finish. Suitable for daily use. Verify pack size and seller on Daraz.',
+        desc_bn: 'SPF50 PA+++ ফেসিয়াল সানস্ক্রিন — হালকা, নন-গ্রিজি ফিনিশ। প্রতিদিন ব্যবহারের জন্য উপযোগী। প্যাক সাইজ ও সেলার ডারাজে যাচাই করুন।',
+        cat: 'beauty-care', price: 157, q: 'LAIKOU SPF50 sunscreen', feat: 1
+      },
+      {
+        slug: 't900-ultra-2-smart-watch', name_en: 'T900 Ultra 2 Smart Watch', name_bn: 'T900 আল্ট্রা ২ স্মার্ট ওয়াচ',
+        desc_en: 'Smart watch with Bluetooth calling, multiple sports modes and wireless charging case. Check included straps and warranty on Daraz.',
+        desc_bn: 'স্মার্ট ওয়াচ — ব্লুটুথ কলিং, একাধিক স্পোর্টস মোড ও ওয়্যারলেস চার্জিং কেস। স্ট্র্যাপ ও ওয়ারেন্টি ডারাজে দেখে নিন।',
+        cat: 'electronics', price: 599, q: 'T900 Ultra 2 Smart Watch', feat: 1
+      },
+      {
+        slug: 'laikou-sakura-sunscreen', name_en: 'Laikou Japan Sakura Sunscreen', name_bn: 'লাইকো জাপান সাকুরা সানস্ক্রিন',
+        desc_en: 'Sakura-infused sunscreen lotion popular for daily wear. Verify authenticity and expiry date with the seller on Daraz.',
+        desc_bn: 'সাকুরা সমৃদ্ধ সানস্ক্রিন লোশন, প্রতিদিন ব্যবহারে জনপ্রিয়। ডারাজে সেলারের সাথে আসল ও মেয়াদ যাচাই করুন।',
+        cat: 'beauty-care', price: 205, q: 'Laikou Japan Sakura Sunscreen', feat: 0
+      },
+      {
+        slug: 'premium-cotton-winter-hoodie', name_en: 'Premium Cotton Winter Hoodie', name_bn: 'প্রিমিয়াম কটন শীতকালীন হুডি',
+        desc_en: 'Cotton-blend fleece hoodie for winter, available in multiple sizes and colors on Daraz. Confirm size chart with the seller.',
+        desc_bn: 'শীতের জন্য কটন-ব্লেন্ড ফ্লিস হুডি, ডারাজে একাধিক সাইজ ও রঙে পাওয়া যায়। সাইজ চার্ট সেলারের সাথে নিশ্চিত করুন।',
+        cat: 'winter-collection', price: 410, q: 'Premium Cotton Winter Hoodie', feat: 0
+      },
+      {
+        slug: 'before-the-coffee-gets-cold', name_en: 'Before the Coffee Gets Cold (Book)', name_bn: 'বিফোর দ্য কফি গেটস কোল্ড (বই)',
+        desc_en: "Toshikazu Kawaguchi's beloved novel about a Tokyo café where guests can travel in time. Check edition and language on Daraz.",
+        desc_bn: 'তশিকাজু কাওয়াগুচির প্রিয় উপন্যাস — টোকিওর এক ক্যাফে যেখানে অতিথিরা সময় ভ্রমণ করতে পারেন। ডারাজে সংস্করণ ও ভাষা দেখে নিন।',
+        cat: 'books', price: 78, q: 'Before the Coffee Gets Cold book', feat: 1
+      }
+    ];
+    const insAff = db.prepare(`INSERT INTO products(slug,product_type,name_en,name_bn,desc_en,desc_bn,category_id,images,price,stock,variants,delivery_info_en,delivery_info_bn,status,merchant,original_url,tracking_url,subid_param,est_commission,cashback_eligible,rating,sold,featured)
+      VALUES(?,?,?,?,?,?,?,?,?,0,'[]',?,?, 'active','Daraz',?,?,NULL,NULL,'manual_verification',?,?,?)`);
+    aff.forEach((p, i) => {
+      const url = darazQ(p.q);
+      insAff.run(p.slug, 'affiliate', p.name_en, p.name_bn, p.desc_en, p.desc_bn, catId(p.cat), JSON.stringify([`/products/${p.slug}.jpg`]), p.price,
+        'Delivery, returns and warranty are handled by Daraz and the seller.',
+        'ডেলিভারি, রিটার্ন ও ওয়ারেন্টি ডারাজ এবং সেলার পরিচালনা করে।',
+        url, url, 4.3 + (i % 3) * 0.2, 120 + i * 63, p.feat);
+    });
+
+    /* ---------------- HOMEPAGE SECTIONS ---------------- */
+    const sections = [
+      ['hero', 'Featured Offers', 'ফিচার্ড অফার', 'hero'],
+      ['trust', 'Why Linkernx', 'কেন লিংকারনেক্স', 'trust'],
+      ['shortcuts', 'Quick Access', 'কুইক অ্যাক্সেস', 'shortcuts'],
+      ['vouchers', 'Special Offers & Vouchers', 'বিশেষ অফার ও ভাউচার', 'vouchers'],
+      ['daily', 'Daily Best Deals', 'ডেইলি বেস্ট ডিল', 'daily'],
+      ['flash', 'Flash Sale', 'ফ্ল্যাশ সেল', 'flash'],
+      ['featured', 'Featured Products', 'ফিচার্ড প্রোডাক্ট', 'featured'],
+      ['store', 'Linkernx Store', 'লিংকারনেক্স স্টোর', 'store'],
+      ['partner', 'Partner Deals', 'পার্টনার ডিল', 'partner'],
+      ['cat_winter', 'Winter Collection', 'শীতকালীন কালেকশন', 'category'],
+      ['cat_electronics', 'Electronics & Gadgets', 'ইলেকট্রনিক্স ও গ্যাজেট', 'category'],
+      ['cat_beauty', 'Beauty & Personal Care', 'বিউটি ও পার্সোনাল কেয়ার', 'category'],
+      ['recommended', 'Recommended For You', 'আপনার জন্য রেকমেন্ডেড', 'recommended'],
+      ['howitworks', 'How Linkernx Works', 'লিংকারনেক্স কীভাবে কাজ করে', 'howitworks'],
+      ['newsletter', 'Stay in the Loop', 'আপডেট পেতে যুক্ত থাকুন', 'newsletter']
+    ];
+    const insSec = db.prepare('INSERT INTO homepage_sections(section_key,title_en,title_bn,kind,config,sort_order) VALUES(?,?,?,?,?,?)');
+    sections.forEach((s, i) => insSec.run(s[0], s[1], s[2], s[3], JSON.stringify(s[0].startsWith('cat_') ? { category: s[0].slice(4) } : {}), i));
+
+    /* ---------------- BANNERS ---------------- */
+    const insBan = db.prepare('INSERT INTO promotional_banners(title_en,title_bn,subtitle_en,subtitle_bn,image,link,cta_en,cta_bn,sort_order) VALUES(?,?,?,?,?,?,?,?,?)');
+    insBan.run('Winter Comfort Sale', 'শীতের আরামদায়ক সেল', 'Up to 20% off winter essentials — plus cashback on every delivered order.',
+      'শীতের প্রয়োজনীয় সামগ্রীতে ২০% পর্যন্ত ছাড় — সাথে প্রতিটি ডেলিভারি অর্ডারে ক্যাশব্যাক।', '/banners/hero-winter.svg', '/store', 'Shop Winter Deals', 'শীতের ডিল দেখুন', 0);
+    insBan.run('Partner Deals with Cashback', 'ক্যাশব্যাকসহ পার্টনার ডিল', 'Shop at Daraz through Linkernx and earn up to 40% of the confirmed commission.',
+      'লিংকারনেক্সের মাধ্যমে ডারাজে কেনাকাটা করুন এবং নিশ্চিত কমিশনের ৪০% পর্যন্ত ক্যাশব্যাক নিন।', '/banners/hero-partner.svg', '/partner-deals', 'Explore Partner Deals', 'পার্টনার ডিল দেখুন', 1);
+
+    /* ---------------- VOUCHERS ---------------- */
+    const insV = db.prepare('INSERT INTO vouchers(code,title_en,title_bn,desc_en,desc_bn,discount_pct,min_spend,expires_at) VALUES(?,?,?,?,?,?,?,?)');
+    insV.run('WINTER10', '10% off winter orders', 'শীতের অর্ডারে ১০% ছাড়', 'Get 10% off direct store orders above ৳1000. Applied at checkout.', '৳১০০০ এর বেশি ডিরেক্ট স্টোর অর্ডারে ১০% ছাড়। চেকআউটে প্রয়োগ হবে।', 10, 1000, '2026-02-28');
+    insV.run('FIRST50', '৳50 off your first order', 'প্রথম অর্ডারে ৳৫০ ছাড়', 'New customers save ৳50 on their first Linkernx Store order.', 'নতুন গ্রাহকরা প্রথম লিংকারনেক্স স্টোর অর্ডারে ৳৫০ সাশ্রয় করুন।', 5, 500, '2026-03-31');
+
+    /* ---------------- demo data: clicks / orders / referrals ---------------- */
+    // A delivered historical order for the demo customer (gives referrer eligibility + wallet history)
+    const demoUser = cust.lastInsertRowid;
+    const p1 = db.prepare("SELECT * FROM products WHERE slug='winter-hoodie'").get();
+    const orderCode = makeOrderCode();
+    const o = db.prepare(`INSERT INTO orders(code,user_id,status,subtotal,delivery_charge,total,advance_amount,pay_method,trx_id,ship_name,ship_phone,ship_address,ship_area,delivered_at,cashback_released_at)
+      VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,datetime('now','-12 days'),datetime('now','-5 days'))`)
+      .run(orderCode, demoUser, 'delivered', 800, 80, 880, 80, 'bkash', 'DEMOTRX1001', 'Demo Customer', '01711111111', 'House 12, Road 4, Dhanmondi, Dhaka', 'dhaka');
+    db.prepare('INSERT INTO order_items(order_id,product_id,name_en,name_bn,price,qty,cashback_each,variant) VALUES(?,?,?,?,?,?,?,?)')
+      .run(o.lastInsertRowid, p1.id, p1.name_en, p1.name_bn, 800, 1, 100, '{"Size":"L","Color":"Grey"}');
+    db.prepare("INSERT INTO payments(order_id,method,amount,trx_id,status,verified_by,verified_at) VALUES(?,?,?,?, 'verified',1,datetime('now','-18 days'))")
+      .run(o.lastInsertRowid, 'bkash', 80, 'DEMOTRX1001');
+    db.prepare(`INSERT INTO wallet_transactions(user_id,source_type,source_id,amount,status,note,confirmed_at) VALUES(?,?,?,?, 'confirmed',?,datetime('now','-5 days'))`)
+      .run(demoUser, 'direct', o.lastInsertRowid, 100, 'Cashback for order ' + orderCode);
+
+    // one recorded demo click
+    db.prepare(`INSERT INTO daraz_clicks(click_code,customer_id,product_id,product_name,product_price,destination_url,clicked_at)
+      VALUES(?,?,?,?,?,?,datetime('now','-2 days'))`)
+      .run(makeClickCode(), demoUser, db.prepare("SELECT id FROM products WHERE slug='lenovo-he05x-neckband'").get().id,
+        'Lenovo HE05X Neckband', 179, darazQ('Lenovo HE05X Neckband'));
+  });
+  tx();
+  return { seeded: true };
+}
+
+export const bootstrapDb = () => { seed(); };

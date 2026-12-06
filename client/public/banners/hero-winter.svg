@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800" width="1200" height="800">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#082f26"/><stop offset=".5" stop-color="#0f5148"/><stop offset="1" stop-color="#0d9488"/>
+    </linearGradient>
+    <radialGradient id="moon" cx=".5" cy=".5" r=".5">
+      <stop offset="0" stop-color="#fef3c7" stop-opacity=".9"/><stop offset=".65" stop-color="#fbbf24" stop-opacity=".25"/><stop offset="1" stop-color="#fbbf24" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="jacket" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#134e4a"/><stop offset="1" stop-color="#052e2b"/>
+    </linearGradient>
+    <linearGradient id="hill1" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#115e59"/><stop offset="1" stop-color="#0b3d33"/>
+    </linearGradient>
+    <linearGradient id="hill2" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0d9488"/><stop offset="1" stop-color="#0b3d33"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="1200" height="800" fill="url(#sky)"/>
+
+  <!-- moon glow -->
+  <circle cx="880" cy="190" r="240" fill="url(#moon)"/>
+  <circle cx="880" cy="190" r="74" fill="#fde68a" opacity=".92"/>
+  <circle cx="906" cy="168" r="70" fill="#0b3d33" opacity=".35"/>
+
+  <!-- stars -->
+  <g fill="#e7f8f3">
+    <circle cx="120" cy="110" r="2.6"/><circle cx="250" cy="70" r="1.8"/><circle cx="380" cy="140" r="2.2"/>
+    <circle cx="540" cy="80" r="1.6"/><circle cx="650" cy="170" r="2"/><circle cx="1040" cy="90" r="2.4"/>
+    <circle cx="1120" cy="220" r="1.8"/><circle cx="760" cy="60" r="1.6"/><circle cx="180" cy="230" r="1.5"/>
+  </g>
+
+  <!-- snow hills -->
+  <path d="M0 640c130-90 260-60 360-20s220 10 330-40 300-30 510 30v190H0z" fill="url(#hill1)"/>
+  <path d="M0 710c160-60 330-40 470 0s300 30 450-10 200-20 280 0v100H0z" fill="url(#hill2)" opacity=".85"/>
+
+  <!-- snowflakes -->
+  <g stroke="#f0fdfa" stroke-width="3" stroke-linecap="round" opacity=".75">
+    <path d="M300 180v26M288 193h24M291 184l18 18M309 184l-18 18"/>
+    <path d="M560 130v20M551 140h18M553 133l14 14M567 133l-14 14"/>
+    <path d="M1000 320v20M991 330h18M993 323l14 14M1007 323l-14 14"/>
+  </g>
+
+  <!-- hooded person illustration -->
+  <g transform="translate(560 250)">
+    <ellipse cx="140" cy="420" rx="150" ry="18" fill="#022c22" opacity=".55"/>
+    <!-- jacket body -->
+    <path d="M140 40c-78 0-118 44-130 118l-8 190c-1 24 16 44 40 44h196c24 0 41-20 40-44l-8-190C258 84 218 40 140 40z" fill="url(#jacket)"/>
+    <!-- quilt lines -->
+    <g stroke="#2dd4bf" opacity=".35" stroke-width="3">
+      <path d="M22 220h236M18 268h244M14 316h252M12 364h256"/>
+    </g>
+    <!-- hood -->
+    <path d="M140 0C88 0 52 36 52 86c0 26 12 48 30 62h116c18-14 30-36 30-62C228 36 192 0 140 0z" fill="#115e59"/>
+    <path d="M88 118c8 36 30 56 52 56s44-20 52-56" fill="#0b3d33"/>
+    <!-- fur trim -->
+    <path d="M52 86c10 14 28 22 88 22s78-8 88-22" fill="none" stroke="#ccfbf1" stroke-width="14" stroke-linecap="round" opacity=".85"/>
+    <!-- zip -->
+    <path d="M140 120v250" stroke="#5eead4" stroke-width="5" stroke-linecap="round" opacity=".55"/>
+    <!-- pockets -->
+    <path d="M84 300h56l-6 52H90zM196 300h-56l6 52h44z" fill="#022c22" opacity=".45"/>
+    <!-- mittens -->
+    <circle cx="34" cy="360" r="22" fill="#f97316"/><circle cx="246" cy="360" r="22" fill="#f97316"/>
+  </g>
+
+  <!-- floating sparkle accents -->
+  <g fill="#fbbf24">
+    <circle cx="700" cy="240" r="4" opacity=".8"/><circle cx="1030" cy="420" r="3" opacity=".6"/>
+  </g>
+</svg>

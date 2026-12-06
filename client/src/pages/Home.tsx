@@ -1,0 +1,433 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
+import {
+  ArrowRight, BadgeCheck, Banknote, ChevronLeft, ChevronRight, Clock, Flame, Gift, HandCoins,
+  LayoutGrid, MapPin, PackageCheck, Percent, ShieldCheck, Sparkles, Store, Tag, TicketPercent, Users
+} from 'lucide-react';
+import { useLang } from '../i18n';
+import { useSite } from '../lib/site';
+import { api } from '../lib/api';
+import { useFetch } from '../lib/useFetch';
+import ProductCard, { Product } from '../components/ProductCard';
+import { EmptyState, SectionHead, Spinner, ImageWithFallback } from '../components/ui';
+import { getRecent } from '../lib/store';
+
+interface Banner {
+  id: number; title_en: string; title_bn: string; subtitle_en: string; subtitle_bn: string;
+  image: string; link: string; cta_en: string; cta_bn: string;
+  layout?: 'image' | null;
+}
+interface Voucher {
+  id: number; code: string; title_en: string; title_bn: string; desc_en: string; desc_bn: string;
+  discount_pct: number; min_spend: number; expires_at: string;
+}
+interface Section { key: string; kind: string; title_en: string; title_bn: string; config: any; items: any[] }
+
+function HeroCarousel({ banners }: { banners: Banner[] }) {
+  const { pick, lang } = useLang();
+  const [idx, setIdx] = useState(0);
+  useEffect(() => {
+    if (banners.length < 2) return;
+    const t = setInterval(() => setIdx(i => (i + 1) % banners.length), 7000);
+    return () => clearInterval(t);
+  }, [banners.length]);
+  if (!banners.length) return null;
+  const b = banners[idx];
+
+  // Campaign banners have the headline + button baked into the artwork.
+  // They render image-only: no text, no CTA, no gradient laid over the image.
+  const imageOnly = (b as any).layout === 'image';
+
+  const arrows = banners.length > 1 && (
+    <>
+      <button onClick={() => setIdx((idx - 1 + banners.length) % banners.length)} aria-label="Previous slide"
+        className="absolute left-2 top-1/2 z-20 -translate-y-1/2 rounded-full bg-black/25 p-2 text-white backdrop-blur transition hover:bg-black/40">
+        <ChevronLeft size={16} />
+      </button>
+      <button onClick={() => setIdx((idx + 1) % banners.length)} aria-label="Next slide"
+        className="absolute right-2 top-1/2 z-20 -translate-y-1/2 rounded-full bg-black/25 p-2 text-white backdrop-blur transition hover:bg-black/40">
+        <ChevronRight size={16} />
+      </button>
+      <div className="absolute bottom-3 left-1/2 z-20 flex -translate-x-1/2 gap-1.5">
+        {banners.map((_, i) => (
+          <button key={i} onClick={() => setIdx(i)} aria-label={`Slide ${i + 1}`}
+            className={`h-1.5 rounded-full transition-all ${i === idx ? 'w-6 bg-white' : 'w-1.5 bg-white/50'}`} />
+        ))}
+      </div>
+    </>
+  );
+
+  if (imageOnly) {
+    return (
+      <section className="container-app mt-4" aria-roledescription="carousel">
+        <div className="relative overflow-hidden rounded-2xl shadow-lift sm:rounded-3xl">
+          <img
+            src={b.image}
+            alt={pick(b, 'title') || 'Linkernx offer'}
+            className="block h-auto w-full object-cover"
+            fetchPriority="high"
+          />
+          {arrows}
+        </div>
+      </section>
+    );
+  }
+
+  const isPartner = b.link?.includes('partner');
+  return (
+    <section className="container-app mt-4" aria-roledescription="carousel">
+      <div className="relative overflow-hidden rounded-2xl bg-forest-950 shadow-lift sm:rounded-3xl">
+        <div className="grid items-center gap-0 md:grid-cols-2">
+          <div className="relative z-10 p-6 sm:p-10">
+            <span className={`chip mb-3 ${isPartner ? 'bg-accent-500 text-white' : 'bg-brand-500/15 text-brand-200 ring-1 ring-inset ring-brand-300/20'}`}>
+              {isPartner ? <Flame size={12} /> : <Sparkles size={12} />}
+              {isPartner ? (lang === 'bn' ? 'পার্টনার ডিল' : 'PARTNER DEALS') : (lang === 'bn' ? 'লিংকারনেক্স স্টোর' : 'LINKERNX STORE')}
+            </span>
+            <h1 className="text-2xl font-extrabold leading-tight tracking-tight text-white sm:text-4xl">{pick(b, 'title')}</h1>
+            <p className="mt-2 max-w-md text-[13px] leading-relaxed text-emerald-100/85 sm:text-sm">{pick(b, 'subtitle')}</p>
+            <div className="mt-5 flex flex-wrap gap-2">
+              <Link to={b.link || '/store'} className="inline-flex items-center gap-1.5 rounded-xl bg-white px-5 py-2.5 text-[13px] font-bold text-forest-900 shadow-md transition hover:bg-brand-50">
+                {pick(b, 'cta') || (lang === 'bn' ? 'কেনাকাটা করুন' : 'Shop now')} <ArrowRight size={15} />
+              </Link>
+              <Link to="/cashback" className="inline-flex items-center gap-1.5 rounded-xl border border-white/20 px-5 py-2.5 text-[13px] font-bold text-white transition hover:bg-white/10">
+                {lang === 'bn' ? 'ক্যাশব্যাক কীভাবে কাজ করে' : 'How cashback works'}
+              </Link>
+            </div>
+          </div>
+          <div className="relative hidden h-[280px] md:block">
+            <ImageWithFallback src={b.image} alt={pick(b, 'title')} className="absolute inset-0 h-full w-full object-cover" />
+            <div className="absolute inset-0 bg-gradient-to-r from-forest-950 via-forest-950/40 to-transparent" />
+          </div>
+        </div>
+        {arrows}
+      </div>
+    </section>
+  );
+}
+
+function TrustStrip() {
+  const { t } = useLang();
+  const items = [
+    { icon: BadgeCheck, t: 'home.trust1.t', d: 'home.trust1.d' },
+    { icon: ShieldCheck, t: 'home.trust2.t', d: 'home.trust2.d' },
+    { icon: HandCoins, t: 'home.trust3.t', d: 'home.trust3.d' },
+    { icon: MapPin, t: 'home.trust4.t', d: 'home.trust4.d' }
+  ];
+  return (
+    <section className="container-app mt-4">
+      <div className="grid grid-cols-2 gap-2 rounded-2xl border border-emerald-100 bg-emerald-50/50 p-3 sm:grid-cols-4 sm:gap-3">
+        {items.map(({ icon: Icon, t: tk, d: dk }) => (
+          <div key={tk} className="flex items-start gap-2.5 rounded-xl bg-white/70 p-2.5">
+            <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-forest-900 text-white"><Icon size={16} /></span>
+            <div className="min-w-0">
+              <p className="text-[12px] font-bold text-forest-900">{t(tk)}</p>
+              <p className="text-[11px] leading-snug text-slate-500">{t(dk)}</p>
+            </div>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function Shortcuts() {
+  const { t, lang } = useLang();
+  const items = [
+    { to: '/store', icon: Store, label: t('nav.store'), bg: 'bg-forest-50 text-forest-800' },
+    { to: '/partner-deals', icon: Flame, label: t('nav.partner'), bg: 'bg-accent-50 text-accent-700' },
+    { to: '/cashback', icon: HandCoins, label: t('nav.cashback'), bg: 'bg-emerald-50 text-emerald-700' },
+    { to: '/products?sort=popular', icon: Percent, label: t('nav.hot'), bg: 'bg-rose-50 text-rose-600' },
+    { to: '/vouchers', icon: TicketPercent, label: t('nav.vouchers'), bg: 'bg-violet-50 text-violet-700' },
+    { to: '/referral', icon: Users, label: t('nav.referral'), bg: 'bg-sky-50 text-sky-700' },
+    { to: '/products', icon: LayoutGrid, label: t('nav.categories'), bg: 'bg-amber-50 text-amber-700' }
+  ];
+  return (
+    <section className="container-app mt-4">
+      <div className="no-scrollbar -mx-3 flex gap-2.5 overflow-x-auto px-3 pb-1 sm:mx-0 sm:grid sm:grid-cols-7 sm:px-0">
+        {items.map(it => (
+          <Link key={it.to + it.label} to={it.to}
+            className="group flex w-[86px] shrink-0 flex-col items-center gap-2 rounded-2xl border border-slate-100 bg-white p-3 shadow-card transition hover:-translate-y-0.5 hover:shadow-lift sm:w-auto">
+            <span className={`grid h-10 w-10 place-items-center rounded-xl ${it.bg} transition group-hover:scale-105`}><it.icon size={18} /></span>
+            <span className="text-center text-[11px] font-bold leading-tight text-slate-600">{it.label}</span>
+          </Link>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function VoucherRow({ vouchers }: { vouchers: Voucher[] }) {
+  const { t, pick, lang } = useLang();
+  const [copied, setCopied] = useState<number | null>(null);
+  const copy = async (v: Voucher) => {
+    try { await navigator.clipboard.writeText(v.code); } catch { /* ignore */ }
+    setCopied(v.id); setTimeout(() => setCopied(null), 1600);
+  };
+  return (
+    <section className="container-app mt-8">
+      <SectionHead title={t('home.specialOffers')} link="/vouchers" />
+      <div className="grid gap-2.5 sm:grid-cols-2">
+        {vouchers.slice(0, 2).map(v => (
+          <div key={v.id} className="relative flex items-center gap-3 overflow-hidden rounded-2xl border border-dashed border-violet-200 bg-gradient-to-r from-violet-50 to-white p-4">
+            <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-violet-600 text-white"><Gift size={20} /></span>
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-[13px] font-extrabold text-slate-800">{pick(v, 'title')}</p>
+              <p className="line-2 text-[11px] text-slate-500">{pick(v, 'desc')}</p>
+              <p className="mt-0.5 text-[10px] font-semibold text-violet-600">
+                {lang === 'bn' ? 'সর্বনিম্ন' : 'Min'} ৳{v.min_spend} · {v.discount_pct}% {t('c.off')}
+              </p>
+            </div>
+            <button onClick={() => copy(v)} className="shrink-0 rounded-lg border border-violet-300 bg-white px-2.5 py-1.5 text-[11px] font-extrabold tracking-wide text-violet-700 transition hover:bg-violet-50">
+              {copied === v.id ? t('c.copied') : v.code}
+            </button>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function FlashSale({ items, settings }: { items: Product[]; settings: any }) {
+  const { t, lang } = useLang();
+  const [left, setLeft] = useState({ h: 0, m: 0, s: 0 });
+  useEffect(() => {
+    const end = settings?.flash_sale?.end_at ? new Date(settings.flash_sale.end_at.replace(' ', 'T') + 'Z').getTime() : Date.now() + 864e5;
+    const tick = () => {
+      const d = Math.max(0, end - Date.now());
+      setLeft({ h: Math.floor(d / 36e5), m: Math.floor((d % 36e5) / 6e4), s: Math.floor((d % 6e4) / 1000) });
+    };
+    tick();
+    const id = setInterval(tick, 1000);
+    return () => clearInterval(id);
+  }, [settings]);
+  if (!items.length) return null;
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return (
+    <section className="mt-8">
+      <div className="container-app">
+        <div className="overflow-hidden rounded-2xl bg-gradient-to-r from-red-600 via-rose-600 to-orange-500">
+          <div className="flex items-center justify-between gap-2 px-4 py-3">
+            <div className="flex items-center gap-2 text-white">
+              <Flame size={19} className="animate-pulse" />
+              <h2 className="text-base font-extrabold sm:text-lg">{t('home.flashSale')}</h2>
+            </div>
+            <div className="flex items-center gap-1 text-white/95">
+              <Clock size={13} />
+              <span className="mr-1 hidden text-[11px] font-semibold sm:block">{t('home.endsIn')}</span>
+              {[left.h, left.m, left.s].map((n, i) => (
+                <span key={i} className="rounded-md bg-white/20 px-1.5 py-0.5 font-mono text-[12px] font-bold tabular-nums">{pad(n)}</span>
+              ))}
+            </div>
+          </div>
+          <div className="grid grid-cols-3 gap-px bg-white px-0 sm:grid-cols-6">
+            {items.map(p => (
+              <Link key={p.id} to={`/product/${p.slug}`} className="group bg-white p-2.5 transition hover:bg-rose-50/50">
+                <div className="relative mb-1.5 aspect-square overflow-hidden rounded-lg bg-slate-50">
+                  <ImageWithFallback src={p.images?.[0]} alt={lang === 'bn' ? p.name_bn : p.name_en} className="h-full w-full object-cover transition group-hover:scale-105" />
+                </div>
+                <p className="line-2 text-[11px] font-semibold leading-tight text-slate-700">{lang === 'bn' ? p.name_bn : p.name_en}</p>
+                <p className="mt-1 text-[12px] font-extrabold text-rose-600">৳{p.price.toLocaleString(lang === 'bn' ? 'bn-BD' : 'en-US')}</p>
+              </Link>
+            ))}
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function HowItWorks() {
+  const { t } = useLang();
+  const steps = [
+    { icon: '🛍️', t: 'home.step1.t', d: 'home.step1.d' },
+    { icon: '💳', t: 'home.step2.t', d: 'home.step2.d' },
+    { icon: '💰', t: 'home.step3.t', d: 'home.step3.d' },
+    { icon: '📲', t: 'home.step4.t', d: 'home.step4.d' }
+  ];
+  return (
+    <section className="container-app mt-10">
+      <div className="rounded-2xl bg-forest-950 p-6 text-white sm:p-8">
+        <div className="mb-6 text-center">
+          <h2 className="text-xl font-extrabold sm:text-2xl">{t('home.howWorks')}</h2>
+          <p className="mx-auto mt-1 max-w-xl text-[13px] text-emerald-100/70">{t('home.cashbackExplain.d')}</p>
+        </div>
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          {steps.map((s, i) => (
+            <div key={s.t} className="rounded-xl bg-white/5 p-4 ring-1 ring-white/10 transition hover:bg-white/10">
+              <div className="mb-2 flex items-center justify-between">
+                <span className="text-2xl">{s.icon}</span>
+                <span className="grid h-6 w-6 place-items-center rounded-full bg-brand-500/20 text-[11px] font-extrabold text-brand-300">{i + 1}</span>
+              </div>
+              <p className="text-[13px] font-bold">{t(s.t)}</p>
+              <p className="mt-1 text-[11px] leading-relaxed text-emerald-100/70">{t(s.d)}</p>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function Newsletter() {
+  const { t, lang } = useLang();
+  const [email, setEmail] = useState('');
+  const [done, setDone] = useState(false);
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    try { await api.post('/api/newsletter', { email }); setDone(true); } catch { setDone(true); }
+  };
+  return (
+    <section className="container-app mt-10">
+      <div className="flex flex-col items-center justify-between gap-4 rounded-2xl border border-brand-100 bg-gradient-to-r from-brand-50 via-emerald-50 to-teal-50 p-6 sm:flex-row sm:p-8">
+        <div>
+          <h2 className="text-lg font-extrabold text-forest-900 sm:text-xl">{t('home.newsletter')}</h2>
+          <p className="mt-1 text-[13px] text-slate-600">{t('home.newsletterSub')}</p>
+        </div>
+        {done ? (
+          <p className="rounded-xl bg-white px-4 py-3 text-[13px] font-bold text-emerald-700 shadow-card">✓ {t('home.subscribed')}</p>
+        ) : (
+          <form onSubmit={submit} className="flex w-full max-w-md gap-2">
+            <input type="email" required value={email} onChange={e => setEmail(e.target.value)} placeholder="you@example.com" aria-label={t('c.email')}
+              className="input flex-1 bg-white" />
+            <button className="shrink-0 rounded-xl bg-forest-900 px-4 py-2.5 text-[13px] font-bold text-white transition hover:bg-forest-800">{t('home.subscribe')}</button>
+          </form>
+        )}
+      </div>
+    </section>
+  );
+}
+
+export default function Home() {
+  const { t, pick, lang } = useLang();
+  const site = useSite();
+  const { data, error, loading, reload } = useFetch<{ sections: Section[] }>('/api/home');
+  const [recent, setRecent] = useState<Product[]>([]);
+
+  useEffect(() => {
+    const slugs = getRecent().slice(0, 6);
+    if (slugs.length) {
+      Promise.all(slugs.map(s => api.get(`/api/products/${s}`).catch(() => null)))
+        .then(items => setRecent((items.filter(Boolean) as unknown) as Product[]));
+    }
+  }, []);
+
+  const byKey = useMemo(() => {
+    const m: Record<string, Section> = {};
+    (data?.sections || []).forEach(s => { m[s.key] = s; });
+    return m;
+  }, [data]);
+
+  if (loading && !data) return <Spinner />;
+  if (error && !data) {
+    return (
+      <div className="container-app py-16">
+        <div className="mx-auto max-w-md rounded-2xl border border-red-200 bg-red-50/70 p-6 text-center">
+          <p className="text-3xl">⚠️</p>
+          <h1 className="mt-2 text-base font-extrabold text-red-700">
+            {lang === 'bn' ? 'স্টোর লোড করা যায়নি' : 'The store could not load'}
+          </h1>
+          <p className="mt-1 text-[12px] text-red-600/80">
+            {(error as any)?.data?.error || (error as any)?.message || (lang === 'bn' ? 'API-তে পৌঁছানো যায়নি' : 'Cannot reach the API')}
+          </p>
+          <div className="mt-4 flex justify-center gap-2">
+            <button onClick={reload} className="rounded-xl bg-forest-900 px-5 py-2.5 text-[12.5px] font-bold text-white">
+              {lang === 'bn' ? 'আবার চেষ্টা করুন' : 'Retry'}
+            </button>
+            <button onClick={() => window.location.reload()} className="rounded-xl border border-red-300 bg-white px-5 py-2.5 text-[12.5px] font-bold text-red-700">
+              {lang === 'bn' ? 'রিলোড' : 'Reload'}
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+  if (!data) return <Spinner />;
+
+  const hero = byKey['hero'];
+  const get = (k: string) => byKey[k]?.items || [];
+
+  return (
+    <div className="pb-4">
+      {hero && <HeroCarousel banners={hero.items as Banner[]} />}
+      {byKey['trust'] && <TrustStrip />}
+      {byKey['shortcuts'] && <Shortcuts />}
+      {byKey['vouchers'] && <VoucherRow vouchers={get('vouchers') as Voucher[]} />}
+
+      {byKey['daily'] && (
+        <section className="container-app mt-8">
+          <SectionHead title={t('home.dailyDeals')} sub={site ? pick(byKey['daily'], 'title') : undefined} link="/products?sort=popular" />
+          <HomeGrid items={get('daily')} />
+        </section>
+      )}
+
+      {byKey['flash'] && <FlashSale items={get('flash')} settings={site?.settings} />}
+
+      {byKey['featured'] && (
+        <section className="container-app mt-8">
+          <SectionHead title={t('home.featured')} link="/products?sort=featured" />
+          <HomeGrid items={get('featured')} />
+        </section>
+      )}
+
+      {byKey['store'] && (
+        <section className="container-app mt-10">
+          <div className="mb-4 flex items-center gap-3 rounded-2xl border-l-4 border-forest-800 bg-forest-50/60 p-4">
+            <span className="grid h-10 w-10 place-items-center rounded-xl bg-forest-900 text-white"><Store size={19} /></span>
+            <div className="min-w-0 flex-1">
+              <h2 className="text-lg font-extrabold text-forest-900">{pick(byKey['store'], 'title')}</h2>
+              <p className="text-[12px] text-slate-500">{t('home.storeSub')}</p>
+            </div>
+            <Link to="/store" className="shrink-0 text-[13px] font-bold text-forest-800 hover:underline">{t('c.viewAll')} →</Link>
+          </div>
+          <HomeGrid items={get('store')} />
+        </section>
+      )}
+
+      {byKey['partner'] && (
+        <section className="container-app mt-10">
+          <div className="mb-4 flex items-center gap-3 rounded-2xl border-l-4 border-accent-500 bg-accent-50/70 p-4">
+            <span className="grid h-10 w-10 place-items-center rounded-xl bg-accent-500 text-white"><Flame size={19} /></span>
+            <div className="min-w-0 flex-1">
+              <h2 className="text-lg font-extrabold text-accent-700">{pick(byKey['partner'], 'title')}</h2>
+              <p className="text-[12px] text-slate-500">{t('home.partnerSub')}</p>
+            </div>
+            <Link to="/partner-deals" className="shrink-0 text-[13px] font-bold text-accent-700 hover:underline">{t('c.viewAll')} →</Link>
+          </div>
+          <HomeGrid items={get('partner')} />
+        </section>
+      )}
+
+      {data.sections.filter(s => s.kind === 'category' && s.items.length > 0).map(s => (
+        <section key={s.key} className="container-app mt-10">
+          <SectionHead title={pick(s, 'title')} link={`/category/${s.config?.category}`} />
+          <HomeGrid items={s.items} />
+        </section>
+      ))}
+
+      {byKey['recommended'] && (
+        <section className="container-app mt-10">
+          <SectionHead title={t('home.recommended')} link="/products?sort=popular" />
+          <HomeGrid items={get('recommended')} />
+        </section>
+      )}
+
+      {recent.length > 0 && (
+        <section className="container-app mt-10">
+          <SectionHead title={t('home.recentlyViewed')} link="/products" />
+          <HomeGrid items={recent as any} />
+        </section>
+      )}
+
+      {byKey['howitworks'] && <HowItWorks />}
+      {byKey['newsletter'] && <Newsletter />}
+    </div>
+  );
+}
+
+function HomeGrid({ items }: { items: Product[] }) {
+  return (
+    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+      {items.map(p => <ProductCard key={p.id} p={p} />)}
+    </div>
+  );
+}

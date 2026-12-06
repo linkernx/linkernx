@@ -1,0 +1,119 @@
+import React, { useState } from 'react';
+import { Link, NavLink, Route, Routes, useLocation } from 'react-router-dom';
+import {
+  ArrowRightLeft, BadgeDollarSign, Bell, ChartNoAxesColumn, ClipboardCheck, ExternalLink,
+  FileSpreadsheet, Gift, HandCoins, Home, LayoutGrid, Menu, MousePointerClick, Package,
+  ScrollText, Settings, ShieldCheck, Store, Tags, Users, X
+} from 'lucide-react';
+import { useLang } from '../../i18n';
+import { useAuth } from '../../lib/store';
+import { Logo } from '../../components/ui';
+import Overview from './Overview';
+import Products from './Products';
+import Categories from './Categories';
+import Orders from './Orders';
+import DarazSubmissions from './DarazSubmissions';
+import DarazReports from './DarazReports';
+import Cashback from './Cashback';
+import Customers from './Customers';
+import Withdrawals from './Withdrawals';
+import Content from './Content';
+import SettingsPage from './Settings';
+import Logs from './Logs';
+import Clicks from './Clicks';
+
+export default function AdminApp() {
+  const { t, lang } = useLang();
+  const { user } = useAuth();
+  const [open, setOpen] = useState(false);
+  const loc = useLocation();
+
+  const nav = [
+    { to: '/admin', end: true, icon: Home, label: t('a.dashboard') },
+    { to: '/admin/products', icon: Package, label: t('a.products') },
+    { to: '/admin/categories', icon: Tags, label: t('a.categories') + ' · ' + t('a.suppliers') },
+    { to: '/admin/orders', icon: Store, label: t('a.orders') },
+    { to: '/admin/clicks', icon: MousePointerClick, label: t('a.clicks') },
+    { to: '/admin/daraz-orders', icon: ClipboardCheck, label: t('a.darazOrders') },
+    { to: '/admin/daraz-reports', icon: FileSpreadsheet, label: t('a.darazReports') },
+    { to: '/admin/cashback', icon: HandCoins, label: t('a.cashback') },
+    { to: '/admin/customers', icon: Users, label: t('a.customers') + ' · ' + t('a.referrals') },
+    { to: '/admin/withdrawals', icon: ArrowRightLeft, label: t('a.withdrawals') },
+    { to: '/admin/content', icon: LayoutGrid, label: t('a.homepage') + ' · ' + t('a.banners') + ' · ' + t('a.vouchers') },
+    { to: '/admin/reports', icon: ChartNoAxesColumn, label: t('a.reports') },
+    { to: '/admin/settings', icon: Settings, label: t('a.settings') },
+    { to: '/admin/logs', icon: ScrollText, label: t('a.audit') }
+  ];
+
+  const sidebar = (
+    <nav className="space-y-0.5">
+      {nav.map(({ to, end, icon: Icon, label }) => (
+        <NavLink key={to} to={to} end={end} onClick={() => setOpen(false)}
+          className={({ isActive }) => `flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-[12.5px] font-semibold transition ${
+            isActive ? 'bg-brand-500/15 text-white ring-1 ring-inset ring-brand-400/30' : 'text-emerald-100/70 hover:bg-white/5 hover:text-white'
+          }`}>
+          <Icon size={15} className="shrink-0" /> <span className="truncate">{label}</span>
+        </NavLink>
+      ))}
+    </nav>
+  );
+
+  return (
+    <div className="min-h-screen bg-slate-50/80">
+      {/* top bar */}
+      <header className="sticky top-0 z-40 border-b border-slate-800 bg-forest-950 text-white">
+        <div className="flex h-14 items-center gap-3 px-3 sm:px-5">
+          <button onClick={() => setOpen(true)} className="rounded-lg p-1.5 hover:bg-white/10 lg:hidden" aria-label={t('nav.menu')}><Menu size={19} /></button>
+          <Logo size="sm" light />
+          <span className="hidden rounded-md bg-brand-500/20 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-widest text-brand-300 sm:block">Admin</span>
+          <div className="ml-auto flex items-center gap-2 text-[12px]">
+            <span className="hidden items-center gap-1.5 text-emerald-100/70 sm:flex"><ShieldCheck size={13} className="text-emerald-400" /> {user?.email}</span>
+            <Link to="/" className="rounded-lg bg-white/10 px-2.5 py-1.5 font-bold hover:bg-white/20">{lang === 'bn' ? 'সাইটে দেখুন' : 'View site'} →</Link>
+          </div>
+        </div>
+      </header>
+
+      <div className="flex">
+        <aside className="sticky top-14 hidden h-[calc(100vh-3.5rem)] w-60 shrink-0 overflow-y-auto bg-forest-950 p-3 lg:block">
+          {sidebar}
+          <div className="mt-4 rounded-xl bg-white/5 p-3 text-[10px] leading-relaxed text-emerald-100/50 ring-1 ring-white/10">
+            <Bell size={12} className="mb-1" />
+            {lang === 'bn' ? 'সব সংবেদনশীল অ্যাকশন অডিট লগে রেকর্ড হয়।' : 'All sensitive actions are recorded in audit logs.'}
+          </div>
+        </aside>
+
+        {open && (
+          <div className="fixed inset-0 z-50 lg:hidden">
+            <div className="absolute inset-0 bg-slate-900/60" onClick={() => setOpen(false)} />
+            <div className="absolute inset-y-0 left-0 w-[80%] max-w-xs overflow-y-auto bg-forest-950 p-4">
+              <div className="mb-4 flex items-center justify-between">
+                <Logo size="sm" light />
+                <button onClick={() => setOpen(false)} className="rounded-lg p-1.5 text-white hover:bg-white/10"><X size={18} /></button>
+              </div>
+              {sidebar}
+            </div>
+          </div>
+        )}
+
+        <main className="min-w-0 flex-1 p-3 sm:p-5" key={loc.pathname}>
+          <Routes>
+            <Route index element={<Overview />} />
+            <Route path="products" element={<Products />} />
+            <Route path="categories" element={<Categories />} />
+            <Route path="orders" element={<Orders />} />
+            <Route path="clicks" element={<Clicks />} />
+            <Route path="daraz-orders" element={<DarazSubmissions />} />
+            <Route path="daraz-reports" element={<DarazReports />} />
+            <Route path="cashback" element={<Cashback />} />
+            <Route path="customers" element={<Customers />} />
+            <Route path="withdrawals" element={<Withdrawals />} />
+            <Route path="content" element={<Content />} />
+            <Route path="reports" element={<Logs reports />} />
+            <Route path="settings" element={<SettingsPage />} />
+            <Route path="logs" element={<Logs />} />
+          </Routes>
+        </main>
+      </div>
+    </div>
+  );
+}

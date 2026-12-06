@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 800" width="800" height="800">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f5efe6"/><stop offset="1" stop-color="#e8ddcc"/>
+    </linearGradient>
+    <linearGradient id="hoodie" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#d7c4a3"/><stop offset="1" stop-color="#c6b08d"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="800" fill="url(#bg)"/>
+  <ellipse cx="400" cy="690" rx="230" ry="26" fill="#000" opacity=".08"/>
+  <path d="M400 150c-70 0-125 42-125 100 0 30 12 55 30 72l-95 62c-18 12-28 33-26 55l18 190c2 20 19 35 39 35h318c20 0 37-15 39-35l18-190c2-22-8-43-26-55l-95-62c18-17 30-42 30-72 0-58-55-100-125-100z" fill="url(#hoodie)" stroke="#b39d78" stroke-width="3"/>
+  <path d="M400 150c-70 0-125 42-125 100 0 30 12 55 30 72h190c18-17 30-42 30-72 0-58-55-100-125-100z" fill="#cbb693" opacity=".7"/>
+  <path d="M330 322s20 40 70 40 70-40 70-40" fill="none" stroke="#a58e69" stroke-width="4" stroke-linecap="round"/>
+  <path d="M368 300l-16 130M432 300l16 130" stroke="#f8f3ea" stroke-width="7" stroke-linecap="round"/>
+  <circle cx="352" cy="432" r="7" fill="#8f7a58"/><circle cx="448" cy="432" r="7" fill="#8f7a58"/>
+  <path d="M268 530h264v44c0 12-10 22-22 22H290c-12 0-22-10-22-22v-44z" fill="#c1aa84" opacity=".55"/>
+</svg>

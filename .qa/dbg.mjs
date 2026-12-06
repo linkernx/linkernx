@@ -1,0 +1,15 @@
+import { chromium } from 'playwright';
+const browser = await chromium.launch();
+const page = await (await browser.newContext()).newPage();
+page.on('framenavigated', f => { if (f === page.mainFrame()) console.log('NAV ->', f.url()); });
+await page.goto('http://localhost:3001/login', { waitUntil: 'networkidle' });
+await page.locator('form input[type=email]').fill('customer@demo.linkernx.com');
+await page.locator('form input[type=password]').fill('Demo@1234');
+await page.locator('form button').last().click();
+await page.waitForTimeout(2000);
+console.log('after login url:', page.url());
+await page.goto('http://localhost:3001/dashboard', { waitUntil: 'networkidle' });
+await page.waitForTimeout(800);
+console.log('dashboard url:', page.url());
+console.log('h1:', await page.locator('h1').first().textContent().catch(()=>'none'));
+await browser.close();

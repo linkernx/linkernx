@@ -1,0 +1,18 @@
+import { chromium } from 'playwright';
+const BASE='http://localhost:3001', OUT='/home/user/linkernx/.qa/shots';
+const browser = await chromium.launch();
+const page = await (await browser.newContext({ viewport:{width:1440,height:950} })).newPage();
+const errors=[]; page.on('pageerror', e=>errors.push(String(e).slice(0,150)));
+await page.goto(BASE+'/login',{waitUntil:'networkidle'});
+await page.locator('form input[type=email]').fill('abuhuzaifasnote@gmail.com');
+await page.locator('form input[type=password]').fill('@Link-7x@');
+await page.locator('form button').last().click();
+await page.waitForTimeout(1800);
+console.log('after login url:', page.url());
+await page.goto(BASE+'/admin',{waitUntil:'networkidle'});
+await page.waitForTimeout(800);
+console.log('admin url:', page.url());
+console.log('heading:', await page.locator('h1').first().textContent().catch(()=>'?'));
+await page.screenshot({ path:`${OUT}/admin-login-verify.png` });
+console.log('errors:', errors.length);
+await browser.close();
