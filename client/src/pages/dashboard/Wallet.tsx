@@ -6,12 +6,14 @@ import { useLang } from '../../i18n';
 import { useAuth } from '../../lib/store';
 import { useSite } from '../../lib/site';
 import { Spinner, StatusChip } from '../../components/ui';
+import Withdrawals from './Withdrawals';
 
 export default function Wallet() {
   const { t, lang, fmt } = useLang();
   const { user } = useAuth();
   const site = useSite();
   const [data, setData] = useState<any | null>(null);
+  const [tab, setTab] = useState<'wallet' | 'withdrawals'>('wallet');
 
   useEffect(() => { api.get('/api/wallet').then(setData).catch(() => {}); }, []);
 
@@ -25,9 +27,23 @@ export default function Wallet() {
     return tx.source_type;
   };
 
+  const tabs = [
+    ['wallet', lang === 'bn' ? 'ওয়ালেট' : 'Wallet'],
+    ['withdrawals', lang === 'bn' ? 'উত্তোলন' : 'Withdrawals']
+  ] as const;
+
   return (
     <div className="space-y-4">
       <h1 className="flex items-center gap-2 text-xl font-extrabold text-forest-900"><WalletIcon size={20} className="text-brand-600" /> {t('dash.wallet')}</h1>
+
+      <div className="flex flex-wrap gap-1.5">
+        {tabs.map(([v, l]) => (
+          <button key={v} onClick={() => setTab(v)} className={`rounded-lg px-3 py-2 text-[11.5px] font-bold ${tab === v ? 'bg-forest-900 text-white' : 'bg-white text-slate-500 ring-1 ring-slate-200'}`}>{l}</button>
+        ))}
+      </div>
+
+      {tab === 'withdrawals' ? <Withdrawals /> : (
+      <>
 
       <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-4">
         {[
@@ -80,6 +96,8 @@ export default function Wallet() {
         )}
       </section>
       <p className="text-[11px] text-slate-400">{lang === 'bn' ? 'সর্বনিম্ন উইথড্র' : 'Minimum withdrawal'}: {fmt(site?.settings.min_withdrawal ?? 500)}</p>
+      </>
+      )}
     </div>
   );
 }

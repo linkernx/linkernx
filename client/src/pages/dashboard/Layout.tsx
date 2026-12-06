@@ -10,14 +10,17 @@ export default function DashboardLayout() {
   const { t, lang, fmt } = useLang();
   const { user } = useAuth();
 
+  /* The customer's actual tasks — nothing else in the main list. */
   const links = [
     { to: '/dashboard', end: true, icon: Home, label: t('dash.overview') },
     { to: '/dashboard/orders', icon: Package, label: t('dash.orders') },
-    { to: '/dashboard/daraz-tracking', icon: Radar, label: t('dash.darazTracking') },
     { to: '/dashboard/daraz-orders', icon: ExternalLink, label: t('dr.title') },
     { to: '/dashboard/wallet', icon: Wallet, label: t('dash.wallet') },
-    { to: '/dashboard/referral', icon: Gift, label: t('dash.referral') },
-    { to: '/dashboard/withdrawals', icon: ArrowRightLeft, label: t('dash.withdrawals') },
+    { to: '/dashboard/referral', icon: Gift, label: t('dash.referral') }
+  ];
+
+  /* Account management lives below the divider — needed, but not daily tasks. */
+  const accountLinks = [
     { to: '/dashboard/notifications', icon: Bell, label: t('dash.notifications') },
     { to: '/dashboard/profile', icon: UserRound, label: t('dash.profile') },
     { to: '/dashboard/security', icon: ShieldCheck, label: t('dash.security') }
@@ -50,6 +53,19 @@ export default function DashboardLayout() {
             <nav className="no-scrollbar -mx-1 flex gap-1 overflow-x-auto px-1 pb-1 lg:block lg:space-y-0.5 lg:overflow-visible">
               {links.map(({ to, end, icon: Icon, label }) => (
                 <NavLink key={to} to={to} end={end}
+                  className={({ isActive }) => `flex shrink-0 items-center gap-2.5 whitespace-nowrap rounded-xl px-3 py-2.5 text-[12.5px] font-semibold transition ${
+                    isActive ? 'bg-forest-900 text-white' : 'text-slate-600 hover:bg-slate-50'
+                  }`}>
+                  <Icon size={15} /> {label}
+                </NavLink>
+              ))}
+
+              <div className="my-2 hidden border-t border-slate-100 lg:block" />
+              <p className="mb-1 mt-3 hidden px-3 text-[9.5px] font-bold uppercase tracking-wider text-slate-400 lg:block">
+                {lang === 'bn' ? 'অ্যাকাউন্ট' : 'Account'}
+              </p>
+              {accountLinks.map(({ to, icon: Icon, label }) => (
+                <NavLink key={to} to={to}
                   className={({ isActive }) => `flex shrink-0 items-center gap-2.5 whitespace-nowrap rounded-xl px-3 py-2.5 text-[12.5px] font-semibold transition ${
                     isActive ? 'bg-forest-900 text-white' : 'text-slate-600 hover:bg-slate-50'
                   }`}>

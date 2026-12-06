@@ -396,6 +396,7 @@ export const dict: Record<string, Entry> = {
   'a.customers': { en: 'Customers', bn: 'গ্রাহক' },
   'a.withdrawals': { en: 'Withdrawals', bn: 'উইথড্র' },
   'a.homepage': { en: 'Homepage Sections', bn: 'হোমপেজ সেকশন' },
+  'a.contentBannersVouchers': { en: 'Homepage & Vouchers', bn: 'হোমপেজ ও ভাউচার' },
   'a.banners': { en: 'Banners', bn: 'ব্যানার' },
   'a.vouchers': { en: 'Vouchers', bn: 'ভাউচার' },
   'a.settings': { en: 'Settings', bn: 'সেটিংস' },

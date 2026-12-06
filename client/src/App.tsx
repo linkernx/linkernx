@@ -106,10 +106,12 @@ export default function App() {
             <Route path="orders" element={<Orders />} />
             <Route path="orders/:code" element={<OrderDetail />} />
             <Route path="daraz-orders" element={<DarazOrders />} />
-            <Route path="daraz-tracking" element={<DarazTracking />} />
+            {/* duplicate read-only view of Daraz orders — folded into the Daraz page */}
+            <Route path="daraz-tracking" element={<Navigate to="/dashboard/daraz-orders" replace />} />
             <Route path="wallet" element={<Wallet />} />
             <Route path="referral" element={<Referral />} />
-            <Route path="withdrawals" element={<Withdrawals />} />
+            {/* withdrawals now live inside the Wallet page */}
+            <Route path="withdrawals" element={<Navigate to="/dashboard/wallet" replace />} />
             <Route path="notifications" element={<Notifications />} />
             <Route path="profile" element={<Profile />} />
             <Route path="security" element={<Security />} />

@@ -7,6 +7,7 @@ import { useToast } from '../../lib/store';
 import { Field, Modal, Spinner, TypeBadge } from '../../components/ui';
 import { useFetch } from '../../lib/useFetch';
 import { AdminHead, LoadError, Money, PrivateField } from './ui';
+import Categories from './Categories';
 import { useConfirm } from '../../components/ConfirmDialog';
 
 interface P {
@@ -29,6 +30,7 @@ const empty = {
 export default function Products() {
   const confirm = useConfirm();
   const [uploading, setUploading] = useState(false);
+  const [tab, setTab] = useState<'products' | 'taxonomy'>('products');
 
   /* Upload a product image to the DB-backed media library (survives redeploys). */
   const pickImage = async (file?: File | null) => {
@@ -144,8 +146,19 @@ export default function Products() {
   return (
     <div>
       <AdminHead title={t('a.products')} sub={t('a.privateNote')}
-        actions={<button onClick={openNew} className="flex items-center gap-1.5 rounded-xl bg-forest-900 px-4 py-2.5 text-[12px] font-bold text-white hover:bg-forest-800"><Plus size={14} /> {t('a.addProduct')}</button>} />
+        actions={tab === 'products' ? <button onClick={openNew} className="flex items-center gap-1.5 rounded-xl bg-forest-900 px-4 py-2.5 text-[12px] font-bold text-white hover:bg-forest-800"><Plus size={14} /> {t('a.addProduct')}</button> : undefined} />
 
+      <div className="mb-4 flex flex-wrap gap-1.5">
+        {([
+          ['products', lang === 'bn' ? 'প্রোডাক্ট' : 'Products'],
+          ['taxonomy', lang === 'bn' ? 'ক্যাটাগরি ও সাপ্লায়ার' : 'Categories & Suppliers']
+        ] as const).map(([v, l]) => (
+          <button key={v} onClick={() => setTab(v)} className={`rounded-lg px-3 py-2 text-[11.5px] font-bold ${tab === v ? 'bg-forest-900 text-white' : 'bg-white text-slate-500 ring-1 ring-slate-200'}`}>{l}</button>
+        ))}
+      </div>
+
+      {tab === 'taxonomy' ? <Categories /> : (
+      <>
       <div className="mb-3 flex flex-wrap gap-2">
         <input className="input max-w-xs py-2 text-[12px]" placeholder={t('a.searchProducts')} value={q} onChange={e => setQ(e.target.value)} />
         {[['', t('c.all')], ['direct', t('home.labelStore')], ['affiliate', t('home.labelPartner')]].map(([v, l]) => (
@@ -298,6 +311,8 @@ export default function Products() {
           <button onClick={save} disabled={busy} className="rounded-xl bg-forest-900 px-5 py-2.5 text-[12px] font-bold text-white disabled:opacity-60">{busy ? t('c.saving') : t('c.save')}</button>
         </div>
       </Modal>
+      </>
+      )}
     </div>
   );
 }

@@ -389,6 +389,18 @@ export default function Home() {
     return fresh;
   };
 
+  /* Resolve every rail exactly once, in the order it appears on the page,
+     so each product is shown at most once and empty rails disappear. */
+  const dailyRail = byKey['daily'] ? get('daily') : [];
+  const flashRail = byKey['flash'] ? get('flash') : [];
+  const storeRail = byKey['store'] ? get('store') : [];
+  const partnerRail = byKey['partner'] ? get('partner') : [];
+  const customRails = data.sections
+    .filter(sec => sec.kind === 'category')
+    .map(sec => ({ sec, items: (sec.items as Product[]).filter(p => !seen.has(p.id)).filter(p => (seen.add(p.id), true)) }));
+  const featuredRail = byKey['featured'] ? get('featured') : [];
+  const recommendedRail = byKey['recommended'] ? get('recommended') : [];
+
   return (
     <div className="pb-4">
       {hero && <HeroCarousel banners={hero.items as Banner[]} />}
@@ -396,23 +408,23 @@ export default function Home() {
       {byKey['shortcuts'] && <Shortcuts />}
       {byKey['vouchers'] && <VoucherRow vouchers={(byKey['vouchers']?.items || []) as unknown as Voucher[]} />}
 
-      {byKey['daily'] && (
+      {dailyRail.length > 0 && (
         <section className="container-app mt-8">
           <SectionHead title={t('home.dailyDeals')} sub={lang === 'bn' ? 'আজকের সবচেয়ে জনপ্রিয় পণ্য' : 'Today’s most popular products'} link="/products?sort=popular" />
-          <HomeGrid items={get('daily')} />
+          <HomeGrid items={dailyRail} />
         </section>
       )}
 
-      {byKey['flash'] && <FlashSale items={get('flash')} settings={site?.settings} />}
+      {flashRail.length > 0 && <FlashSale items={flashRail} settings={site?.settings} />}
 
-      {byKey['featured'] && (
+      {featuredRail.length > 0 && (
         <section className="container-app mt-8">
           <SectionHead title={t('home.featured')} link="/products?sort=featured" />
-          <HomeGrid items={get('featured')} />
+          <HomeGrid items={featuredRail} />
         </section>
       )}
 
-      {byKey['store'] && (
+      {storeRail.length > 0 && (
         <section className="container-app mt-10">
           <div className="mb-4 flex items-center gap-3 rounded-2xl border-l-4 border-forest-800 bg-forest-50/60 p-4">
             <span className="grid h-10 w-10 place-items-center rounded-xl bg-forest-900 text-white"><Store size={19} /></span>
@@ -422,11 +434,11 @@ export default function Home() {
             </div>
             <Link to="/store" className="shrink-0 text-[13px] font-bold text-forest-800 hover:underline">{t('c.viewAll')} →</Link>
           </div>
-          <HomeGrid items={get('store')} />
+          <HomeGrid items={storeRail} />
         </section>
       )}
 
-      {byKey['partner'] && (
+      {partnerRail.length > 0 && (
         <section className="container-app mt-10">
           <div className="mb-4 flex items-center gap-3 rounded-2xl border-l-4 border-accent-500 bg-accent-50/70 p-4">
             <span className="grid h-10 w-10 place-items-center rounded-xl bg-accent-500 text-white"><Flame size={19} /></span>
@@ -436,27 +448,21 @@ export default function Home() {
             </div>
             <Link to="/partner-deals" className="shrink-0 text-[13px] font-bold text-accent-700 hover:underline">{t('c.viewAll')} →</Link>
           </div>
-          <HomeGrid items={get('partner')} />
+          <HomeGrid items={partnerRail} />
         </section>
       )}
 
-      {data.sections.filter(s => s.kind === 'category').map(s => {
-        // Same dedupe rule as the curated rails; skip the section if nothing is left.
-        const fresh = (s.items as Product[]).filter(p => !seen.has(p.id));
-        fresh.forEach(p => seen.add(p.id));
-        if (!fresh.length) return null;
-        return (
-          <section key={s.key} className="container-app mt-10">
-            <SectionHead title={pick(s, 'title')} link={`/category/${s.config?.category}`} />
-            <HomeGrid items={fresh} />
-          </section>
-        );
-      })}
+      {customRails.filter(r => r.items.length > 0).map(({ sec, items }) => (
+        <section key={sec.key} className="container-app mt-10">
+          <SectionHead title={pick(sec, 'title')} link={`/category/${sec.config?.category}`} />
+          <HomeGrid items={items} />
+        </section>
+      ))}
 
-      {byKey['recommended'] && (
+      {recommendedRail.length > 0 && (
         <section className="container-app mt-10">
           <SectionHead title={t('home.recommended')} link="/products?sort=popular" />
-          <HomeGrid items={get('recommended')} />
+          <HomeGrid items={recommendedRail} />
         </section>
       )}
 

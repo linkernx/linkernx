@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Link, NavLink, Route, Routes, useLocation } from 'react-router-dom';
+import { Link, NavLink, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import {
   ArrowRightLeft, BadgeDollarSign, Bell, ChartNoAxesColumn, ClipboardCheck, ExternalLink,
   FileSpreadsheet, Gift, HandCoins, Home, LayoutGrid, Menu, MousePointerClick, Package,
@@ -47,21 +47,16 @@ export default function AdminApp() {
   const [open, setOpen] = useState(false);
   const loc = useLocation();
 
+  /* Exactly the nine sections an admin needs — nothing extra. */
   const nav = [
     { to: '/admin', end: true, icon: Home, label: t('a.dashboard') },
     { to: '/admin/products', icon: Package, label: t('a.products') },
-    { to: '/admin/categories', icon: Tags, label: t('a.categories') + ' · ' + t('a.suppliers') },
     { to: '/admin/orders', icon: Store, label: t('a.orders') },
-    { to: '/admin/clicks', icon: MousePointerClick, label: t('a.clicks') },
-    { to: '/admin/daraz-orders', icon: ClipboardCheck, label: t('a.darazOrders') },
-    { to: '/admin/daraz-reports', icon: FileSpreadsheet, label: t('a.darazReports') },
+    { to: '/admin/customers', icon: Users, label: t('a.customers') },
     { to: '/admin/cashback', icon: HandCoins, label: t('a.cashback') },
-    { to: '/admin/customers', icon: Users, label: t('a.customers') + ' · ' + t('a.referrals') },
-    { to: '/admin/withdrawals', icon: ArrowRightLeft, label: t('a.withdrawals') },
-    { to: '/admin/content', icon: LayoutGrid, label: t('a.homepage') },
-    { to: '/admin/reports', icon: ChartNoAxesColumn, label: t('a.reports') },
-    { to: '/admin/settings', icon: Settings, label: t('a.settings') },
-    { to: '/admin/logs', icon: ScrollText, label: t('a.audit') }
+    { to: '/admin/daraz-reports', icon: FileSpreadsheet, label: t('a.darazReports') },
+    { to: '/admin/content', icon: LayoutGrid, label: t('a.contentBannersVouchers') },
+    { to: '/admin/settings', icon: Settings, label: t('a.settings') }
   ];
 
   const sidebar = (
@@ -117,23 +112,27 @@ export default function AdminApp() {
         <main className="min-w-0 flex-1 p-3 sm:p-5" key={loc.pathname}>
           <Routes>
             <Route index element={<Overview />} />
-            <Route path="products" element={<Products />} />
-            <Route path="categories" element={<Categories />} />
             <Route path="orders" element={<Orders />} />
-            <Route path="clicks" element={<Clicks />} />
-            <Route path="daraz-orders" element={<DarazSubmissions />} />
             <Route path="daraz-reports" element={<DarazReports />} />
             <Route path="cashback" element={<Cashback />} />
             <Route path="customers" element={<Customers />} />
-            <Route path="withdrawals" element={<Withdrawals />} />
+            {/* Products and Categories & Suppliers are two tabs of one screen */}
+            <Route path="products" element={<Products />} />
+            <Route path="categories" element={<Categories />} />
             <Route path="content" element={<Content />} />
-            {/* Deep links so no sidebar entry can ever dead-end on a blank page */}
+            {/* Deep links into the Homepage Sections / Banners / Vouchers tabs */}
             <Route path="homepage" element={<Content initialTab="sections" />} />
-            <Route path="vouchers" element={<Content initialTab="vouchers" />} />
             <Route path="banners" element={<Content initialTab="banners" />} />
-            <Route path="reports" element={<Logs reports />} />
+            <Route path="vouchers" element={<Content initialTab="vouchers" />} />
             <Route path="settings" element={<SettingsPage />} />
-            <Route path="logs" element={<Logs />} />
+
+            {/* Sections that were merged into tabs still work as URLs, so old
+                bookmarks and links land on the right tab instead of an error. */}
+            <Route path="clicks" element={<Navigate to="/admin/daraz-reports" replace />} />
+            <Route path="daraz-orders" element={<Navigate to="/admin/daraz-reports" replace />} />
+            <Route path="withdrawals" element={<Navigate to="/admin/cashback" replace />} />
+            <Route path="reports" element={<Navigate to="/admin/cashback" replace />} />
+            <Route path="logs" element={<Navigate to="/admin/settings" replace />} />
             <Route path="*" element={<AdminNotFound />} />
           </Routes>
         </main>

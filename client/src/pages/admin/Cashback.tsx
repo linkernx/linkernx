@@ -6,10 +6,12 @@ import { useToast } from '../../lib/store';
 import { Spinner, StatusChip } from '../../components/ui';
 import { AdminHead, KPI, LoadError, Money } from './ui';
 import { useFetch } from '../../lib/useFetch';
+import Withdrawals from './Withdrawals';
 
 export default function Cashback() {
   const { t, lang, fmt } = useLang();
   const { push } = useToast();
+  const [tab, setTab] = useState<'ledger' | 'withdrawals'>('ledger');
   const { data: listData, error: listError, loading: listLoading, reload: reloadList } = useFetch<any[]>('/api/admin/cashback');
   const list = listData;
 
@@ -26,11 +28,24 @@ export default function Cashback() {
   const confirmed = (list || []).filter(x => x.status === 'confirmed').reduce((s, x) => s + x.amount, 0);
   const paid = (list || []).filter(x => x.status === 'paid').reduce((s, x) => s + x.amount, 0);
 
+  const tabs = [
+    ['ledger', lang === 'bn' ? 'ক্যাশব্যাক লেজার' : 'Cashback ledger'],
+    ['withdrawals', lang === 'bn' ? 'উত্তোলন' : 'Withdrawals']
+  ] as const;
+
   return (
     <div>
-      <AdminHead title={t('a.cashback')} sub={lang === 'bn' ? 'একক ক্যাশব্যাক লেজার — প্রতিটি লেনদেন অডিটেবল সোর্স রেকর্ডের সাথে সংযুক্ত।' : 'Unified cashback ledger — every transaction is linked to an auditable source record.'}
-        actions={<button onClick={sync} className="flex items-center gap-1.5 rounded-xl bg-forest-900 px-4 py-2.5 text-[12px] font-bold text-white"><RefreshCw size={13} /> {lang === 'bn' ? 'সেটেলমেন্ট চালান' : 'Run settlement'}</button>} />
+      <AdminHead title={t('a.cashback')} sub={lang === 'bn' ? 'ক্যাশব্যাক লেজার ও গ্রাহকের উত্তোলন — প্রতিটি লেনদেন অডিটেবল।' : 'Cashback ledger and customer withdrawals — every entry is auditable.'}
+        actions={tab === 'ledger' ? <button onClick={sync} className="flex items-center gap-1.5 rounded-xl bg-forest-900 px-4 py-2.5 text-[12px] font-bold text-white"><RefreshCw size={13} /> {lang === 'bn' ? 'সেটেলমেন্ট চালান' : 'Run settlement'}</button> : undefined} />
 
+      <div className="mb-4 flex flex-wrap gap-1.5">
+        {tabs.map(([v, l]) => (
+          <button key={v} onClick={() => setTab(v)} className={`rounded-lg px-3 py-2 text-[11.5px] font-bold ${tab === v ? 'bg-forest-900 text-white' : 'bg-white text-slate-500 ring-1 ring-slate-200'}`}>{l}</button>
+        ))}
+      </div>
+
+      {tab === 'withdrawals' ? <Withdrawals /> : (
+      <>
       <div className="mb-4 grid grid-cols-2 gap-2.5 md:grid-cols-4">
         <KPI label={lang === 'bn' ? 'পেন্ডিং দায়' : 'Pending liability'} value={<Money n={pending} /> as any} tone="amber" />
         <KPI label={lang === 'bn' ? 'নিশ্চিত দায়' : 'Confirmed liability'} value={<Money n={confirmed} /> as any} tone="green" />
@@ -61,6 +76,8 @@ export default function Cashback() {
             </tbody>
           </table>
         </div>
+      )}
+      </>
       )}
     </div>
   );

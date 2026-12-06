@@ -6,6 +6,8 @@ import { useToast } from '../../lib/store';
 import { Field, Spinner } from '../../components/ui';
 import { AdminHead, LoadError, Money } from './ui';
 import { useFetch } from '../../lib/useFetch';
+import DarazSubmissions from './DarazSubmissions';
+import Clicks from './Clicks';
 
 /* Column mapping — we never assume Daraz uses a fixed CSV format. */
 const FIELDS = ['daraz_order_id', 'product_id', 'product_name', 'sub_id', 'order_date', 'order_status', 'sales_amount', 'commission'] as const;
@@ -33,7 +35,8 @@ function parseCSV(text: string): string[][] {
   return rows;
 }
 
-export default function DarazReports() {
+export default function DarazReports({ initialTab = 'import' }: { initialTab?: 'import' | 'submissions' | 'clicks' }) {
+  const [tab, setTab] = useState<'import' | 'submissions' | 'clicks'>(initialTab);
   const { t, lang, fmt } = useLang();
   const { push } = useToast();
   const { data, error: dataErr, loading: dataLoad, reload: reloadData } = useFetch<any>('/api/admin/daraz-reports');
@@ -134,7 +137,20 @@ export default function DarazReports() {
 
   return (
     <div>
-      <AdminHead title={t('a.darazReports')} sub={lang === 'bn' ? 'CSV আপলোড বা ম্যানুয়াল এন্ট্রি — কলাম ম্যাপিং আপনার নিয়ন্ত্রণে। অটো-ম্যাচ ব্যর্থ হলে ক্যাশব্যাক অটো-ক্রেডিট হয় না।' : 'Upload CSV or enter manually — you control column mapping. Failed auto-matches never auto-credit cashback.'} />
+      <AdminHead title={t('a.darazReports')} sub={lang === 'bn' ? 'রিপোর্ট ইমপোর্ট, গ্রাহকের সাবমিশন ও ক্লিক — সব এক জায়গায়। অটো-ম্যাচ ব্যর্থ হলে ক্যাশব্যাক কখনো অটো-ক্রেডিট হয় না।' : 'Report import, customer submissions and click tracking in one place. Failed auto-matches never auto-credit cashback.'} />
+
+      <div className="mb-4 flex flex-wrap gap-1.5">
+        {([
+          ['import', lang === 'bn' ? 'রিপোর্ট ইমপোর্ট' : 'Report import'],
+          ['submissions', lang === 'bn' ? 'গ্রাহক সাবমিশন' : 'Customer submissions'],
+          ['clicks', lang === 'bn' ? 'ক্লিক ট্র্যাকিং' : 'Click tracking']
+        ] as const).map(([v, l]) => (
+          <button key={v} onClick={() => setTab(v)} className={`rounded-lg px-3 py-2 text-[11.5px] font-bold ${tab === v ? 'bg-forest-900 text-white' : 'bg-white text-slate-500 ring-1 ring-slate-200'}`}>{l}</button>
+        ))}
+      </div>
+
+      {tab === 'submissions' ? <DarazSubmissions /> : tab === 'clicks' ? <Clicks /> : (
+      <>
 
       <div className="mb-4 grid gap-4 lg:grid-cols-2">
         <section className="rounded-2xl border border-slate-100 bg-white p-4 shadow-card">
@@ -274,6 +290,8 @@ export default function DarazReports() {
           </div>
         )}
       </section>
+      </>
+      )}
     </div>
   );
 }
