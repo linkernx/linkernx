@@ -4,3 +4,5 @@ node_modules/
 client/dist/
 server/uploads/
 deploy/backup-*.db
+*.tsbuildinfo
+.qa/
