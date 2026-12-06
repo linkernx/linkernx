@@ -6,7 +6,7 @@ import {
 } from 'lucide-react';
 import { useLang } from '../i18n';
 import { useSite } from '../lib/site';
-import { api } from '../lib/api';
+import { api, voucherValue } from '../lib/api';
 import { useFetch } from '../lib/useFetch';
 import ProductCard, { Product } from '../components/ProductCard';
 import { EmptyState, SectionHead, Spinner, ImageWithFallback } from '../components/ui';
@@ -19,7 +19,7 @@ interface Banner {
 }
 interface Voucher {
   id: number; code: string; title_en: string; title_bn: string; desc_en: string; desc_bn: string;
-  discount_pct: number; min_spend: number; expires_at: string;
+  discount_pct: number; discount_amount?: number; min_spend: number; expires_at: string;
 }
 interface Section { key: string; kind: string; title_en: string; title_bn: string; config: any; items: any[] }
 
@@ -174,7 +174,8 @@ function VoucherRow({ vouchers }: { vouchers: Voucher[] }) {
               <p className="truncate text-[13px] font-extrabold text-slate-800">{pick(v, 'title')}</p>
               <p className="line-2 text-[11px] text-slate-500">{pick(v, 'desc')}</p>
               <p className="mt-0.5 text-[10px] font-semibold text-violet-600">
-                {lang === 'bn' ? 'সর্বনিম্ন' : 'Min'} ৳{v.min_spend} · {v.discount_pct}% {t('c.off')}
+                {voucherValue(v)} {t('c.off')} · {lang === 'bn' ? 'সর্বনিম্ন' : 'Min'} ৳{v.min_spend}
+                {v.expires_at ? <> · {lang === 'bn' ? 'শেষ' : 'till'} {String(v.expires_at).slice(0, 10)}</> : null}
               </p>
             </div>
             <button onClick={() => copy(v)} className="shrink-0 rounded-lg border border-violet-300 bg-white px-2.5 py-1.5 text-[11px] font-extrabold tracking-wide text-violet-700 transition hover:bg-violet-50">

@@ -1,11 +1,11 @@
 import React, { useEffect, useState } from 'react';
 import { Copy, TicketPercent } from 'lucide-react';
-import { api } from '../lib/api';
+import { api, voucherValue } from '../lib/api';
 import { useLang } from '../i18n';
 import { EmptyState, Spinner } from '../components/ui';
 import { fmtDate } from '../lib/api';
 
-interface V { id: number; code: string; title_en: string; title_bn: string; desc_en: string; desc_bn: string; discount_pct: number; min_spend: number; expires_at: string }
+interface V { id: number; code: string; title_en: string; title_bn: string; desc_en: string; desc_bn: string; discount_pct: number; discount_amount?: number; min_spend: number; expires_at: string }
 
 export default function Vouchers() {
   const { t, pick, lang } = useLang();
@@ -36,7 +36,7 @@ export default function Vouchers() {
               <div key={v.id} className="relative overflow-hidden rounded-2xl border border-dashed border-violet-200 bg-gradient-to-br from-violet-50 to-white p-5">
                 <div className="flex items-start justify-between gap-2">
                   <div>
-                    <p className="text-2xl font-extrabold text-violet-700">{v.discount_pct}% <span className="text-sm font-bold">{t('c.off')}</span></p>
+                    <p className="text-2xl font-extrabold text-violet-700">{voucherValue(v)} <span className="text-sm font-bold">{t('c.off')}</span></p>
                     <p className="mt-1 text-[13px] font-bold text-slate-800">{pick(v, 'title')}</p>
                     <p className="mt-0.5 text-[11.5px] leading-relaxed text-slate-500">{pick(v, 'desc')}</p>
                   </div>

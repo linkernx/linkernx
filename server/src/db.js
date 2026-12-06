@@ -194,7 +194,11 @@ CREATE TABLE IF NOT EXISTS vouchers (
   title_bn TEXT NOT NULL,
   desc_en TEXT,
   desc_bn TEXT,
+  -- A voucher is EITHER a percentage (discount_pct) OR a flat money amount
+  -- (discount_amount). discount_amount wins when it is set.
   discount_pct REAL NOT NULL DEFAULT 0,
+  discount_amount REAL NOT NULL DEFAULT 0,
+  max_discount REAL,
   min_spend REAL NOT NULL DEFAULT 0,
   active INTEGER NOT NULL DEFAULT 1,
   expires_at TEXT
@@ -392,9 +396,66 @@ CREATE INDEX IF NOT EXISTS ix_subs_user ON daraz_order_submissions(user_id);
 `);
 
 /* ------------------------------------------------------------------ */
+/* MIGRATIONS — idempotent, safe to run on every boot                  */
+/* ------------------------------------------------------------------ */
+function columnExists(table, column) {
+  try { return db.prepare(`PRAGMA table_info(${table})`).all().some(c => c.name === column); }
+  catch { return false; }
+}
+function addColumn(table, column, ddl) {
+  if (!columnExists(table, column)) {
+    try { db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${ddl}`); return true; }
+    catch { return false; }
+  }
+  return false;
+}
+// Flat-amount vouchers ("৳50 off") alongside percentage ones.
+addColumn('vouchers', 'discount_amount', 'REAL NOT NULL DEFAULT 0');
+addColumn('vouchers', 'max_discount', 'REAL');
+
+/* ------------------------------------------------------------------ */
 /* HELPERS                                                             */
 /* ------------------------------------------------------------------ */
 export const nowISO = () => new Date().toISOString().replace('T', ' ').slice(0, 19);
+
+/* ------------------------------------------------------------------ */
+/* VOUCHERS — ONE source of truth for both checkout and display        */
+/* ------------------------------------------------------------------ */
+
+/** A voucher counts as expired only if its expiry date is strictly before today. */
+export function voucherIsExpired(v, today = nowISO().slice(0, 10)) {
+  if (!v || !v.expires_at) return false;
+  return String(v.expires_at).slice(0, 10) < today;
+}
+
+/**
+ * How much money a voucher takes off a given subtotal.
+ * Flat amount wins over percentage. Returns 0 when the voucher does not apply.
+ */
+export function voucherDiscountFor(v, subtotal) {
+  if (!v) return 0;
+  if (voucherIsExpired(v)) return 0;
+  if (num(v.min_spend, 0) > 0 && subtotal < num(v.min_spend, 0)) return 0;
+
+  let off = 0;
+  if (num(v.discount_amount, 0) > 0) off = num(v.discount_amount, 0);
+  else if (num(v.discount_pct, 0) > 0) off = Math.round(subtotal * num(v.discount_pct, 0)) / 100;
+
+  const cap = v.max_discount == null ? null : num(v.max_discount, 0);
+  if (cap && cap > 0) off = Math.min(off, cap);
+
+  // Never discount more than the goods are worth.
+  return Math.max(0, Math.min(off, subtotal));
+}
+
+/** Human label used on cards, the vouchers page and the admin table. */
+export function voucherLabel(v) {
+  if (!v) return '';
+  if (num(v.discount_amount, 0) > 0) return `৳${num(v.discount_amount, 0)} off`;
+  if (num(v.discount_pct, 0) > 0) return `${num(v.discount_pct, 0)}% off`;
+  return '';
+}
+
 
 export function nextCounter(name) {
   const row = db.prepare('INSERT INTO counters(name, value) VALUES(?,1) ON CONFLICT(name) DO UPDATE SET value = value + 1 RETURNING value').get(name);
@@ -650,9 +711,15 @@ export function seed() {
       'লিংকারনেক্সের মাধ্যমে ডারাজে কেনাকাটা করুন এবং নিশ্চিত কমিশনের ৪০% পর্যন্ত ক্যাশব্যাক নিন।', '/banners/hero-partner.svg', '/partner-deals', 'Explore Partner Deals', 'পার্টনার ডিল দেখুন', 1);
 
     /* ---------------- VOUCHERS ---------------- */
-    const insV = db.prepare('INSERT INTO vouchers(code,title_en,title_bn,desc_en,desc_bn,discount_pct,min_spend,expires_at) VALUES(?,?,?,?,?,?,?,?)');
-    insV.run('WINTER10', '10% off winter orders', 'শীতের অর্ডারে ১০% ছাড়', 'Get 10% off direct store orders above ৳1000. Applied at checkout.', '৳১০০০ এর বেশি ডিরেক্ট স্টোর অর্ডারে ১০% ছাড়। চেকআউটে প্রয়োগ হবে।', 10, 1000, '2026-02-28');
-    insV.run('FIRST50', '10% off your first order — min ৳500', 'প্রথম অর্ডারে ১০% ছাড় — সর্বনিম্ন ৳৫০০', 'Save 10% (that is ৳50 on a ৳500 order). Applies once per customer.', '১০% সাশ্রয় (৳৫০০ অর্ডারে ৳৫০)। প্রতি গ্রাহকের জন্য একবার।', 10, 500, '2026-03-31');
+    const insV = db.prepare(`INSERT INTO vouchers(code,title_en,title_bn,desc_en,desc_bn,discount_pct,discount_amount,max_discount,min_spend,expires_at)
+      VALUES(?,?,?,?,?,?,?,?,?,?)`);
+    insV.run('WINTER10', '10% off winter orders', 'শীতের অর্ডারে ১০% ছাড়',
+      '10% off orders of ৳1000 or more, up to ৳200 off.', '৳১০০০ বা তার বেশি অর্ডারে ১০% ছাড়, সর্বোচ্চ ৳২০০।',
+      10, 0, 200, 1000, '2027-12-31');
+    insV.run('FIRST50', '৳50 off your first order', 'প্রথম অর্ডারে ৳৫০ ছাড়',
+      'Flat ৳50 off any order of ৳500 or more. No percentage games — ৳50 is ৳50.',
+      '৳৫০০ বা তার বেশি যেকোনো অর্ডারে সোজা ৳৫০ ছাড়।',
+      0, 50, null, 500, '2027-12-31');
 
   });
   tx();

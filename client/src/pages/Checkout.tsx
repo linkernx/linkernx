@@ -35,13 +35,25 @@ export default function Checkout() {
   const applyVoucher = async () => {
     setVoucherErr('');
     if (!voucher.trim()) return;
-    // validate display-side; the server re-validates authoritatively at order time
+    // Send the cart subtotal so the server can return the EXACT money off
+    // (a flat "৳50 off" voucher cannot be computed without it).
     try {
-      const r = await api.get<any>('/api/public/voucher?code=' + encodeURIComponent(voucher.trim())).catch(() => null);
-      // fallback: compute 10% style client hint only after server confirms via checkout; show generic
-      if (r?.valid) setVoucherApplied({ code: voucher.toUpperCase(), discount: r.discount });
-      else setVoucherErr(t('cart.voucherInvalid'));
-    } catch { setVoucherErr(t('cart.voucherInvalid')); }
+      const q = `code=${encodeURIComponent(voucher.trim())}&spend=${cart.subtotal}`;
+      const r = await api.get<any>('/api/public/voucher?' + q).catch(() => null);
+      if (!r) { setVoucherErr(lang === 'bn' ? 'ভাউচার যাচাই করা যায়নি — আবার চেষ্টা করুন।' : 'Could not check the voucher — please try again.'); return; }
+      if (!r.valid) {
+        if (r.reason === 'not_found') setVoucherErr(lang === 'bn' ? 'এই কোডটি নেই।' : 'That voucher code does not exist.');
+        else if (r.reason === 'expired') setVoucherErr(lang === 'bn' ? 'এই ভাউচারের মেয়াদ শেষ।' : 'That voucher has expired.');
+        else if (r.reason === 'min_spend') setVoucherErr(lang === 'bn' ? `সর্বনিম্ন ৳${r.min_spend} অর্ডার লাগবে।` : `This voucher needs a minimum order of ৳${r.min_spend}.`);
+        else setVoucherErr(t('cart.voucherInvalid'));
+        return;
+      }
+      const off = Number(r.discount || 0);
+      if (!off) { setVoucherErr(lang === 'bn' ? 'এই অর্ডারে এই ভাউচার কোনো ছাড় দেয় না।' : 'This voucher gives no discount on this order.'); return; }
+      setVoucherApplied({ code: r.code, discount: off });
+    } catch {
+      setVoucherErr(lang === 'bn' ? 'ভাউচার যাচাই করা যায়নি।' : 'Could not check the voucher.');
+    }
   };
 
   const placeOrder = async () => {

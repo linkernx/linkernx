@@ -71,9 +71,28 @@ export default function Settings() {
             <Field label="bKash"><input className="input" value={s.payment_numbers?.bkash?.number || ''} onChange={e => setS({ ...s, payment_numbers: { ...s.payment_numbers, bkash: { ...s.payment_numbers.bkash, number: e.target.value } } })} /></Field>
             <Field label="Nagad"><input className="input" value={s.payment_numbers?.nagad?.number || ''} onChange={e => setS({ ...s, payment_numbers: { ...s.payment_numbers, nagad: { ...s.payment_numbers.nagad, number: e.target.value } } })} /></Field>
           </div>
-          <p className="mt-2 text-[10.5px] leading-relaxed text-amber-700">
-            ⚠ {lang === 'bn' ? 'এগুলো ডেমো নম্বর। আপনার প্রকৃত বিকাশ/নগদ নম্বর বসান। কোনো অটো পেমেন্ট গেটওয়ে সংযুক্ত নেই — ট্রানজেকশন ম্যানুয়ালি যাচাই হবে।' : 'These are demo numbers. Replace with your real bKash/Nagad numbers. No automated payment gateway is connected — transactions are verified manually.'}
-          </p>
+          {/* Status-driven copy: says what is actually true right now, never "demo". */}
+          {(() => {
+            const bk = String(s.payment_numbers?.bkash?.number || '').trim();
+            const ng = String(s.payment_numbers?.nagad?.number || '').trim();
+            const missing = [!bk && 'bKash', !ng && 'Nagad'].filter(Boolean) as string[];
+            if (missing.length === 0) {
+              return (
+                <p className="mt-2 text-[10.5px] leading-relaxed text-emerald-700">
+                  ✓ {lang === 'bn'
+                    ? 'উভয় নম্বর সেট করা আছে। চেকআউটে গ্রাহক এই নম্বরেই পেমেন্ট পাঠাবেন এবং ট্রানজেকশন আইডি দেবেন — প্রতিটি পেমেন্ট অ্যাডমিন ম্যানুয়ালি যাচাই করবেন।'
+                    : 'Both numbers are set. At checkout customers send payment to these numbers and enter a transaction ID — every payment is verified manually by an admin.'}
+                </p>
+              );
+            }
+            return (
+              <p className="mt-2 text-[10.5px] leading-relaxed text-amber-700">
+                ⚠ {lang === 'bn'
+                  ? `${missing.join(' ও ')} নম্বর এখনো খালি। খালি থাকলে চেকআউটে গ্রাহককে "নম্বর প্রকাশ করা হয়নি" জানিয়ে ক্যাশ অন ডেলিভারিতে পাঠানো হয়।`
+                  : `${missing.join(' and ')} not set yet. While blank, checkout tells customers the number is not published and steers them to Cash on Delivery.`}
+              </p>
+            );
+          })()}
         </section>
 
         <section className="rounded-2xl border border-slate-100 bg-white p-4 shadow-card">

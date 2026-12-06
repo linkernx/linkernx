@@ -5,7 +5,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   db, bootstrapDb, hashPassword, verifyPassword, getSetting, setSetting, num,
-  makeOrderCode, makeReferralCode, makeClickCode, audit, notify, nowISO
+  makeOrderCode, makeReferralCode, makeClickCode, audit, notify, nowISO,
+  voucherIsExpired, voucherDiscountFor, voucherLabel
 } from './db.js';
 
 bootstrapDb();
@@ -289,7 +290,7 @@ app.get('/api/home', (_req, res) => {
     let items = [];
     switch (s.kind) {
       case 'hero': items = banners; break;
-      case 'vouchers': items = vouchers; break;
+      case 'vouchers': items = vouchers.map(v => ({ ...v, label: voucherLabel(v), expired: voucherIsExpired(v) })); break;
       case 'daily': items = listProducts({ sort: 'popular', limit: '8' }); break;
       case 'flash': items = listProducts({ featured: '1', sort: 'cashback', limit: '6' }); break;
       case 'featured': items = listProducts({ featured: '1', limit: '8' }); break;
@@ -306,12 +307,20 @@ app.get('/api/home', (_req, res) => {
 
 app.get('/api/public/voucher', (req, res) => {
   const code = String(req.query.code || '').toUpperCase().trim();
-  const v = db.prepare("SELECT * FROM vouchers WHERE code = ? AND active = 1").get(code);
-  if (!v) return res.json({ valid: false });
-  if (v.expires_at && v.expires_at < nowISO().slice(0, 10)) return res.json({ valid: false, reason: 'expired' });
+  const v = db.prepare('SELECT * FROM vouchers WHERE code = ? AND active = 1').get(code);
+  if (!v) return res.json({ valid: false, reason: 'not_found' });
+  if (voucherIsExpired(v)) return res.json({ valid: false, reason: 'expired', expires_at: v.expires_at });
   const spend = num(req.query.spend, 0);
-  if (spend && spend < v.min_spend) return res.json({ valid: false, reason: 'min_spend', min_spend: v.min_spend });
-  res.json({ valid: true, code: v.code, discount_pct: v.discount_pct, min_spend: v.min_spend, discount: Math.round(spend * v.discount_pct) / 100 });
+  if (num(v.min_spend, 0) > 0 && spend && spend < num(v.min_spend, 0)) {
+    return res.json({ valid: false, reason: 'min_spend', min_spend: num(v.min_spend, 0) });
+  }
+  res.json({
+    valid: true, code: v.code, label: voucherLabel(v),
+    discount_pct: num(v.discount_pct, 0), discount_amount: num(v.discount_amount, 0),
+    min_spend: num(v.min_spend, 0), expires_at: v.expires_at,
+    // exact money off for the subtotal the caller sent; null when they sent none
+    discount: spend ? voucherDiscountFor(v, spend) : null
+  });
 });
 
 app.get('/api/categories', (_req, res) => {
@@ -507,13 +516,18 @@ app.post('/api/checkout', requireUser, (req, res) => {
   let discount = 0;
   let voucherUsed = null;
   if (voucher_code) {
-    const v = db.prepare("SELECT * FROM vouchers WHERE code = ? AND active = 1").get(String(voucher_code).toUpperCase().trim());
-    if (v && subtotal >= v.min_spend && (!v.expires_at || v.expires_at >= nowISO().slice(0, 10))) {
-      discount = Math.round(subtotal * v.discount_pct) / 100;
-      voucherUsed = v.code;
-    } else {
-      return res.status(400).json({ error: 'Voucher is not valid for this order' });
+    const code = String(voucher_code).toUpperCase().trim();
+    const v = db.prepare('SELECT * FROM vouchers WHERE code = ? AND active = 1').get(code);
+    if (!v) return res.status(400).json({ error: `Voucher code "${code}" does not exist.` });
+    if (voucherIsExpired(v)) {
+      return res.status(400).json({ error: `Voucher "${code}" expired on ${String(v.expires_at).slice(0, 10)}.` });
     }
+    if (num(v.min_spend, 0) > 0 && subtotal < num(v.min_spend, 0)) {
+      return res.status(400).json({ error: `Voucher "${code}" needs a minimum order of ৳${num(v.min_spend, 0)}. Your subtotal is ৳${subtotal}.` });
+    }
+    discount = voucherDiscountFor(v, subtotal);
+    if (discount <= 0) return res.status(400).json({ error: `Voucher "${code}" gives no discount on this order.` });
+    voucherUsed = v.code;
   }
   const delivery = num(getSetting(ship.area === 'dhaka' ? 'delivery_dhaka' : 'delivery_outside', ship.area === 'dhaka' ? 80 : 130), 80);
   const total = Math.round((subtotal - discount + delivery) * 100) / 100;
@@ -1246,8 +1260,11 @@ app.post('/api/admin/vouchers', requireAdmin, (req, res) => {
   const b = req.body || {};
   if (!b.code || !b.title_en || !b.title_bn) return res.status(400).json({ error: 'Code and titles required' });
   try {
-    const info = db.prepare('INSERT INTO vouchers(code,title_en,title_bn,desc_en,desc_bn,discount_pct,min_spend,active,expires_at) VALUES(?,?,?,?,?,?,?,?,?)')
-      .run(String(b.code).toUpperCase().trim(), b.title_en, b.title_bn, b.desc_en || null, b.desc_bn || null, num(b.discount_pct), num(b.min_spend), b.active === false ? 0 : 1, b.expires_at || null);
+    const info = db.prepare(`INSERT INTO vouchers(code,title_en,title_bn,desc_en,desc_bn,discount_pct,discount_amount,max_discount,min_spend,active,expires_at)
+        VALUES(?,?,?,?,?,?,?,?,?,?,?)`)
+      .run(String(b.code).toUpperCase().trim(), b.title_en, b.title_bn, b.desc_en || null, b.desc_bn || null,
+        num(b.discount_pct), num(b.discount_amount), b.max_discount == null || b.max_discount === '' ? null : num(b.max_discount),
+        num(b.min_spend), b.active === false ? 0 : 1, b.expires_at || null);
     audit(req.user.id, 'voucher.create', 'voucher', info.lastInsertRowid, { code: b.code });
     res.json({ ok: true, id: info.lastInsertRowid });
   } catch { res.status(400).json({ error: 'Voucher code already exists' }); }
@@ -1256,9 +1273,12 @@ app.put('/api/admin/vouchers/:id', requireAdmin, (req, res) => {
   const b = req.body || {}; const id = num(req.params.id);
   const cur = db.prepare('SELECT * FROM vouchers WHERE id=?').get(id);
   if (!cur) return res.status(404).json({ error: 'Not found' });
-  db.prepare('UPDATE vouchers SET title_en=?,title_bn=?,desc_en=?,desc_bn=?,discount_pct=?,min_spend=?,active=?,expires_at=? WHERE id=?')
+  db.prepare(`UPDATE vouchers SET title_en=?,title_bn=?,desc_en=?,desc_bn=?,discount_pct=?,discount_amount=?,max_discount=?,min_spend=?,active=?,expires_at=? WHERE id=?`)
     .run(b.title_en ?? cur.title_en, b.title_bn ?? cur.title_bn, b.desc_en ?? cur.desc_en, b.desc_bn ?? cur.desc_bn,
-      b.discount_pct == null ? cur.discount_pct : num(b.discount_pct), b.min_spend == null ? cur.min_spend : num(b.min_spend),
+      b.discount_pct == null ? cur.discount_pct : num(b.discount_pct),
+      b.discount_amount == null ? cur.discount_amount : num(b.discount_amount),
+      b.max_discount === undefined ? cur.max_discount : (b.max_discount === null || b.max_discount === '' ? null : num(b.max_discount)),
+      b.min_spend == null ? cur.min_spend : num(b.min_spend),
       b.active == null ? cur.active : (b.active ? 1 : 0), b.expires_at === undefined ? cur.expires_at : (b.expires_at || null), id);
   audit(req.user.id, 'voucher.update', 'voucher', id, b);
   res.json({ ok: true });

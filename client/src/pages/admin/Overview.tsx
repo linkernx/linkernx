@@ -5,6 +5,7 @@ import { useFetch } from '../../lib/useFetch';
 import { useLang } from '../../i18n';
 import { AdminHead, KPI, LoadError, Money } from './ui';
 import { Spinner, StatusChip } from '../../components/ui';
+import { Plus, Package, Store, LayoutGrid } from 'lucide-react';
 
 export default function Overview() {
   const { t, lang } = useLang();
@@ -16,6 +17,26 @@ export default function Overview() {
         title={t('a.dashboard')}
         sub={lang === 'bn' ? 'যাচাইকৃত ডেটাবেস রেকর্ড থেকে রিয়েল-টাইম ব্যবসায়িক ওভারভিউ।' : 'Live business overview computed from verified database records.'}
       />
+      {/* Quick actions — the owner should never have to hunt for Add Product */}
+      <div className="mb-4 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
+        <Link to="/admin/products?new=1"
+          className="flex items-center justify-center gap-1.5 rounded-xl bg-forest-900 px-3 py-2.5 text-[12.5px] font-bold text-white shadow-sm transition hover:bg-forest-800 sm:justify-start sm:px-4">
+          <Plus size={15} /> {lang === 'bn' ? 'নতুন প্রোডাক্ট যোগ করুন' : 'Add Product'}
+        </Link>
+        <Link to="/admin/products"
+          className="flex items-center justify-center gap-1.5 rounded-xl bg-white px-3 py-2.5 text-[12.5px] font-bold text-slate-700 ring-1 ring-slate-200 transition hover:bg-slate-50 sm:justify-start sm:px-4">
+          <Package size={15} /> {lang === 'bn' ? 'সব প্রোডাক্ট' : 'All Products'}
+        </Link>
+        <Link to="/admin/orders"
+          className="flex items-center justify-center gap-1.5 rounded-xl bg-white px-3 py-2.5 text-[12.5px] font-bold text-slate-700 ring-1 ring-slate-200 transition hover:bg-slate-50 sm:justify-start sm:px-4">
+          <Store size={15} /> {lang === 'bn' ? 'অর্ডার দেখুন' : 'View Orders'}
+        </Link>
+        <Link to="/admin/content"
+          className="flex items-center justify-center gap-1.5 rounded-xl bg-white px-3 py-2.5 text-[12.5px] font-bold text-slate-700 ring-1 ring-slate-200 transition hover:bg-slate-50 sm:justify-start sm:px-4">
+          <LayoutGrid size={15} /> {lang === 'bn' ? 'হোমপেজ ও ভাউচার' : 'Homepage & Vouchers'}
+        </Link>
+      </div>
+
       {loading && !d ? <Spinner /> : error && !d ? (
         <LoadError error={error} onRetry={reload} />
       ) : !d ? (
@@ -41,8 +62,8 @@ export default function Overview() {
             <KPI label={t('a.pendingWithdrawals')} value={d.counts.pending_withdrawals} tone="amber" />
           </div>
 
-          <div className="grid gap-4 xl:grid-cols-2">
-            <section className="rounded-2xl border border-slate-100 bg-white shadow-card">
+          <div className="grid min-w-0 gap-4 xl:grid-cols-2">
+            <section className="min-w-0 rounded-2xl border border-slate-100 bg-white shadow-card">
               <h2 className="border-b border-slate-50 px-4 py-3 text-[13px] font-extrabold text-slate-900">{t('a.recentOrders')}</h2>
               <div className="table-wrap border-0 shadow-none">
                 <table className="table">
@@ -65,7 +86,7 @@ export default function Overview() {
                 </table>
               </div>
             </section>
-            <section className="rounded-2xl border border-slate-100 bg-white shadow-card">
+            <section className="min-w-0 rounded-2xl border border-slate-100 bg-white shadow-card">
               <h2 className="border-b border-slate-50 px-4 py-3 text-[13px] font-extrabold text-slate-900">{t('a.recentSubs')}</h2>
               <div className="table-wrap border-0 shadow-none">
                 <table className="table">

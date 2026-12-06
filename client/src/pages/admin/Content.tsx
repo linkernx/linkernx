@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { ChevronDown, ChevronUp, ImagePlus, Pencil, Plus, Trash2, Upload, X } from 'lucide-react';
-import { api, ApiError } from '../../lib/api';
+import { api, ApiError, voucherValue, voucherKind } from '../../lib/api';
 import { useLang } from '../../i18n';
 import { useToast } from '../../lib/store';
 import { Field, Modal, Spinner } from '../../components/ui';
@@ -8,11 +8,11 @@ import { AdminHead, LoadError } from './ui';
 import { useFetch } from '../../lib/useFetch';
 import { useConfirm } from '../../components/ConfirmDialog';
 
-export default function Content() {
+export default function Content({ initialTab = 'sections' }: { initialTab?: 'sections' | 'banners' | 'vouchers' }) {
   const confirm = useConfirm();
   const { t, lang } = useLang();
   const { push } = useToast();
-  const [tab, setTab] = useState<'sections' | 'banners' | 'vouchers'>('sections');
+  const [tab, setTab] = useState<'sections' | 'banners' | 'vouchers'>(initialTab);
   const { data: sections, error: sErr, loading: sLoad, reload: sReload } = useFetch<any[]>('/api/admin/sections');
   const [banners, setBanners] = useState<any[]>([]);
   const [vouchers, setVouchers] = useState<any[]>([]);
@@ -74,7 +74,16 @@ export default function Content() {
         if (f.id) await api.put(`/api/admin/banners/${f.id}`, body);
         else await api.post('/api/admin/banners', body);
       }
-      if (modal === 'voucher') { await api.post('/api/admin/vouchers', { ...f, discount_pct: Number(f.discount_pct || 0), min_spend: Number(f.min_spend || 0), active: f.active !== false }); }
+      if (modal === 'voucher') {
+        await api.post('/api/admin/vouchers', {
+          ...f,
+          discount_pct: Number(f.discount_pct || 0),
+          discount_amount: Number(f.discount_amount || 0),
+          max_discount: f.max_discount === '' || f.max_discount == null ? null : Number(f.max_discount),
+          min_spend: Number(f.min_spend || 0),
+          active: f.active !== false
+        });
+      }
       if (modal === 'section') {
         const config = f.category ? { category: f.category } : {};
         await api.post('/api/admin/sections', { title_en: f.title_en, title_bn: f.title_bn, kind: f.kind || 'category', config, enabled: true, sort_order: Number(f.sort_order || 50) });
@@ -182,7 +191,10 @@ export default function Content() {
                     <p className="text-[12px] text-slate-700">{v.title_en}</p>
                     <p className="font-bangla text-[10px] text-slate-400">{v.title_bn}</p>
                   </td>
-                  <td className="text-[12px]">{v.discount_pct}%</td>
+                  <td className="text-[12px] font-bold">
+                    {voucherValue(v)}
+                    {voucherKind(v) === 'pct' && v.max_discount ? <span className="font-normal text-slate-400"> (max ৳{v.max_discount})</span> : null}
+                  </td>
                   <td className="text-[12px]">৳{v.min_spend}</td>
                   <td>
                     <button onClick={() => toggleVoucher(v)} className={`chip ${v.active ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500'}`}>{v.active ? t('a.statusActive') : t('a.statusHidden')}</button>
@@ -258,7 +270,13 @@ export default function Content() {
             <Field label={t('a.nameEn')}><input className="input" value={f.title_en || ''} onChange={e => setF({ ...f, title_en: e.target.value })} /></Field>
             <Field label={t('a.nameBn')}><input className="input font-bangla" value={f.title_bn || ''} onChange={e => setF({ ...f, title_bn: e.target.value })} /></Field>
             <div className="grid grid-cols-2 gap-3">
-              <Field label={t('c.discount') + ' %'}><input className="input" type="number" value={f.discount_pct || ''} onChange={e => setF({ ...f, discount_pct: e.target.value })} /></Field>
+              <Field label={lang === 'bn' ? 'ছাড় — ফ্ল্যাট ৳ (শতাংশের চেয়ে প্রাধান্য পায়)' : 'Discount — flat ৳ (wins over %)'}>
+                <input className="input" type="number" min="0" placeholder="e.g. 50" value={f.discount_amount || ''} onChange={e => setF({ ...f, discount_amount: e.target.value })} />
+              </Field>
+              <Field label={t('c.discount') + ' %'}><input className="input" type="number" min="0" placeholder="0" value={f.discount_pct || ''} onChange={e => setF({ ...f, discount_pct: e.target.value })} /></Field>
+              <Field label={lang === 'bn' ? 'সর্বোচ্চ ছাড় ৳ (শতাংশের জন্য)' : 'Max discount ৳ (for % only)'}>
+                <input className="input" type="number" min="0" placeholder={lang === 'bn' ? 'সীমা নেই' : 'no cap'} value={f.max_discount ?? ''} onChange={e => setF({ ...f, max_discount: e.target.value })} />
+              </Field>
               <Field label="Min spend ৳"><input className="input" type="number" value={f.min_spend || ''} onChange={e => setF({ ...f, min_spend: e.target.value })} /></Field>
             </div>
             <Field label={lang === 'bn' ? 'মেয়াদ শেষ' : 'Expires at'}><input className="input" type="date" value={f.expires_at || ''} onChange={e => setF({ ...f, expires_at: e.target.value })} /></Field>

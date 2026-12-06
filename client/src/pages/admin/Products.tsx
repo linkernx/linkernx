@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { Pencil, Plus, Trash2, Upload, X } from 'lucide-react';
 import { api, ApiError } from '../../lib/api';
 import { useLang } from '../../i18n';
@@ -67,6 +67,14 @@ export default function Products() {
     api.get('/api/admin/categories').then(setCats).catch(() => {});
     api.get('/api/admin/suppliers').then(setSups).catch(() => {});
   }, []);
+
+  // Arriving from the Dashboard "Add Product" shortcut opens the form immediately.
+  const [sp] = useSearchParams();
+  const wantsNew = sp.get('new') === '1';
+  useEffect(() => {
+    if (wantsNew) openNew();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [wantsNew]);
 
   const filtered = useMemo(() => (list || []).filter(p =>
     (!typeFilter || p.product_type === typeFilter) &&

@@ -81,3 +81,30 @@ export function fmtDate(dateStr: string, lang = 'en') {
   const d = new Date(dateStr.replace(' ', 'T') + (dateStr.includes('Z') ? '' : 'Z'));
   return d.toLocaleDateString(lang === 'bn' ? 'bn-BD' : 'en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
 }
+
+/**
+ * A voucher is either a flat money amount or a percentage.
+ * One formatter so cards, the vouchers page and admin can never disagree.
+ */
+export function voucherValue(v: any): string {
+  if (!v) return '';
+  const amt = Number(v.discount_amount || 0);
+  if (amt > 0) return `৳${amt.toLocaleString('en-US')}`;
+  const pct = Number(v.discount_pct || 0);
+  if (pct > 0) return `${pct}%`;
+  return '';
+}
+
+/** Which discount model a voucher uses. */
+export function voucherKind(v: any): 'amount' | 'pct' | 'none' {
+  if (!v) return 'none';
+  if (Number(v.discount_amount || 0) > 0) return 'amount';
+  if (Number(v.discount_pct || 0) > 0) return 'pct';
+  return 'none';
+}
+
+/** True when a voucher's expiry date is before today. */
+export function voucherExpired(v: any): boolean {
+  if (!v?.expires_at) return false;
+  return String(v.expires_at).slice(0, 10) < new Date().toISOString().slice(0, 10);
+}

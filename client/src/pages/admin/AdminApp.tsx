@@ -22,6 +22,25 @@ import SettingsPage from './Settings';
 import Logs from './Logs';
 import Clicks from './Clicks';
 
+/* Never show a blank white page inside /admin again. */
+function AdminNotFound() {
+  const loc = useLocation();
+  return (
+    <div className="mx-auto max-w-md py-16 text-center">
+      <p className="text-4xl">🧭</p>
+      <h1 className="mt-3 text-lg font-extrabold text-slate-900">That admin page does not exist</h1>
+      <p className="mt-1 text-[12.5px] text-slate-500">
+        <span className="font-mono">{loc.pathname}</span> is not a real section.
+      </p>
+      <div className="mt-5 flex flex-wrap justify-center gap-2">
+        <Link to="/admin" className="rounded-xl bg-forest-900 px-4 py-2 text-[12px] font-bold text-white">Back to Dashboard</Link>
+        <Link to="/admin/products" className="rounded-xl bg-slate-100 px-4 py-2 text-[12px] font-bold text-slate-700">Products</Link>
+        <Link to="/admin/content" className="rounded-xl bg-slate-100 px-4 py-2 text-[12px] font-bold text-slate-700">Homepage &amp; Vouchers</Link>
+      </div>
+    </div>
+  );
+}
+
 export default function AdminApp() {
   const { t, lang } = useLang();
   const { user } = useAuth();
@@ -108,9 +127,14 @@ export default function AdminApp() {
             <Route path="customers" element={<Customers />} />
             <Route path="withdrawals" element={<Withdrawals />} />
             <Route path="content" element={<Content />} />
+            {/* Deep links so no sidebar entry can ever dead-end on a blank page */}
+            <Route path="homepage" element={<Content initialTab="sections" />} />
+            <Route path="vouchers" element={<Content initialTab="vouchers" />} />
+            <Route path="banners" element={<Content initialTab="banners" />} />
             <Route path="reports" element={<Logs reports />} />
             <Route path="settings" element={<SettingsPage />} />
             <Route path="logs" element={<Logs />} />
+            <Route path="*" element={<AdminNotFound />} />
           </Routes>
         </main>
       </div>
