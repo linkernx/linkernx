@@ -16,6 +16,7 @@ export default function ContactSupport({ className = '' }: { className?: string 
   const c: any = site?.settings?.contact || {};
   const num = supportDisplay(c);
   const wa = c.whatsapp || c.phone || '';
+  const email = String(c.email || '').trim();
   const hours = lang === 'bn'
     ? (c.hours_bn || 'শনি–বৃহস্পতি, সকাল ১০টা – রাত ৮টা')
     : (c.hours_en || 'Sat–Thu, 10:00 AM – 8:00 PM');
@@ -32,7 +33,7 @@ export default function ContactSupport({ className = '' }: { className?: string 
           : 'Questions about a policy, an order or your cashback? Call or message us directly.'}
       </p>
 
-      {num || wa ? (
+      {num || wa || email ? (
         <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
           {num && (
             <a href={telHref(c.phone || num)}
@@ -44,6 +45,12 @@ export default function ContactSupport({ className = '' }: { className?: string 
             <a href={waHref(wa)} target="_blank" rel="noopener noreferrer"
               className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-2 text-[12.5px] font-bold text-white hover:bg-emerald-700">
               <MessageCircle size={12} /> WhatsApp {wa}
+            </a>
+          )}
+          {email && (
+            <a href={`mailto:${email}`}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-slate-100 px-3.5 py-2 text-[12.5px] font-bold text-forest-900 ring-1 ring-slate-200 hover:bg-slate-200">
+              ✉ {email}
             </a>
           )}
         </div>

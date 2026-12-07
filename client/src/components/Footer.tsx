@@ -131,14 +131,20 @@ export default function Footer() {
           {(() => {
             const c: any = site?.settings?.contact || {};
             const num = supportDisplay(c);
-            if (!num) return <span>{lang === 'bn' ? 'ড্যাশবোর্ড ও অর্ডার পেজের মাধ্যমে' : 'Via your dashboard and order pages'}</span>;
+            const email = String(c.email || '').trim();
+            if (!num && !email) return <span>{lang === 'bn' ? 'ড্যাশবোর্ড ও অর্ডার পেজের মাধ্যমে' : 'Via your dashboard and order pages'}</span>;
             const wa = c.whatsapp || c.phone || num;
             return (
               <>
-                <a href={telHref(c.phone || num)} className="font-semibold text-forest-900 hover:text-forest-700">☎ {num}</a>
-                <a href={waHref(wa)} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 font-semibold text-forest-900 hover:text-forest-700">
-                  <MessageCircle size={11} /> WhatsApp
-                </a>
+                {num && <a href={telHref(c.phone || num)} className="font-semibold text-forest-900 hover:text-forest-700">☎ {num}</a>}
+                {num && (
+                  <a href={waHref(wa)} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 font-semibold text-forest-900 hover:text-forest-700">
+                    <MessageCircle size={11} /> WhatsApp
+                  </a>
+                )}
+                {email && (
+                  <a href={`mailto:${email}`} className="font-semibold text-forest-900 hover:text-forest-700">✉ {email}</a>
+                )}
               </>
             );
           })()}

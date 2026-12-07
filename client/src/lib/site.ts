@@ -62,7 +62,7 @@ export const DEFAULT_SETTINGS: SiteSettings = {
   payment_numbers: { bkash: { number: '', label: 'bKash' }, nagad: { number: '', label: 'Nagad' } },
   contact: {
     support_note_en: '', support_note_bn: '',
-    phone: '01942172123', whatsapp: '01942172123',
+    phone: '01942172123', whatsapp: '01942172123', email: 'ribhlife@gmail.com',
     hours_en: 'Sat–Thu, 10:00 AM – 8:00 PM', hours_bn: 'শনি–বৃহস্পতি, সকাল ১০টা – রাত ৮টা'
   },
   return_period_days: 7

@@ -662,8 +662,10 @@ export function seed() {
       nagad: { number: '', label: 'Nagad' }
     });
     setSetting('contact', {
-      support_note_en: 'Support is handled through your dashboard and order pages. Real contact details will be published by the store admin.',
-      support_note_bn: 'সাপোর্ট ড্যাশবোর্ড ও অর্ডার পেজের মাধ্যমে দেওয়া হয়। প্রকৃত যোগাযোগের তথ্য অ্যাডমিন প্রকাশ করবেন।'
+      phone: '01942172123', whatsapp: '01942172123', email: 'ribhlife@gmail.com',
+      hours_en: 'Sat–Thu, 10:00 AM – 8:00 PM', hours_bn: 'শনি–বৃহস্পতি, সকাল ১০টা – রাত ৮টা',
+      support_note_en: 'Call, WhatsApp or email us — we reply during support hours.',
+      support_note_bn: 'কল, হোয়াটসঅ্যাপ বা ইমেইল করুন — সাপোর্ট সময়ের মধ্যে উত্তর দেবো।'
     });
     setSetting('flash_sale', { title_en: 'Flash Sale', title_bn: 'ফ্ল্যাশ সেল', start_at: nowISO(), end_at: nextFlashSaleEndISO(), enabled: true });
     setSetting('affiliate_disclosure_en', 'Partner Deals are completed on the merchant\u2019s own website. RibhLife may earn a commission. Cashback depends on the merchant\u2019s verified commission and is never guaranteed before confirmation.');
@@ -877,7 +879,7 @@ export function seed() {
   return { seeded: true };
 }
 
-export const bootstrapDb = () => { seed(); migrateBrand(); migrateFabriLife(); migrateEmailVerified(); migrateMensFashionVisible(); };
+export const bootstrapDb = () => { seed(); migrateBrand(); migrateFabriLife(); migrateEmailVerified(); migrateMensFashionVisible(); migrateSupportEmail(); };
 
 /* ------------------------------------------------------------------ */
 /* MEN'S FASHION VISIBILITY — the category was hidden (visible=0) when  */
@@ -890,6 +892,30 @@ export function migrateMensFashionVisible() {
   try {
     db.prepare("UPDATE categories SET visible = 1 WHERE slug = 'mens-fashion' AND visible = 0").run();
   } catch (e) { console.error('migrateMensFashionVisible error', e.message); }
+}
+
+/* ------------------------------------------------------------------ */
+/* SUPPORT EMAIL — ribhlife@gmail.com (created 2026-12-07) is the      */
+/* store's support email, shown everywhere the phone is: homepage      */
+/* Support & trust block, footer support strip, Help/About/legal       */
+/* ContactSupport card, and the FAQ. Idempotent: only sets the email   */
+/* while it is missing, and only replaces the support note while it    */
+/* still carries the old "details will be published" placeholder, so   */
+/* an admin's later edits are never overwritten. Runs on EVERY boot.   */
+/* ------------------------------------------------------------------ */
+export function migrateSupportEmail() {
+  try {
+    const c = getSetting('contact', null) || {};
+    let changed = false;
+    if (!String(c.email || '').trim()) { c.email = 'ribhlife@gmail.com'; changed = true; }
+    if (typeof c.support_note_en === 'string' && c.support_note_en.includes('Real contact details will be published')) {
+      c.support_note_en = 'Call, WhatsApp or email us — we reply during support hours.'; changed = true;
+    }
+    if (typeof c.support_note_bn === 'string' && c.support_note_bn.includes('প্রকৃত যোগাযোগের তথ্য অ্যাডমিন প্রকাশ করবেন')) {
+      c.support_note_bn = 'কল, হোয়াটসঅ্যাপ বা ইমেইল করুন — সাপোর্ট সময়ের মধ্যে উত্তর দেবো।'; changed = true;
+    }
+    if (changed) setSetting('contact', c);
+  } catch (e) { console.error('migrateSupportEmail error', e.message); }
 }
 
 /* ------------------------------------------------------------------ */
