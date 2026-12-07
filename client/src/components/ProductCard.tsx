@@ -90,7 +90,7 @@ export default function ProductCard({ p, compact }: { p: Product; compact?: bool
         ) : (
           <div className="flex flex-wrap items-center gap-1">
             <span className="chip bg-slate-100 text-slate-500">{p.merchant}</span>
-            <span className="chip bg-accent-50 text-accent-700">💰 {p.affiliate_cashback_pct || 40}%</span>
+            <span className="chip bg-accent-50 text-accent-700">💰 {t('p.commissionChip', { pct: p.affiliate_cashback_pct || 40 })}</span>
           </div>
         )}
         {isDirect ? (

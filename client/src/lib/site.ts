@@ -29,7 +29,11 @@ export function loadSite(): Promise<SiteData> {
 }
 
 export function useSite() {
-  const [data, setData] = useState<SiteData | null>(cache);
+  // Start from the built-in defaults (real support number included) so the
+  // footer, /help and checkout never render a "contact us via dashboard"
+  // placeholder while /api/public/bootstrap is still waking up on a cold
+  // start. The server settings replace these defaults as soon as they load.
+  const [data, setData] = useState<SiteData | null>(cache ?? { settings: DEFAULT_SETTINGS, categories: [] });
   useEffect(() => {
     let alive = true;
     loadSite().then(d => { if (alive) setData(d); }).catch(() => {});
@@ -41,17 +45,25 @@ export function useSite() {
 /*
  * Fallback used only before /api/public/bootstrap answers (or if it fails).
  *
- * demo_mode is FALSE and every number is EMPTY on purpose:
+ * demo_mode is FALSE and every PAYMENT number is EMPTY on purpose:
  *  - it previously defaulted to demo_mode: true and the placeholder 01700000000,
  *    which is exactly how a "demo data / test orders" notice could flash on
  *    checkout and how a fake payment number could reach a customer.
  *  - the server is the single source of truth; this object must never invent a
- *    number, a phone or a mode.
+ *    payment number or a mode.
+ * The one exception is the SUPPORT phone below: 01942172123 is the owner's
+ * real, confirmed support number (also stored in the live site settings), so
+ * showing it before bootstrap answers cannot mislead anyone — it only stops
+ * the footer / help page flashing "support via dashboard" on cold loads.
  */
 export const DEFAULT_SETTINGS: SiteSettings = {
   site_name: 'RibhLife', delivery_dhaka: 80, delivery_outside: 130, affiliate_cashback_pct: 40,
   min_withdrawal: 500, referral_bonus: 30, demo_mode: false,
   payment_numbers: { bkash: { number: '', label: 'bKash' }, nagad: { number: '', label: 'Nagad' } },
-  contact: { support_note_en: '', support_note_bn: '' },
+  contact: {
+    support_note_en: '', support_note_bn: '',
+    phone: '01942172123', whatsapp: '01942172123',
+    hours_en: 'Sat–Thu, 10:00 AM – 8:00 PM', hours_bn: 'শনি–বৃহস্পতি, সকাল ১০টা – রাত ৮টা'
+  },
   return_period_days: 7
 };

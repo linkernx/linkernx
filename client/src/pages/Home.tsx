@@ -71,14 +71,17 @@ function HeroCarousel({ banners }: { banners: Banner[] }) {
   // They render image-only: no text, no CTA, no gradient laid over the image.
   const imageOnly = (b as any).layout === 'image';
 
+  // Arrows are hidden below the sm breakpoint: on a ~366px-wide phone the
+  // image-only banner is only ~122px tall, so a centred arrow sits on top of
+  // the Bengali headline. Mobile users navigate with the dots + auto-advance.
   const arrows = banners.length > 1 && (
     <>
       <button onClick={() => setIdx((idx - 1 + banners.length) % banners.length)} aria-label="Previous slide"
-        className="absolute left-2 top-1/2 z-20 -translate-y-1/2 rounded-full bg-black/25 p-2 text-white backdrop-blur transition hover:bg-black/40">
+        className="absolute left-2 top-1/2 z-20 hidden -translate-y-1/2 rounded-full bg-black/25 p-2 text-white backdrop-blur transition hover:bg-black/40 sm:block">
         <ChevronLeft size={16} />
       </button>
       <button onClick={() => setIdx((idx + 1) % banners.length)} aria-label="Next slide"
-        className="absolute right-2 top-1/2 z-20 -translate-y-1/2 rounded-full bg-black/25 p-2 text-white backdrop-blur transition hover:bg-black/40">
+        className="absolute right-2 top-1/2 z-20 hidden -translate-y-1/2 rounded-full bg-black/25 p-2 text-white backdrop-blur transition hover:bg-black/40 sm:block">
         <ChevronRight size={16} />
       </button>
       <div className="absolute bottom-3 left-1/2 z-20 flex -translate-x-1/2 gap-1.5">
@@ -94,12 +97,15 @@ function HeroCarousel({ banners }: { banners: Banner[] }) {
     return (
       <section className="container-app mt-4" aria-roledescription="carousel">
         <div className="relative overflow-hidden rounded-2xl shadow-lift sm:rounded-3xl">
-          <img
-            src={b.image}
-            alt={pick(b, 'title') || 'RibhLife offer'}
-            className="block h-auto w-full object-cover"
-            fetchPriority="high"
-          />
+          {/* The campaign banner is clickable — it goes to its link (/store). */}
+          <Link to={b.link || '/store'} className="block" aria-label={pick(b, 'title') || 'RibhLife offer'}>
+            <img
+              src={b.image}
+              alt={pick(b, 'title') || 'RibhLife offer'}
+              className="block h-auto w-full object-cover"
+              fetchPriority="high"
+            />
+          </Link>
           {arrows}
         </div>
       </section>

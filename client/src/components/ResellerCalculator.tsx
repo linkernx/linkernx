@@ -13,11 +13,15 @@ interface Props {
 export default function ResellerCalculator({ productName, linkernxPrice, productDesc = '', productUrl }: Props) {
   const { lang, fmt } = useLang();
   const { push } = useToast();
-  const [sellPrice, setSellPrice] = useState(String(linkernxPrice + 150));
+  // No pre-filled selling price: the calculator must not show a "+৳150"
+  // profit before the reseller has typed anything. Profit is ৳0 until
+  // a price is entered.
+  const [sellPrice, setSellPrice] = useState('');
   const [copiedDesc, setCopiedDesc] = useState(false);
 
+  const hasPrice = sellPrice.trim() !== '' && Number(sellPrice) > 0;
   const numericSell = Number(sellPrice) || 0;
-  const profit = numericSell - linkernxPrice;
+  const profit = hasPrice ? numericSell - linkernxPrice : 0;
 
   const readyDesc = `${productName}\nPrice: ৳${numericSell || linkernxPrice}\n${productDesc ? productDesc.slice(0, 180) : 'Quality product available for delivery across Bangladesh.'}\nOrder via: ${productUrl}`;
 
@@ -67,9 +71,14 @@ export default function ResellerCalculator({ productName, linkernxPrice, product
           <p className="text-[11px] font-bold text-slate-500">
             {lang === 'bn' ? `সম্ভাব্য লাভ (RibhLife মূল্য ${fmt(linkernxPrice)})` : `Potential Profit (vs ${fmt(linkernxPrice)})`}
           </p>
-          <p className={`text-lg font-extrabold ${profit >= 0 ? 'text-emerald-700' : 'text-red-600'}`}>
-            {profit >= 0 ? `+${fmt(profit)}` : fmt(profit)}
+          <p className={`text-lg font-extrabold ${!hasPrice ? 'text-slate-400' : profit >= 0 ? 'text-emerald-700' : 'text-red-600'}`}>
+            {hasPrice ? (profit >= 0 ? `+${fmt(profit)}` : fmt(profit)) : fmt(0)}
           </p>
+          {!hasPrice && (
+            <p className="text-[10.5px] font-medium text-slate-400">
+              {lang === 'bn' ? 'উপরে আপনার বিক্রয় মূল্য লিখুন' : 'Enter your selling price above to see your profit'}
+            </p>
+          )}
         </div>
       </div>
 

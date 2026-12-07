@@ -23,7 +23,7 @@ export const dict: Record<string, Entry> = {
   'nav.logout': { en: 'Log out', bn: 'লগ আউট' },
   'nav.dashboard': { en: 'My Dashboard', bn: 'আমার ড্যাশবোর্ড' },
   'nav.admin': { en: 'Admin Panel', bn: 'অ্যাডমিন প্যানেল' },
-  'nav.searchPlaceholder': { en: 'Search products, categories, merchants…', bn: 'পণ্য, ক্যাটাগরি, মার্চেন্ট খুঁজুন…' },
+  'nav.searchPlaceholder': { en: 'Search products…', bn: 'পণ্য খুঁজুন…' },
   'nav.language': { en: 'English', bn: 'বাংলা' },
   'nav.menu': { en: 'Menu', bn: 'মেনু' },
 
@@ -149,6 +149,9 @@ export const dict: Record<string, Entry> = {
   'p.cashbackInfo': { en: 'Cashback Information', bn: 'ক্যাশব্যাক তথ্য' },
   'p.cashbackDirect': { en: 'Earn ৳{n} cashback after successful delivery and the return period.', bn: 'সফল ডেলিভারি ও রিটার্ন সময়ের পরে ৳{n} ক্যাশব্যাক পাবেন।' },
   'p.cashbackAffiliate': { en: 'Cashback is up to {pct}% of the merchant-confirmed commission. It is only credited after verification — never guaranteed at purchase.', bn: 'ক্যাশব্যাক মার্চেন্ট-নিশ্চিত কমিশনের সর্বোচ্চ {pct}%। যাচাইয়ের পরে কেবল ক্রেডিট হয় — কেনার সময় গ্যারান্টি নয়।' },
+  /* Partner cashback is a share of the confirmed commission, never a
+     discount on the price — the card chip says so in plain words. */
+  'p.commissionChip': { en: 'Up to {pct}% of commission', bn: 'কমিশনের সর্বোচ্চ {pct}%' },
   'p.merchant': { en: 'Merchant', bn: 'মার্চেন্ট' },
   'p.originalPrice': { en: 'Merchant price', bn: 'মার্চেন্ট মূল্য' },
   'p.affiliateNotice': { en: 'You will complete this purchase on {m}\u2019s website, not on RibhLife. RibhLife may earn a commission; your cashback depends on the verified commission.', bn: 'এই কেনাকাটা রিবহলাইফে নয়, {m}-এর ওয়েবসাইটে সম্পন্ন হবে। রিবহলাইফ কমিশন পেতে পারে; আপনার ক্যাশব্যাক যাচাইকৃত কমিশনের উপর নির্ভর করে।' },
@@ -162,6 +165,8 @@ export const dict: Record<string, Entry> = {
   /* ---------- shop / filters ---------- */
   'shop.products': { en: 'products', bn: 'পণ্য' },
   'shop.noResults': { en: 'No products match your filters', bn: 'আপনার ফিল্টারে কোনো পণ্য মেলেনি' },
+  'admin.noOrdersMatch': { en: 'No orders match your filters', bn: 'আপনার ফিল্টারে কোনো অর্ডার মেলেনি' },
+  'admin.noCustomersMatch': { en: 'No customers match your filters', bn: 'আপনার ফিল্টারে কোনো গ্রাহক মেলেনি' },
   'shop.category': { en: 'Category', bn: 'ক্যাটাগরি' },
   'shop.priceRange': { en: 'Price Range', bn: 'দামের পরিসীমা' },
   'shop.productType': { en: 'Product Type', bn: 'পণ্যের ধরন' },

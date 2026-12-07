@@ -62,21 +62,26 @@ const SPECS: Record<string, ProductSpec> = {
     ]
   },
 
-  /* 3 — Winter Hoodie */
+  /* 3 — Winter Hoodie (M/L/XL only — no XXL in the chart, because XXL
+     is not a selectable size for this product) */
   'winter-hoodie': {
     kind: 'garment',
-    sizes: ADULT_TOPS,
+    sizes: [
+      { size: 'M', chest: '40', length: '27', note: 'Regular fit' },
+      { size: 'L', chest: '42', length: '28', note: 'Regular fit' },
+      { size: 'XL', chest: '44', length: '29' }
+    ],
     ...ADULT_TOPS_FIT
   },
 
-  /* 4 — Ladies Zipper Hoodie (slim cut, so a size tighter than unisex) */
+  /* 4 — Ladies Zipper Hoodie (slim cut; S/M/L only — no XL in the chart,
+     because XL is not a selectable size for this product) */
   'ladies-zipper-hoodie': {
     kind: 'garment',
     sizes: [
       { size: 'S', chest: '34', length: '24', note: 'Slim fit' },
       { size: 'M', chest: '36', length: '25', note: 'Slim fit' },
-      { size: 'L', chest: '38', length: '26' },
-      { size: 'XL', chest: '40', length: '27' }
+      { size: 'L', chest: '38', length: '26' }
     ],
     fitNote_en: 'This is a slim women\u2019s cut. Chest is measured flat, armpit to armpit.',
     fitNote_bn: 'এটি নারীর জন্য স্লিম কাট। বুকের মাপ পোশাকটি সমতল রেখে বগল থেকে বগলে মাপা হয়েছে।'

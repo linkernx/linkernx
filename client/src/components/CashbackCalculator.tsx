@@ -52,8 +52,8 @@ export default function CashbackCalculator({
         <div className="mt-3 rounded-xl bg-white p-3 text-[12px] leading-relaxed text-slate-600 ring-1 ring-emerald-200">
           <p className="font-bold text-forest-900">
             {lang === 'bn'
-              ? `পার্টনার ডিল — ক্যাশব্যাক ${affiliatePct}% পর্যন্ত`
-              : `Partner deal — cashback up to ${affiliatePct}%`}
+              ? `পার্টনার ডিল — নিশ্চিত কমিশনের সর্বোচ্চ ${affiliatePct}% পর্যন্ত`
+              : `Partner deal — up to ${affiliatePct}% of confirmed commission`}
           </p>
           <p className="mt-1">
             {lang === 'bn'

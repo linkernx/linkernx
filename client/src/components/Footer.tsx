@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { Facebook, Youtube, Instagram, ShieldCheck, MessageCircle } from 'lucide-react';
+import { Facebook, ShieldCheck, MessageCircle } from 'lucide-react';
 import { useLang } from '../i18n';
 import { useSite } from '../lib/site';
 import { telHref, waHref, supportDisplay } from '../lib/phone';
@@ -17,6 +17,7 @@ export default function Footer() {
   const cats = (site?.categories || []).slice(0, 6);
 
   const serviceLinks = [
+    { to: '/about', label: t('ft.about') },
     { to: '/how-it-works', label: t('ft.howItWorks') },
     { to: '/cashback', label: t('nav.cashback') },
     { to: '/referral', label: t('nav.referral') },
@@ -32,10 +33,11 @@ export default function Footer() {
     { key: 'nagad', label: 'Nagad', color: 'bg-[#ee1c25]' }
   ];
 
+  // Only link to social accounts that actually exist. Facebook is the real
+  // LE - Linkernx Page; there is no RibhLife Instagram or YouTube account,
+  // so those icons were removed instead of linking to the platforms' homepages.
   const socials = [
-    { href: 'https://www.facebook.com/', label: 'Facebook', Icon: Facebook },
-    { href: 'https://www.youtube.com/', label: 'YouTube', Icon: Youtube },
-    { href: 'https://www.instagram.com/', label: 'Instagram', Icon: Instagram }
+    { href: 'https://www.facebook.com/linkernx', label: 'Facebook', Icon: Facebook }
   ];
 
   return (
@@ -174,7 +176,7 @@ export default function Footer() {
       <div className="border-t border-white/10 bg-white">
         <div className="container-app flex flex-col items-center justify-between gap-3 py-4 sm:flex-row">
           <p className="text-[11.5px] font-semibold text-slate-500">
-            © RibhLife {new Date().getFullYear()}
+            {`© RibhLife ${new Date().getFullYear()}`}
           </p>
           <div className="flex items-center gap-2">
             {socials.map(({ href, label, Icon }) => (

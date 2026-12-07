@@ -1,12 +1,15 @@
 import React, { useMemo, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, CheckCircle2, ExternalLink, Search, Store as StoreIcon, Upload } from 'lucide-react';
 import { useLang } from '../i18n';
+import { useAuth } from '../lib/store';
 import { PARTNER_STORES } from '../lib/storesData';
 
 export default function Stores() {
   const { slug } = useParams();
   const { lang } = useLang();
+  const { user } = useAuth();
+  const nav = useNavigate();
   const [q, setQ] = useState('');
   const [cat, setCat] = useState('all');
 
@@ -82,14 +85,20 @@ export default function Stores() {
           </div>
 
           <div className="mt-6 flex flex-wrap items-center gap-3 border-t border-slate-100 pt-6">
-            <a
-              href={store.url}
-              target="_blank"
-              rel="noopener noreferrer"
+            {/* Store clicks go through /go/:slug like product clicks: the
+                server logs the click and signed-out visitors hit the login
+                gate first, so the visit can be linked to their account. */}
+            <button
+              type="button"
+              onClick={() => {
+                const dest = '/go/' + store.slug;
+                if (!user) nav(`/login?next=${encodeURIComponent(dest)}&reason=affiliate_login`);
+                else window.location.href = dest;
+              }}
               className="inline-flex items-center gap-2 rounded-xl bg-forest-900 px-6 py-3 text-sm font-extrabold text-white shadow-sm transition hover:bg-forest-800"
             >
               {lang === 'bn' ? 'শপে যান ও ক্যাশব্যাক পান' : 'GO TO SHOP'} <ExternalLink size={16} />
-            </a>
+            </button>
             <Link
               to="/dashboard/daraz-orders"
               className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-5 py-3 text-sm font-bold text-slate-700 hover:bg-slate-50"

@@ -357,18 +357,44 @@ app.post('/api/newsletter', (req, res) => {  const email = String(req.body?.emai
   res.json({ ok: true });
 });
 
-/* ---------------- /go/[slug] — tracked affiliate redirect ---------------- */
+/* ---------------- /go/[slug] — tracked affiliate redirect ----------------
+   Two kinds of destination share this route:
+   - an affiliate PRODUCT slug -> its tracking_url, logged in daraz_clicks;
+   - a partner STORE slug (daraz, rokomari, ...) -> the store homepage,
+     logged in store_clicks.
+   Both require sign-in (login gate for signed-out visitors) so the click
+   can be linked to a customer account. */
+const PARTNER_STORE_URLS = {
+  daraz: ['Daraz', 'https://www.daraz.com.bd'],
+  rokomari: ['Rokomari', 'https://www.rokomari.com'],
+  ajkerdeal: ['AjkerDeal', 'https://ajkerdeal.com'],
+  othoba: ['Othoba', 'https://www.othoba.com'],
+  foodpanda: ['Foodpanda', 'https://www.foodpanda.com.bd'],
+  chaldal: ['Chaldal', 'https://chaldal.com']
+};
 app.get('/go/:slug', (req, res) => {
   const p = db.prepare("SELECT * FROM products WHERE slug = ? AND product_type='affiliate' AND status='active'").get(req.params.slug);
-  if (!p || !p.tracking_url) return res.status(404).send('Product not found');
-  if (!req.user) {
-    return res.redirect(`/login?next=${encodeURIComponent('/go/' + p.slug)}&reason=affiliate_login`);
+  if (p && p.tracking_url) {
+    if (!req.user) {
+      return res.redirect(`/login?next=${encodeURIComponent('/go/' + p.slug)}&reason=affiliate_login`);
+    }
+    const clickCode = makeClickCode();
+    db.prepare(`INSERT INTO daraz_clicks(click_code,customer_id,product_id,product_name,product_price,destination_url)
+      VALUES(?,?,?,?,?,?)`).run(clickCode, req.user.id, p.id, p.name_en, p.price, p.tracking_url);
+    // Internal tracking only. No invented Sub-ID parameters are appended to the merchant URL.
+    return res.redirect(p.tracking_url);
   }
-  const clickCode = makeClickCode();
-  db.prepare(`INSERT INTO daraz_clicks(click_code,customer_id,product_id,product_name,product_price,destination_url)
-    VALUES(?,?,?,?,?,?)`).run(clickCode, req.user.id, p.id, p.name_en, p.price, p.tracking_url);
-  // Internal tracking only. No invented Sub-ID parameters are appended to the merchant URL.
-  res.redirect(p.tracking_url);
+  const store = PARTNER_STORE_URLS[req.params.slug];
+  if (store) {
+    if (!req.user) {
+      return res.redirect(`/login?next=${encodeURIComponent('/go/' + req.params.slug)}&reason=affiliate_login`);
+    }
+    const clickCode = makeClickCode();
+    db.prepare(`INSERT INTO store_clicks(click_code,customer_id,store_slug,store_name,destination_url)
+      VALUES(?,?,?,?,?)`).run(clickCode, req.user.id, req.params.slug, store[0], store[1]);
+    return res.redirect(store[1]);
+  }
+  return res.status(404).send('Product not found');
 });
 
 /* ================================================================== */

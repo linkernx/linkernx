@@ -286,6 +286,19 @@ CREATE TABLE IF NOT EXISTS daraz_clicks (
   status TEXT NOT NULL DEFAULT 'recorded' CHECK (status IN ('recorded','converted','expired'))
 );
 
+/* Partner-store clicks from /go/:slug (e.g. /go/daraz). Kept separate from
+   daraz_clicks because a store click has no product_id. */
+CREATE TABLE IF NOT EXISTS store_clicks (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  click_code TEXT NOT NULL UNIQUE,
+  customer_id INTEGER NOT NULL REFERENCES users(id),
+  store_slug TEXT NOT NULL,
+  store_name TEXT NOT NULL,
+  destination_url TEXT NOT NULL,
+  clicked_at TEXT NOT NULL DEFAULT (datetime('now')),
+  status TEXT NOT NULL DEFAULT 'recorded' CHECK (status IN ('recorded','converted','expired'))
+);
+
 CREATE TABLE IF NOT EXISTS daraz_order_submissions (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   user_id INTEGER NOT NULL REFERENCES users(id),
@@ -786,6 +799,13 @@ export function migrateBrand() {
     db.prepare("UPDATE homepage_sections SET title_en = REPLACE(title_en, 'Linkernx', 'RibhLife'), title_bn = REPLACE(title_bn, 'লিংকারনেক্স', 'রিবহলাইফ') WHERE title_en LIKE '%Linkernx%' OR title_bn LIKE '%লিংকারনেক্স%'").run();
     // 4. Banner subtitles ("Shop at Daraz through Linkernx ...").
     db.prepare("UPDATE promotional_banners SET subtitle_en = REPLACE(subtitle_en, 'Linkernx', 'RibhLife'), subtitle_bn = REPLACE(subtitle_bn, 'লিংকারনেক্স', 'রিবহলাইফ') WHERE subtitle_en LIKE '%Linkernx%' OR subtitle_bn LIKE '%লিংকারনেক্স%'").run();
+    // 4b. "Up to 20% off" on the Winter Comfort Sale banner was wrong: the
+    //    biggest real discount among own-store products is 27% (Winter
+    //    Hoodie ৳800, was ৳1100 — verified from live product data
+    //    2026-12-07). Correct it once; an admin can edit the copy any time
+    //    in Admin → Homepage Sections · Banners.
+    db.prepare("UPDATE promotional_banners SET subtitle_en = REPLACE(subtitle_en, 'Up to 20% off', 'Up to 27% off') WHERE subtitle_en LIKE '%Up to 20% off%'").run();
+    db.prepare("UPDATE promotional_banners SET subtitle_bn = REPLACE(subtitle_bn, '২০% পর্যন্ত', '২৭% পর্যন্ত') WHERE subtitle_bn LIKE '%২০% পর্যন্ত%'").run();
     // 5. Flash sale: a real deadline. The old seed set end_at = now + 3 days,
     //    and the client capped any countdown over 24h at 23:59:59 — which is
     //    why the timer looked frozen. Normalize to tonight 23:59:59 Dhaka

@@ -47,7 +47,7 @@ export default function Customers() {
                       <td className="whitespace-nowrap text-[11px] text-slate-400">{fmtDate(c.created_at, lang)}</td>
                     </tr>
                   ))}
-                  {filtered.length === 0 && <tr><td colSpan={7} className="py-10 text-center text-[12px] text-slate-400">{t('shop.noResults')}</td></tr>}
+                  {filtered.length === 0 && <tr><td colSpan={7} className="py-10 text-center text-[12px] text-slate-400">{t('admin.noCustomersMatch')}</td></tr>}
                 </tbody>
               </table>
             </div>

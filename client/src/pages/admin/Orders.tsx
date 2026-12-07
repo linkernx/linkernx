@@ -76,7 +76,7 @@ export default function Orders() {
                   <td><button onClick={() => open(o)} className="rounded-lg bg-slate-100 px-2.5 py-1.5 text-[11px] font-bold text-slate-600 hover:bg-slate-200">{t('a.review')}</button></td>
                 </tr>
               ))}
-              {list.length === 0 && <tr><td colSpan={7} className="py-10 text-center text-[12px] text-slate-400">{t('shop.noResults')}</td></tr>}
+              {list.length === 0 && <tr><td colSpan={7} className="py-10 text-center text-[12px] text-slate-400">{t('admin.noOrdersMatch')}</td></tr>}
             </tbody>
           </table>
         </div>

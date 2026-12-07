@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { CheckCircle2, Info, ShieldCheck } from 'lucide-react';
 import { api, ApiError } from '../lib/api';
@@ -22,6 +22,27 @@ export default function Checkout() {
   const [voucher, setVoucher] = useState('');
   const [voucherApplied, setVoucherApplied] = useState<{ code: string; discount: number } | null>(null);
   const [voucherErr, setVoucherErr] = useState('');
+  // An applied voucher survives navigating away and back within the same
+  // tab session (sessionStorage). Only the CODE is stored — the discount is
+  // always re-validated against the current cart subtotal on restore, and
+  // the server re-computes it again at order time, so a stale amount can
+  // never be charged.
+  const VOUCHER_KEY = 'ribhlife-voucher';
+  const voucherRestored = useRef(false);
+  useEffect(() => {
+    if (voucherRestored.current || !cart.items.length) return;
+    voucherRestored.current = true;
+    let code = '';
+    try { code = sessionStorage.getItem(VOUCHER_KEY) || ''; } catch { /* ignore */ }
+    if (!code) return;
+    setVoucher(code);
+    const q = `code=${encodeURIComponent(code)}&spend=${cart.subtotal}`;
+    api.get<any>('/api/public/voucher?' + q).then(r => {
+      if (r?.valid && Number(r.discount || 0) > 0) setVoucherApplied({ code: r.code, discount: Number(r.discount) });
+      else { try { sessionStorage.removeItem(VOUCHER_KEY); } catch { /* ignore */ } }
+    }).catch(() => { /* leave the voucher box empty on restore failure */ });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const [note, setNote] = useState('');
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
@@ -52,6 +73,7 @@ export default function Checkout() {
       const off = Number(r.discount || 0);
       if (!off) { setVoucherErr(lang === 'bn' ? 'এই অর্ডারে এই ভাউচার কোনো ছাড় দেয় না।' : 'This voucher gives no discount on this order.'); return; }
       setVoucherApplied({ code: r.code, discount: off });
+      try { sessionStorage.setItem(VOUCHER_KEY, r.code); } catch { /* ignore */ }
     } catch {
       setVoucherErr(lang === 'bn' ? 'ভাউচার যাচাই করা যায়নি।' : 'Could not check the voucher.');
     }
@@ -70,6 +92,7 @@ export default function Checkout() {
         customer_note: note || undefined, voucher_code: voucherApplied?.code
       });
       cart.clear();
+      try { sessionStorage.removeItem(VOUCHER_KEY); } catch { /* ignore */ }
       setDone({ code: r.order_code, status: r.status });
     } catch (e: any) {
       setErr(e instanceof ApiError ? (e.data?.error || t('c.error')) : t('c.error'));

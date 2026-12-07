@@ -18,6 +18,7 @@ import Legal from './pages/Legal';
 import Vouchers from './pages/Vouchers';
 import ReferralPublic from './pages/ReferralPublic';
 import HowItWorks from './pages/HowItWorks';
+import About from './pages/About';
 import Stores from './pages/Stores';
 import Help from './pages/Help';
 import Collections from './pages/Collections';
@@ -77,7 +78,7 @@ function AdminDenied() {
 export default function App() {
   const { pathname } = useLocation();
   const isAdmin = pathname.startsWith('/admin');
-  const isAuth = pathname === '/login' || pathname === '/register';
+  const isAuth = pathname === '/login' || pathname === '/register' || pathname === '/signup';
   return (
     <ConfirmProvider>
     <div className="flex min-h-screen flex-col">
@@ -91,6 +92,7 @@ export default function App() {
           <Route path="/stores" element={<Stores />} />
           <Route path="/stores/:slug" element={<Stores />} />
           <Route path="/help" element={<Help />} />
+          <Route path="/about" element={<About />} />
           <Route path="/collections" element={<Collections />} />
           <Route path="/collections/:slug" element={<Collections />} />
           <Route path="/partner-deals" element={<Shop mode="affiliate" />} />
@@ -107,6 +109,8 @@ export default function App() {
           <Route path="/wishlist" element={<Wishlist />} />
           <Route path="/login" element={<Auth mode="login" />} />
           <Route path="/register" element={<Auth mode="register" />} />
+          {/* /signup is an alias for /register — the address people expect. */}
+          <Route path="/signup" element={<Auth mode="register" />} />
           <Route path="/legal/:doc" element={<Legal />} />
 
           <Route path="/dashboard" element={<RequireAuth><DashboardLayout /></RequireAuth>}>

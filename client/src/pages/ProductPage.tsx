@@ -49,6 +49,10 @@ export default function ProductPage() {
   const [related, setRelated] = useState<Product[]>([]);
   const [redirecting, setRedirecting] = useState(false);
   const spec = specForSlug(p?.slug);
+  // The Winter Warmth & Fit Guide only makes sense on clothing: garments
+  // (spec kind) or hoodie/jacket products (e.g. the affiliate hoodie, which
+  // has no spec row). Never on the book, sunscreen, watch or neckband.
+  const isClothing = spec?.kind === 'garment' || /hoodie|jacket/i.test(`${p?.slug || ''} ${p?.name_en || ''}`);
 
   useEffect(() => {
     setP(null); setErr(false); setImgIdx(0); setQty(1);
@@ -156,7 +160,7 @@ export default function ProductPage() {
             {!isDirect && (
               <p className="mt-1.5 flex items-center gap-1.5 text-[12px] text-slate-500">
                 <ExternalLink size={13} className="text-accent-500" />
-                {lang === 'bn' ? `মার্চেন্ট: ${p.merchant}` : `Merchant: ${p.merchant}`} · {lang === 'bn' ? 'যোগ্য কমিশনের' : 'Up to'} {pct}% {t('c.cashback').toLowerCase()}
+                {lang === 'bn' ? `মার্চেন্ট: ${p.merchant}` : `Merchant: ${p.merchant}`} · {lang === 'bn' ? `যোগ্য কমিশনের সর্বোচ্চ ${pct}% ক্যাশব্যাক` : `Up to ${pct}% of commission back`}
               </p>
             )}
           </div>
@@ -385,9 +389,11 @@ export default function ProductPage() {
           productUrl={typeof window !== 'undefined' ? window.location.href : ''}
         />
       </div>
-      <div className="mt-5">
-        <WinterFitGuide />
-      </div>
+      {isClothing && (
+        <div className="mt-5">
+          <WinterFitGuide />
+        </div>
+      )}
 
       {related.length > 0 && (
         <div className="mt-8">
