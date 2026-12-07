@@ -908,10 +908,10 @@ export function migrateSupportEmail() {
     const c = getSetting('contact', null) || {};
     let changed = false;
     if (!String(c.email || '').trim()) { c.email = 'ribhlife@gmail.com'; changed = true; }
-    if (typeof c.support_note_en === 'string' && c.support_note_en.includes('Real contact details will be published')) {
+    if (typeof c.support_note_en === 'string' && (c.support_note_en.includes('Real contact details will be published') || c.support_note_en === 'Order support is available from your dashboard and order pages.')) {
       c.support_note_en = 'Call, WhatsApp or email us — we reply during support hours.'; changed = true;
     }
-    if (typeof c.support_note_bn === 'string' && c.support_note_bn.includes('প্রকৃত যোগাযোগের তথ্য অ্যাডমিন প্রকাশ করবেন')) {
+    if (typeof c.support_note_bn === 'string' && (c.support_note_bn.includes('প্রকৃত যোগাযোগের তথ্য অ্যাডমিন প্রকাশ করবেন') || c.support_note_bn === 'অর্ডার সংক্রান্ত সহায়তা ড্যাশবোর্ড ও অর্ডার পেজ থেকে পাওয়া যায়।')) {
       c.support_note_bn = 'কল, হোয়াটসঅ্যাপ বা ইমেইল করুন — সাপোর্ট সময়ের মধ্যে উত্তর দেবো।'; changed = true;
     }
     if (changed) setSetting('contact', c);
