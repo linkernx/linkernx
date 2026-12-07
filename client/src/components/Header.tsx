@@ -155,7 +155,7 @@ export default function Header() {
                 <ChevronDown size={13} className={`hidden transition sm:block ${accountOpen ? 'rotate-180' : ''}`} />
               </button>
               {accountOpen && (
-                <div className="absolute right-0 top-[calc(100%+8px)] w-56 overflow-hidden rounded-xl border border-slate-100 bg-white py-1.5 shadow-lift anim-in">
+                <div className="absolute right-0 top-[calc(100%+8px)] z-[60] w-56 overflow-hidden rounded-xl border border-slate-100 bg-white py-1.5 shadow-lift anim-in">
                   {user ? (
                     <>
                       <div className="border-b border-slate-100 px-4 py-2.5">
