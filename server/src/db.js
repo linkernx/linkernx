@@ -370,8 +370,9 @@ CREATE UNIQUE INDEX IF NOT EXISTS ux_referral_referee_order ON referral_rewards(
    set a real price) -> confirmed (customer accepted the price) -> ordered
    (a normal direct order was created from it) -> delivered, or
    not_available (no bookstore had it). No price, delivery date or cashback
-   is ever promised before the admin quotes. Cashback is never offered on
-   requested books, so the order created from one has cashback 0. */
+   is ever promised before the admin quotes. Cashback is 40% of the margin:
+   buy_cost is admin-only (never sent to customers); cashback_amount is the
+   computed whole-taka amount shown to the customer once quoted. */
 CREATE TABLE IF NOT EXISTS book_requests (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   user_id INTEGER NOT NULL REFERENCES users(id),
@@ -470,6 +471,12 @@ function addColumn(table, column, ddl) {
 // Flat-amount vouchers ("৳50 off") alongside percentage ones.
 addColumn('vouchers', 'discount_amount', 'REAL NOT NULL DEFAULT 0');
 addColumn('vouchers', 'max_discount', 'REAL');
+
+// Book-request cashback: 40% of (quoted price − buy cost). buy_cost is
+// admin-only and is never sent to customers; cashback_amount is the
+// computed whole-taka amount shown to the customer once quoted.
+addColumn('book_requests', 'buy_cost', 'REAL');
+addColumn('book_requests', 'cashback_amount', 'REAL NOT NULL DEFAULT 0');
 
 // TrxID receipt checker fields on orders
 addColumn('orders', 'trx_id', 'TEXT');

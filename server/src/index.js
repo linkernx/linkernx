@@ -614,11 +614,11 @@ function cashbackStateFor(order, walletTx, returnDays) {
   if (['cancelled', 'refunded'].includes(order.status)) {
     return { stage: 'cancelled', amount: 0, note_en: 'Cancelled orders earn no cashback.', note_bn: 'বাতিল অর্ডারে ক্যাশব্যাক হয় না।' };
   }
-  /* Orders with no cashback attached at all (e.g. a book-request order,
-     whose cashback is always 0) can never earn cashback — show no tracker
-     rather than a note that implies cashback will start after delivery.
-     cashback_total is only present on rows that selected it; when it is
-     absent the old behaviour is kept. */
+  /* Orders with no cashback attached at all (e.g. a book-request order
+     quoted with no margin, whose cashback is 0) can never earn cashback —
+     show no tracker rather than a note that implies cashback will start
+     after delivery. cashback_total is only present on rows that selected
+     it; when it is absent the old behaviour is kept. */
   const total = order.cashback_total === undefined ? null : num(order.cashback_total, 0);
   if (total !== null && total <= 0 && !walletTx) return null;
   const amount = walletTx ? num(walletTx.amount, 0) : 0;
@@ -801,6 +801,9 @@ function publicBookRequest(r) {
     ship_name: r.ship_name, ship_address: r.ship_address, ship_area: r.ship_area,
     status: r.status, quoted_price: r.quoted_price, store_name: r.store_name,
     delivery_estimate: r.delivery_estimate, admin_note: r.admin_note,
+    /* cashback_amount is customer-visible; buy_cost is admin-only and is
+       NEVER included here (profit privacy). */
+    cashback_amount: r.cashback_amount ?? 0,
     order_id: r.order_id, order_code: r.order_code,
     created_at: r.created_at, updated_at: r.updated_at
   };
@@ -810,9 +813,12 @@ function publicBookRequest(r) {
    Mirrors /api/checkout exactly: delivery charge from settings by area,
    advance delivery charge for bkash/nagad, COD confirmed immediately.
    The book is not a catalogue product, so a hidden direct product is
-   created for it (cashback 0 — no cashback is ever promised on requested
-   books). The product is reused if the request was ordered before (e.g.
-   the first order was cancelled and its stock was restored). */
+   created for it. Its cashback is the amount computed at quote time:
+   40% of (quoted price − buy cost), rounded to whole taka — so the order
+   earns cashback through the normal path (pending on delivery, confirmed
+   after the 7-day return period) exactly like any direct order. The
+   product is reused if the request was ordered before (e.g. the first
+   order was cancelled and its stock was restored). */
 function createOrderFromBookRequest(r, actorUser, ship, pay_method, trx_id, pay_number) {
   if (r.status !== 'confirmed') throw Object.assign(new Error('Only a confirmed request can be turned into an order'), { http: 400 });
   if (!ship || !ship.name || !ship.phone || !ship.address) throw Object.assign(new Error('Delivery information is required'), { http: 400 });
@@ -829,16 +835,19 @@ function createOrderFromBookRequest(r, actorUser, ship, pay_method, trx_id, pay_
     if (!fresh || fresh.status !== 'confirmed') throw Object.assign(new Error('This request is no longer confirmed'), { http: 400 });
 
     let productId = fresh.product_id;
+    const cb = Math.max(0, Math.round(num(fresh.cashback_amount, 0)));
     if (productId) {
       const p = db.prepare('SELECT * FROM products WHERE id = ?').get(productId);
       if (!p || p.stock < 1) throw Object.assign(new Error('The book for this request is no longer available'), { http: 400 });
+      // Keep the hidden product's cashback in sync with the current quote.
+      db.prepare('UPDATE products SET cashback = ? WHERE id = ?').run(cb, productId);
     } else {
       const cat = db.prepare("SELECT id FROM categories WHERE slug = 'books'").get();
       const slug = `book-request-${fresh.id}-${crypto.randomBytes(3).toString('hex')}`;
       const desc = `Book requested by a customer. Author: ${fresh.author}.${fresh.store_name ? ` Found at: ${fresh.store_name}.` : ''}`;
       const info = db.prepare(`INSERT INTO products(slug,product_type,name_en,name_bn,desc_en,desc_bn,category_id,images,price,stock,cashback,variants,status,rating,sold,featured)
-        VALUES(?,?,?,?,?,?,?,'[]',?,1,0,'[]','hidden',4.5,0,0)`)
-        .run(slug, 'direct', fresh.title, fresh.title, desc, desc, cat ? cat.id : null, price);
+        VALUES(?,?,?,?,?,?,?,'[]',?,1,?,'[]','hidden',4.5,0,0)`)
+        .run(slug, 'direct', fresh.title, fresh.title, desc, desc, cat ? cat.id : null, price, cb);
       productId = info.lastInsertRowid;
     }
 
@@ -852,8 +861,8 @@ function createOrderFromBookRequest(r, actorUser, ship, pay_method, trx_id, pay_
       VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(code, fresh.user_id, status, subtotal, delivery, total, advance, pay_method,
       trx_id ? String(trx_id).trim() : null, pay_number || null, ship.name, ship.phone, ship.address, ship.area,
       `Book request #${fresh.id}: ${fresh.title} by ${fresh.author}`);
-    db.prepare('INSERT INTO order_items(order_id,product_id,name_en,name_bn,price,qty,cashback_each,variant) VALUES(?,?,?,?,?,1,0,NULL)')
-      .run(o.lastInsertRowid, productId, fresh.title, fresh.title, price);
+    db.prepare('INSERT INTO order_items(order_id,product_id,name_en,name_bn,price,qty,cashback_each,variant) VALUES(?,?,?,?,?,1,?,NULL)')
+      .run(o.lastInsertRowid, productId, fresh.title, fresh.title, price, cb);
     db.prepare('UPDATE products SET stock = stock - 1, sold = sold + 1 WHERE id = ?').run(productId);
     if (pay_method !== 'cod') {
       db.prepare("INSERT INTO payments(order_id,method,amount,trx_id,status) VALUES(?,?,?,?, 'pending')")
@@ -1401,23 +1410,40 @@ app.get('/api/admin/book-requests/:id', requireAdmin, (req, res) => {
   res.json(r);
 });
 app.post('/api/admin/book-requests/:id/quote', requireAdmin, (req, res) => {
-  const { quoted_price, store_name, delivery_estimate, admin_note } = req.body || {};
+  const { quoted_price, buy_cost, store_name, delivery_estimate, admin_note } = req.body || {};
   const r = db.prepare('SELECT * FROM book_requests WHERE id=?').get(num(req.params.id));
   if (!r) return res.status(404).json({ error: 'Not found' });
   if (!['pending', 'quoted'].includes(r.status)) return res.status(400).json({ error: 'Only a pending request can be quoted' });
   const price = Math.round(num(quoted_price) * 100) / 100;
   if (!(price > 0) || price > 1000000) return res.status(400).json({ error: 'Enter a valid quoted price' });
+  /* Buy cost is required: cashback is 40% of the margin, so a quote without
+     a known cost cannot promise a real cashback amount. */
+  if (buy_cost === undefined || buy_cost === null || buy_cost === '')
+    return res.status(400).json({ error: 'Enter the buy cost (what the book costs us)' });
+  const costRaw = Number(buy_cost);
+  if (!Number.isFinite(costRaw) || costRaw < 0 || costRaw > 1000000)
+    return res.status(400).json({ error: 'Enter a valid buy cost' });
+  const cost = Math.round(costRaw * 100) / 100;
+  /* Cashback = 40% of (quoted price − buy cost), rounded to whole taka.
+     A quote at or below cost leaves no margin: cashback is ৳0 and the
+     admin is told so explicitly (margin_warning) — never silent. */
+  const cashback = Math.max(0, Math.round(0.4 * (price - cost)));
+  const marginWarning = cost >= price;
   const store = String(store_name || '').trim();
   if (!store || store.length > 120) return res.status(400).json({ error: 'Enter the store where the book was found' });
   const est = String(delivery_estimate || '').trim().slice(0, 200) || null;
-  db.prepare(`UPDATE book_requests SET status='quoted', quoted_price=?, store_name=?, delivery_estimate=?, admin_note=COALESCE(?,admin_note), updated_at=datetime('now') WHERE id=?`)
-    .run(price, store, est, admin_note ? String(admin_note).slice(0, 800) : null, r.id);
-  bookRequestEvent(r.id, req.user.id, 'admin', r.status, 'quoted', admin_note ? String(admin_note).slice(0, 800) : `Quoted ৳${price} at ${store}`);
-  audit(req.user.id, 'book_request.quote', 'book_request', r.id, { price, store });
+  db.prepare(`UPDATE book_requests SET status='quoted', quoted_price=?, buy_cost=?, cashback_amount=?, store_name=?, delivery_estimate=?, admin_note=COALESCE(?,admin_note), updated_at=datetime('now') WHERE id=?`)
+    .run(price, cost, cashback, store, est, admin_note ? String(admin_note).slice(0, 800) : null, r.id);
+  bookRequestEvent(r.id, req.user.id, 'admin', r.status, 'quoted', admin_note ? String(admin_note).slice(0, 800) : `Quoted ৳${price} at ${store}, cashback ৳${cashback}`);
+  audit(req.user.id, 'book_request.quote', 'book_request', r.id, { price, buy_cost: cost, cashback, store });
   notify(r.user_id, 'Price quoted for your book', 'আপনার বইয়ের দাম জানানো হয়েছে',
-    `“${r.title}” is available at ${store} for ৳${price}. Confirm in your dashboard if you want to order it.`,
-    `“${r.title}” বইটি ${store} এ ৳${price} এ পাওয়া গেছে। অর্ডার করতে চাইলে ড্যাশবোর্ডে নিশ্চিত করুন।`, '/dashboard/book-requests');
-  res.json({ ok: true, status: 'quoted', quoted_price: price });
+    cashback > 0
+      ? `“${r.title}” is available at ${store} for ৳${price}. You will earn ৳${cashback} cashback after delivery and the return period. Confirm in your dashboard if you want to order it.`
+      : `“${r.title}” is available at ${store} for ৳${price}. Confirm in your dashboard if you want to order it.`,
+    cashback > 0
+      ? `“${r.title}” বইটি ${store} এ ৳${price} এ পাওয়া গেছে। ডেলিভারি ও রিটার্ন সময় শেষে ৳${cashback} ক্যাশব্যাক পাবেন। অর্ডার করতে চাইলে ড্যাশবোর্ডে নিশ্চিত করুন।`
+      : `“${r.title}” বইটি ${store} এ ৳${price} এ পাওয়া গেছে। অর্ডার করতে চাইলে ড্যাশবোর্ডে নিশ্চিত করুন।`, '/dashboard/book-requests');
+  res.json({ ok: true, status: 'quoted', quoted_price: price, cashback_amount: cashback, margin_warning: marginWarning });
 });
 app.post('/api/admin/book-requests/:id/not-available', requireAdmin, (req, res) => {
   const { admin_note } = req.body || {};

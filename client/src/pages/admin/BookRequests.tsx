@@ -21,6 +21,7 @@ export default function BookRequests() {
   const list = listData;
   const [detail, setDetail] = useState<any | null>(null);
   const [quotedPrice, setQuotedPrice] = useState('');
+  const [buyCost, setBuyCost] = useState('');
   const [storeName, setStoreName] = useState('');
   const [deliveryEstimate, setDeliveryEstimate] = useState('');
   const [note, setNote] = useState('');
@@ -35,6 +36,7 @@ export default function BookRequests() {
     const d = await api.get(`/api/admin/book-requests/${s.id}`);
     setDetail(d);
     setQuotedPrice(d.quoted_price != null ? String(d.quoted_price) : '');
+    setBuyCost(d.buy_cost != null ? String(d.buy_cost) : '');
     setStoreName(d.store_name || '');
     setDeliveryEstimate(d.delivery_estimate || '');
     setNote('');
@@ -55,12 +57,21 @@ export default function BookRequests() {
     if (!detail) return;
     try {
       const r = await api.post(`/api/admin/book-requests/${detail.id}/quote`, {
-        quoted_price: Number(quotedPrice), store_name: storeName, delivery_estimate: deliveryEstimate || undefined, admin_note: note || undefined
+        quoted_price: Number(quotedPrice), buy_cost: buyCost === '' ? undefined : Number(buyCost),
+        store_name: storeName, delivery_estimate: deliveryEstimate || undefined, admin_note: note || undefined
       });
-      push(`✓ ${t('a.quotePrice')} · ${fmt(r.quoted_price)}`);
+      push(`✓ ${t('a.quotePrice')} · ${fmt(r.quoted_price)} · ${t('c.cashback')} ${fmt(r.cashback_amount)}`);
+      if (r.margin_warning) push(t('br.noMarginWarn'), 'error');
       setNote(''); refresh();
     } catch (e: any) { push(e instanceof ApiError ? e.data?.error : t('c.error'), 'error'); }
   };
+
+  /* Live cashback preview: 40% of (quoted price − buy cost), whole taka. */
+  const qPrice = Number(quotedPrice);
+  const qCost = Number(buyCost);
+  const qCashback = qPrice > 0 && buyCost !== '' && Number.isFinite(qCost) && qCost >= 0
+    ? Math.max(0, Math.round(0.4 * (qPrice - qCost))) : null;
+  const qNoMargin = qCashback !== null && qCost >= qPrice;
   const notAvailable = async () => {
     if (!detail) return;
     try {
@@ -138,6 +149,12 @@ export default function BookRequests() {
               <p><b>{t('c.date')}:</b> {fmtDate(detail.created_at, lang)}</p>
               {detail.ship_address && <p className="sm:col-span-2"><b>{t('br.shipAddress')}:</b> {detail.ship_address} ({detail.ship_area || '—'})</p>}
               {detail.notes && <p className="sm:col-span-2"><b>{t('c.note')}:</b> {detail.notes}</p>}
+              {detail.quoted_price != null && (
+                <p className="sm:col-span-2"><b>{t('br.quotedPrice')}:</b> {fmt(detail.quoted_price)}
+                  {detail.buy_cost != null && <span className="text-slate-400"> · {t('br.buyCost')}: {fmt(detail.buy_cost)}</span>}
+                  {detail.cashback_amount != null && <span className="font-bold text-emerald-700"> · {t('c.cashback')}: {fmt(detail.cashback_amount)}</span>}
+                </p>
+              )}
               {detail.admin_note && <p className="sm:col-span-2"><b>{t('a.adminNote')}:</b> {detail.admin_note}</p>}
               {detail.order_code && (
                 <p className="sm:col-span-2"><b>{t('br.viewOrder')}:</b>{' '}
@@ -150,10 +167,15 @@ export default function BookRequests() {
             {['pending', 'quoted'].includes(detail.status) && (
               <div className="rounded-xl border border-emerald-100 bg-emerald-50/60 p-3">
                 <p className="mb-2 flex items-center gap-1.5 text-[11px] font-bold text-emerald-800"><BookOpen size={12} /> {t('a.quotePrice')}</p>
-                <div className="grid gap-2 sm:grid-cols-3">
+                <div className="grid gap-2 sm:grid-cols-2">
                   <div>
                     <label className="label">{t('br.quotedPrice')} (৳) *</label>
                     <input className="input" type="number" min="1" value={quotedPrice} onChange={e => setQuotedPrice(e.target.value)} placeholder="e.g. 450" />
+                  </div>
+                  <div>
+                    <label className="label">{t('br.buyCost')} (৳) *</label>
+                    <input className="input" type="number" min="0" value={buyCost} onChange={e => setBuyCost(e.target.value)} placeholder="e.g. 380" />
+                    <p className="mt-1 text-[10.5px] text-slate-400">{t('br.buyCostHint')}</p>
                   </div>
                   <div>
                     <label className="label">{t('a.storeFoundAt')} *</label>
@@ -164,6 +186,12 @@ export default function BookRequests() {
                     <input className="input" value={deliveryEstimate} onChange={e => setDeliveryEstimate(e.target.value)} placeholder={lang === 'bn' ? 'যেমন: ৩–৫ কর্মদিবস' : 'e.g. 3–5 working days'} />
                   </div>
                 </div>
+                {qCashback !== null && (
+                  <div className={`mt-2 rounded-lg px-3 py-2 text-[12px] font-bold ${qNoMargin ? 'bg-red-50 text-red-700' : 'bg-emerald-50 text-emerald-800'}`}>
+                    {t('br.cashbackPreview')}: {fmt(qCashback)}
+                    {qNoMargin && <span className="mt-0.5 block font-semibold">⚠ {t('br.noMarginWarn')}</span>}
+                  </div>
+                )}
                 <div className="mt-2">
                   <label className="label">{t('a.adminNote')}</label>
                   <input className="input" value={note} onChange={e => setNote(e.target.value)} placeholder={lang === 'bn' ? 'গ্রাহককে দেখানো নোট…' : 'Note shown to the customer…'} />
@@ -177,7 +205,7 @@ export default function BookRequests() {
 
             {detail.status === 'confirmed' && (
               <div className="rounded-xl border border-sky-100 bg-sky-50/60 p-3">
-                <p className="mb-2 text-[11px] font-bold text-sky-800">{t('a.createOrder')} — {t('br.quotedPrice')}: {fmt(detail.quoted_price)} {detail.store_name ? `· ${detail.store_name}` : ''}</p>
+                <p className="mb-2 text-[11px] font-bold text-sky-800">{t('a.createOrder')} — {t('br.quotedPrice')}: {fmt(detail.quoted_price)} {detail.store_name ? `· ${detail.store_name}` : ''}{detail.cashback_amount > 0 ? ` · ${t('c.cashback')}: ${fmt(detail.cashback_amount)}` : ''}</p>
                 <div className="grid gap-2 sm:grid-cols-2">
                   <div>
                     <label className="label">{t('co.fullName')}</label>

@@ -108,9 +108,11 @@ export default function BookRequests() {
                 <div className="mt-3 rounded-xl bg-emerald-50 p-3">
                   <div className="flex flex-wrap gap-x-5 gap-y-1 text-[12.5px]">
                     <span><b className="text-slate-500">{t('br.quotedPrice')}:</b> <b className="text-emerald-800">{fmt(r.quoted_price)}</b></span>
+                    {r.cashback_amount != null && <span><b className="text-slate-500">{t('c.cashback')}:</b> <b className="text-emerald-800">{fmt(r.cashback_amount)}</b></span>}
                     {r.store_name && <span><b className="text-slate-500">{t('br.foundAt')}:</b> {r.store_name}</span>}
                     {r.delivery_estimate && <span><b className="text-slate-500">{t('br.deliveryEstimate')}:</b> {r.delivery_estimate}</span>}
                   </div>
+                  {r.cashback_amount > 0 && <p className="mt-1.5 text-[11.5px] font-semibold text-emerald-600">💰 {t('br.cashbackAfterDelivery', { n: fmt(r.cashback_amount) })}</p>}
                   <button onClick={() => confirmPrice(r)} disabled={busyId === r.id}
                     className="mt-3 rounded-xl bg-forest-900 px-5 py-2.5 text-[12.5px] font-bold text-white hover:bg-forest-800 disabled:opacity-60">
                     {busyId === r.id ? t('c.loading') : t('br.confirmPrice')}
@@ -123,9 +125,11 @@ export default function BookRequests() {
                   <p className="rounded-xl bg-emerald-50 px-3 py-2 text-[12px] font-semibold text-emerald-700">{t('br.confirmedNote')}</p>
                   <div className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-[12.5px] text-slate-600">
                     <span><b>{t('br.quotedPrice')}:</b> {fmt(r.quoted_price)}</span>
+                    {r.cashback_amount != null && <span><b>{t('c.cashback')}:</b> <b className="text-emerald-700">{fmt(r.cashback_amount)}</b></span>}
                     {r.store_name && <span><b>{t('br.foundAt')}:</b> {r.store_name}</span>}
                     {r.delivery_estimate && <span><b>{t('br.deliveryEstimate')}:</b> {r.delivery_estimate}</span>}
                   </div>
+                  {r.cashback_amount > 0 && <p className="mt-1.5 text-[11.5px] font-semibold text-emerald-600">💰 {t('br.cashbackAfterDelivery', { n: fmt(r.cashback_amount) })}</p>}
                   <button onClick={() => openOrder(r)} className="mt-3 rounded-xl bg-forest-900 px-5 py-2.5 text-[12.5px] font-bold text-white hover:bg-forest-800">
                     {t('br.placeOrder')}
                   </button>
@@ -157,7 +161,11 @@ export default function BookRequests() {
             <div className="rounded-xl bg-slate-50 p-3 text-[12.5px] text-slate-600">
               <div className="flex justify-between"><span>{t('br.quotedPrice')}</span><b>{fmt(ordering.quoted_price)}</b></div>
               <div className="flex justify-between"><span>{t('c.delivery')}</span><b>{fmt(delivery)}</b></div>
+              {ordering.cashback_amount > 0 && (
+                <div className="flex justify-between text-emerald-700"><span>{t('c.cashback')}</span><b>+{fmt(ordering.cashback_amount)}</b></div>
+              )}
               <div className="mt-1 flex justify-between border-t border-slate-200 pt-1.5 text-[14px]"><span className="font-extrabold">{t('c.total')}</span><b className="font-extrabold text-forest-900">{fmt(ordering.quoted_price + delivery)}</b></div>
+              {ordering.cashback_amount > 0 && <p className="mt-1 text-[11.5px] font-semibold text-emerald-600">💰 {t('br.cashbackAfterDelivery', { n: fmt(ordering.cashback_amount) })}</p>}
               {payMethod !== 'cod' && <p className="mt-1 text-[11.5px] text-amber-700">{t('co.advance')}: {fmt(delivery)}</p>}
             </div>
             <div className="grid gap-3 sm:grid-cols-2">
