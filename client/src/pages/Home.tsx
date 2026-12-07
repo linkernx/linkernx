@@ -161,22 +161,22 @@ function CashbackStrip() {
 function TrustStrip() {
   const { t } = useLang();
   const items = [
-    { icon: BadgeCheck, t: 'home.trust1.t', d: 'home.trust1.d' },
-    { icon: ShieldCheck, t: 'home.trust2.t', d: 'home.trust2.d' },
-    { icon: HandCoins, t: 'home.trust3.t', d: 'home.trust3.d' },
-    { icon: MapPin, t: 'home.trust4.t', d: 'home.trust4.d' }
+    { icon: BadgeCheck, t: 'home.trust1.t', d: 'home.trust1.d', to: '/how-it-works' },
+    { icon: ShieldCheck, t: 'home.trust2.t', d: 'home.trust2.d', to: '/help' },
+    { icon: HandCoins, t: 'home.trust3.t', d: 'home.trust3.d', to: '/cashback' },
+    { icon: MapPin, t: 'home.trust4.t', d: 'home.trust4.d', to: '/about' }
   ];
   return (
     <section className="container-app mt-4">
       <div className="grid grid-cols-2 gap-2 rounded-2xl border border-emerald-100 bg-emerald-50/50 p-3 sm:grid-cols-4 sm:gap-3">
-        {items.map(({ icon: Icon, t: tk, d: dk }) => (
-          <div key={tk} className="flex items-start gap-2.5 rounded-xl bg-white/70 p-2.5">
+        {items.map(({ icon: Icon, t: tk, d: dk, to }) => (
+          <Link key={tk} to={to} className="flex items-start gap-2.5 rounded-xl bg-white/70 p-2.5 transition hover:bg-white hover:shadow-sm active:scale-[0.98]">
             <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-forest-900 text-white"><Icon size={16} /></span>
             <div className="min-w-0">
               <p className="text-[12px] font-bold text-forest-900">{t(tk)}</p>
               <p className="text-[11px] leading-snug text-slate-500">{t(dk)}</p>
             </div>
-          </div>
+          </Link>
         ))}
       </div>
     </section>

@@ -109,7 +109,7 @@ export const dict: Record<string, Entry> = {
 
   /* ---------- home ---------- */
   'home.trust1.t': { en: 'Verified Products', bn: 'যাচাইকৃত পণ্য' },
-  'home.trust1.d': { en: 'Every seller and product is checked', bn: 'প্রতিটি সেলার ও পণ্য যাচাই করা হয়' },
+  'home.trust1.d': { en: 'Own products and deals from verified merchants', bn: 'নিজের পণ্য ও যাচাইকৃত মার্চেন্টের ডিল' },
   'home.trust2.t': { en: 'Secure Payments', bn: 'নিরাপদ পেমেন্ট' },
   'home.trust2.d': { en: 'bKash, Nagad & Cash on Delivery', bn: 'বিকাশ, নগদ ও ক্যাশ অন ডেলিভারি' },
   'home.trust3.t': { en: 'Tracked Cashback', bn: 'ট্র্যাকড ক্যাশব্যাক' },
