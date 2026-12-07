@@ -108,8 +108,8 @@ export default function CashbackCalculator({
         </div>
         <p className="mt-1 text-[11px] text-slate-500">
           {remaining === 0
-            ? (lang === 'bn' ? '✓ এই অর্ডারের পর আপনি ৳৫০০ উইথড্র করতে পারবেন!' : '✓ You will reach the ৳500 cashout minimum after this order!')
-            : (lang === 'bn' ? `উইথড্র করতে আর ${fmt(remaining)} প্রয়োজন` : `${fmt(remaining)} more needed to reach ৳500 cashout`)}
+            ? (lang === 'bn' ? '✓ ডেলিভারি ও রিটার্ন সময় শেষে ৳৫০০ হবে — তখন তুলতে পারবেন' : '✓ You will reach ৳500 after delivery and the return window — then you can withdraw')
+            : (lang === 'bn' ? `আর ${fmt(remaining)} ক্যাশব্যাক হলেই ৳৫০০ হবে — তখন তুলতে পারবেন` : `${fmt(remaining)} more cashback and you'll reach ৳500 — then you can withdraw`)}
         </p>
       </div>
     </div>

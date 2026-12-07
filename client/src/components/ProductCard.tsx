@@ -70,6 +70,11 @@ export default function ProductCard({ p, compact }: { p: Product; compact?: bool
           <span className="font-semibold text-slate-500">{p.rating?.toFixed(1)}</span>
           <span>· {p.sold.toLocaleString('en-US')}&nbsp;{t('c.reviews')}</span>
         </div>
+        {isDirect && !out && (
+          <p className="text-[11px] text-slate-400">
+            {(p.stock ?? 0) <= 5 ? t('c.onlyLeft', { n: p.stock ?? 0 }) : t('c.inStock')}
+          </p>
+        )}
         <div className="mt-auto flex flex-wrap items-center gap-1.5 pt-1">
           <Price value={p.price} old={p.old_price} size={compact ? 'sm' : 'md'} />
           {p.old_price && p.old_price > p.price && (

@@ -280,8 +280,8 @@ export default function ProductPage() {
                   <Clock size={15} className="mt-0.5 shrink-0 text-brand-600" />
                   <span>
                     {lang === 'bn'
-                      ? 'ডেলিভারি সময়: ঢাকায় ২–৩ কর্মদিবস, বাইরে ৩–৫ কর্মদিবস'
-                      : 'Delivery time: 2–3 working days in Dhaka, 3–5 working days outside Dhaka'}
+                      ? 'ডেলিভারি সময় (আনুমানিক): ঢাকায় ২–৩ কর্মদিবস, বাইরে ৩–৫ কর্মদিবস'
+                      : 'Delivery time (estimated): 2–3 working days in Dhaka, 3–5 working days outside Dhaka'}
                   </span>
                 </p>
                 <p className="flex items-start gap-2">

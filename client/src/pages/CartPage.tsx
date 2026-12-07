@@ -3,8 +3,10 @@ import { Link, useNavigate } from 'react-router-dom';
 import { Minus, Plus, ShoppingBag, Trash2 } from 'lucide-react';
 import { useLang } from '../i18n';
 import { useAuth, useCart } from '../lib/store';
+import { useFetch } from '../lib/useFetch';
 import CashbackCalculator from '../components/CashbackCalculator';
-import { EmptyState, ImageWithFallback, Price } from '../components/ui';
+import { ProductGrid } from '../components/ProductCard';
+import { EmptyState, ImageWithFallback, Price, SectionHead } from '../components/ui';
 import { useSite } from '../lib/site';
 
 export default function CartPage() {
@@ -14,13 +16,23 @@ export default function CartPage() {
   const nav = useNavigate();
   const site = useSite();
   const dDhaka = site?.settings.delivery_dhaka ?? 80;
+  // Daily Best Deals for the empty-cart state — same /api/home data the
+  // homepage rail uses; shown only when the cart is empty.
+  const { data: homeData } = useFetch<{ sections: { key: string; items: any[] }[] }>('/api/home');
 
   if (!cart.items.length) {
+    const daily = (homeData?.sections || []).find(s => s.key === 'daily')?.items || [];
     return (
       <div className="container-app py-10">
         <h1 className="mb-5 text-xl font-extrabold text-forest-900 sm:text-2xl">{t('cart.title')}</h1>
         <EmptyState icon={<ShoppingBag size={22} />} title={t('cart.empty')} sub={t('cart.emptySub')}
-          action={<Link to="/store" className="rounded-xl bg-forest-900 px-5 py-2.5 text-sm font-bold text-white">{t('cart.continue')}</Link>} />
+          action={<Link to="/store" className="rounded-xl bg-forest-900 px-5 py-2.5 text-sm font-bold text-white">{t('cart.discover')}</Link>} />
+        {daily.length > 0 && (
+          <div className="mt-8">
+            <SectionHead title={t('home.dailyDeals')} link="/products?sort=popular" />
+            <ProductGrid products={daily.slice(0, 8)} />
+          </div>
+        )}
       </div>
     );
   }

@@ -50,6 +50,7 @@ export const dict: Record<string, Entry> = {
   'c.stock': { en: 'Stock', bn: 'স্টক' },
   'c.inStock': { en: 'In stock', bn: 'স্টকে আছে' },
   'c.outStock': { en: 'Out of stock', bn: 'স্টক নেই' },
+  'c.onlyLeft': { en: 'Only {n} left', bn: 'মাত্র {n}টি বাকি' },
   'c.addToCart': { en: 'Add to Cart', bn: 'কার্টে যোগ করুন' },
   'c.buyNow': { en: 'Buy Now', bn: 'এখনই কিনুন' },
   'c.shopAtPartner': { en: 'Shop at Partner', bn: 'পার্টনারে কিনুন' },
@@ -193,9 +194,10 @@ export const dict: Record<string, Entry> = {
 
   /* ---------- cart & checkout ---------- */
   'cart.title': { en: 'Your Cart', bn: 'আপনার কার্ট' },
-  'cart.empty': { en: 'Your cart is empty', bn: 'আপনার কার্ট খালি' },
+  'cart.empty': { en: 'Your cart is empty!', bn: 'আপনার কার্ট খালি!' },
   'cart.emptySub': { en: 'Explore RibhLife Store products and add something you love.', bn: 'রিবহলাইফ স্টোরের পণ্য ঘুরে দেখুন এবং পছন্দের কিছু যোগ করুন।' },
   'cart.continue': { en: 'Continue shopping', bn: 'কেনাকাটা চালিয়ে যান' },
+  'cart.discover': { en: 'Discover Products', bn: 'পণ্য দেখুন' },
   'cart.checkout': { en: 'Proceed to Checkout', bn: 'চেকআউটে যান' },
   'cart.voucher': { en: 'Voucher code', bn: 'ভাউচার কোড' },
   'cart.applyVoucher': { en: 'Apply', bn: 'প্রয়োগ' },

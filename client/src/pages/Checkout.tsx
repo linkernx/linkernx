@@ -202,6 +202,12 @@ export default function Checkout() {
               </Field>
             </div>
           </section>
+
+          {/* trust line — only claims the site actually offers */}
+          <p className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 rounded-2xl border border-slate-100 bg-white px-4 py-3 text-center text-[12px] font-bold text-slate-600 shadow-card">
+            <ShieldCheck size={15} className="text-emerald-700" />
+            {lang === 'bn' ? 'নিরাপদ পেমেন্ট • সহজ রিটার্ন • ৭ দিনের রিটার্ন' : 'Safe and Secure Payments • Easy Returns • 7-Day Return'}
+          </p>
         </div>
 
         <div className="h-fit rounded-2xl border border-slate-100 bg-white p-4 shadow-card lg:sticky lg:top-36">

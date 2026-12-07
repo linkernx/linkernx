@@ -144,6 +144,19 @@ function HeroCarousel({ banners }: { banners: Banner[] }) {
   );
 }
 
+function CashbackStrip() {
+  const { lang } = useLang();
+  return (
+    <section className="container-app mt-3">
+      <p className="rounded-xl bg-emerald-50 px-4 py-2.5 text-center text-[12px] font-bold leading-snug text-forest-900 ring-1 ring-emerald-100 sm:text-[13px]">
+        {lang === 'bn'
+          ? '💰 ৪০% পর্যন্ত ক্যাশব্যাক — ডেলিভারি ও ৭ দিনের রিটার্ন সময় শেষে ওয়ালেটে'
+          : '💰 Up to 40% cashback — credited to your wallet after delivery and the 7-day return window'}
+      </p>
+    </section>
+  );
+}
+
 function TrustStrip() {
   const { t } = useLang();
   const items = [
@@ -452,6 +465,7 @@ export default function Home() {
   return (
     <div className="pb-4">
       {hero && <HeroCarousel banners={hero.items as Banner[]} />}
+      <CashbackStrip />
       {byKey['trust'] && <TrustStrip />}
       {byKey['shortcuts'] && <Shortcuts />}
       {byKey['vouchers'] && <VoucherRow vouchers={(byKey['vouchers']?.items || []) as unknown as Voucher[]} />}
