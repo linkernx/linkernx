@@ -877,7 +877,20 @@ export function seed() {
   return { seeded: true };
 }
 
-export const bootstrapDb = () => { seed(); migrateBrand(); migrateFabriLife(); migrateEmailVerified(); };
+export const bootstrapDb = () => { seed(); migrateBrand(); migrateFabriLife(); migrateEmailVerified(); migrateMensFashionVisible(); };
+
+/* ------------------------------------------------------------------ */
+/* MEN'S FASHION VISIBILITY — the category was hidden (visible=0) when  */
+/* it was empty. It now has a product (Premium Trendy Denim Shirt,      */
+/* added 2026-12-07), so show it on the storefront. Idempotent: only    */
+/* touches that one row, and only while it is still hidden. Runs on     */
+/* EVERY boot.                                                          */
+/* ------------------------------------------------------------------ */
+export function migrateMensFashionVisible() {
+  try {
+    db.prepare("UPDATE categories SET visible = 1 WHERE slug = 'mens-fashion' AND visible = 0").run();
+  } catch (e) { console.error('migrateMensFashionVisible error', e.message); }
+}
 
 /* ------------------------------------------------------------------ */
 /* BRAND MIGRATION — RibhLife rename + honest flash-sale deadline       */
