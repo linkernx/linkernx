@@ -1488,7 +1488,12 @@ if (fs.existsSync(CLIENT_DIST)) {
   const esc = (v) => String(v == null ? '' : v)
     .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
-  const siteOrigin = (req) => `${req.protocol}://${req.get('host')}`;
+  /* Render terminates TLS at its proxy, so req.protocol is 'http' here.
+     Trust x-forwarded-proto so og:url / og:image are real https URLs for crawlers. */
+  const siteOrigin = (req) => {
+    const proto = String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim() || req.protocol;
+    return `${proto}://${req.get('host')}`;
+  };
 
   function renderShell(req, res, og) {
     if (!indexHtml) return res.status(500).send('Client build missing');
