@@ -243,8 +243,6 @@ export const dict: Record<string, Entry> = {
   'auth.verify': { en: 'Verify', bn: 'যাচাই করুন' },
   'auth.resend': { en: 'Resend code', bn: 'আবার কোড পাঠান' },
   'auth.demoCode': { en: 'Demo Mode — your code is {code}. No email provider is connected yet.', bn: 'ডেমো মোড — আপনার কোড {code}। ইমেইল প্রোভাইডার এখনো সংযুক্ত হয়নি।' },
-  'auth.google': { en: 'Continue with Google', bn: 'গুগল দিয়ে চালিয়ে যান' },
-  'auth.googleUnavailable': { en: 'Google Sign-In activates when the admin adds Google OAuth credentials (free to set up).', bn: 'অ্যাডমিন গুগল OAuth ক্রেডেনশিয়াল যোগ করলে গুগল সাইন-ইন সক্রিয় হবে (সেটআপ ফ্রি)।' },
   'auth.forgot': { en: 'Forgot password?', bn: 'পাসওয়ার্ড ভুলে গেছেন?' },
   'auth.forgotNote': { en: 'Password reset by email requires an email provider configuration. Contact support from your dashboard.', bn: 'ইমেইলে পাসওয়ার্ড রিসেটের জন্য ইমেইল প্রোভাইডার প্রয়োজন। ড্যাশবোর্ড থেকে সাপোর্টে যোগাযোগ করুন।' },
   'auth.loginRequired': { en: 'Please log in first', bn: 'অনুগ্রহ করে আগে লগ ইন করুন' },
