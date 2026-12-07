@@ -877,7 +877,7 @@ export function seed() {
   return { seeded: true };
 }
 
-export const bootstrapDb = () => { seed(); migrateBrand(); migrateFabriLife(); };
+export const bootstrapDb = () => { seed(); migrateBrand(); migrateFabriLife(); migrateEmailVerified(); };
 
 /* ------------------------------------------------------------------ */
 /* BRAND MIGRATION — RibhLife rename + honest flash-sale deadline       */
@@ -962,4 +962,18 @@ export function migrateFabriLife() {
         p.url, p.url + '?ref=LINKERNX10', p.slug);
     }
   } catch (e) { console.error('migrateFabriLife error', e.message); }
+}
+
+/* ------------------------------------------------------------------ */
+/* EMAIL-VERIFIED MIGRATION — no email provider is connected, so no    */
+/* verification code can ever be delivered. New signups are verified   */
+/* at registration; this one-time fix marks every existing account     */
+/* verified (and clears any stale stored code) so nobody is stuck on   */
+/* the verify screen. Idempotent: only touches rows that are still     */
+/* unverified. Runs on EVERY boot.                                     */
+/* ------------------------------------------------------------------ */
+export function migrateEmailVerified() {
+  try {
+    db.prepare("UPDATE users SET email_verified = 1, verify_code = NULL WHERE email_verified = 0").run();
+  } catch (e) { console.error('migrateEmailVerified error', e.message); }
 }

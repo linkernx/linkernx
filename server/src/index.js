@@ -429,16 +429,16 @@ app.post('/api/auth/register', (req, res) => {
   }
   let code = makeReferralCode();
   while (db.prepare('SELECT 1 FROM users WHERE referral_code=?').get(code)) code = makeReferralCode();
-  const vcode = String(crypto.randomInt(100000, 999999));
-  const info = db.prepare(`INSERT INTO users(full_name,email,mobile,password_hash,pay_number,pay_type,referral_code,referred_by,verify_code)
-    VALUES(?,?,?,?,?,?,?,?,?)`).run(String(full_name).trim(), String(email).toLowerCase(), mobile, hashPassword(password), pay_number, pay_type, code, referredBy, vcode);
+  // No email provider is connected, so there is no email verification:
+  // new accounts are verified at signup (no code is generated or sent).
+  const info = db.prepare(`INSERT INTO users(full_name,email,mobile,password_hash,pay_number,pay_type,referral_code,referred_by,email_verified)
+    VALUES(?,?,?,?,?,?,?,?,1)`).run(String(full_name).trim(), String(email).toLowerCase(), mobile, hashPassword(password), pay_number, pay_type, code, referredBy);
   const registerToken = createSession(info.lastInsertRowid, res);
   notify(info.lastInsertRowid, 'Welcome to RibhLife', 'রিবহলাইফে স্বাগতম', 'Your account is ready. Start shopping or explore partner deals.', 'আপনার অ্যাকাউন্ট প্রস্তুত। কেনাকাটা শুরু করুন বা পার্টনার ডিল দেখুন।', '/');
-  const demo = getSetting('demo_mode', false);
   res.json({
     token: registerToken,
     user: publicUser(db.prepare('SELECT * FROM users WHERE id=?').get(info.lastInsertRowid)),
-    verification: { required: true, demo_mode: !!demo, code: demo ? vcode : undefined, note: demo ? 'Demo Mode: no email provider is connected, so the verification code is shown here. Connect an email provider for production.' : 'Check your inbox for the verification code.' }
+    verification: { required: false }
   });
 });
 
@@ -495,7 +495,10 @@ app.put('/api/auth/profile', requireUser, (req, res) => {
   if (email && String(email).toLowerCase() !== req.user.email) {
     const dup = db.prepare('SELECT id FROM users WHERE email = ? AND id != ?').get(String(email).toLowerCase(), req.user.id);
     if (dup) return res.status(409).json({ error: 'Email already in use' });
-    db.prepare('UPDATE users SET email_verified = 0 WHERE id = ?').run(req.user.id);
+    // No email provider is connected, so changing the email must NOT
+    // un-verify the account: there is no code delivery to re-verify with,
+    // and un-verifying would strand the user on a verify screen that can
+    // never be completed.
   }
   db.prepare('UPDATE users SET full_name = ?, email = COALESCE(?, email) WHERE id = ?').run(String(full_name).trim(), email ? String(email).toLowerCase() : null, req.user.id);
   res.json({ user: publicUser(db.prepare('SELECT * FROM users WHERE id=?').get(req.user.id)) });
