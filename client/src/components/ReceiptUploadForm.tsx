@@ -44,16 +44,15 @@ export default function ReceiptUploadForm({ onSuccess }: { onSuccess?: () => voi
       setErr(lang === 'bn' ? 'সঠিক ফোন নম্বর দিন।' : 'Please enter a valid phone number.');
       return;
     }
-    if (!screenshot && !orderId.trim()) {
-      setErr(lang === 'bn' ? 'রসিদের ছবি আপলোড করুন অথবা অর্ডার আইডি দিন।' : 'Please upload a receipt photo or enter an Order ID.');
+    if (!orderId.trim()) {
+      setErr(lang === 'bn' ? 'অর্ডার আইডি দিন।' : 'Please enter the Order ID.');
       return;
     }
 
     setBusy(true);
     try {
-      const finalOrderId = orderId.trim() || `RCPT-${Date.now().toString().slice(-6)}`;
       await api.post('/api/daraz-orders', {
-        daraz_order_id: finalOrderId,
+        daraz_order_id: orderId.trim(),
         screenshot: screenshot || undefined,
         customer_note: `Receipt claim | Phone: ${cleanPhone}`
       });
@@ -115,7 +114,7 @@ export default function ReceiptUploadForm({ onSuccess }: { onSuccess?: () => voi
 
         <div>
           <label className="mb-1 block text-[11.5px] font-bold text-slate-700">
-            {lang === 'bn' ? 'অর্ডার আইডি (ঐচ্ছিক)' : 'Order ID (optional)'}
+            {lang === 'bn' ? 'অর্ডার আইডি *' : 'Order ID *'}
           </label>
           <input
             type="text"
@@ -123,6 +122,7 @@ export default function ReceiptUploadForm({ onSuccess }: { onSuccess?: () => voi
             onChange={e => setOrderId(e.target.value)}
             placeholder={lang === 'bn' ? 'যেমন: 6234891204' : 'e.g. 6234891204'}
             className="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-[13px] outline-none focus:border-brand-500"
+            required
           />
         </div>
 
