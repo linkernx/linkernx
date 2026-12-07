@@ -214,8 +214,8 @@ export default function ProductPage() {
                   <li className="flex gap-1.5">
                     <span className="mt-[3px] h-1 w-1 shrink-0 rounded-full bg-accent-500" />
                     {lang === 'bn'
-                      ? 'আপনি রিবহলাইফ ছেড়ে ডারাজের ওয়েবসাইটে যাবেন — কেনাকাটা সেখানেই শেষ হবে।'
-                      : 'You leave RibhLife and go to the Daraz website — the purchase happens there, not here.'}
+                      ? `আপনি রিবহলাইফ ছেড়ে ${p.merchant || 'Daraz'}-এর ওয়েবসাইটে যাবেন — কেনাকাটা সেখানেই শেষ হবে।`
+                      : `You leave RibhLife and go to the ${p.merchant || 'Daraz'} website — the purchase happens there, not here.`}
                   </li>
                   <li className="flex gap-1.5">
                     <span className="mt-[3px] h-1 w-1 shrink-0 rounded-full bg-accent-500" />
@@ -250,7 +250,7 @@ export default function ProductPage() {
 
               <button onClick={goPartner} disabled={redirecting}
                 className="flex w-full items-center justify-center gap-2 rounded-xl bg-accent-500 px-6 py-3 text-sm font-bold text-white shadow-md transition hover:bg-accent-600 disabled:opacity-60">
-                <ExternalLink size={16} /> {redirecting ? t('c.loading') : (lang === 'bn' ? `ডারাজে যান (${p.merchant || 'Daraz'})` : `Continue to ${p.merchant || 'Daraz'}`)}
+                <ExternalLink size={16} /> {redirecting ? t('c.loading') : (lang === 'bn' ? `${p.merchant || 'Daraz'}-এ যান` : `Continue to ${p.merchant || 'Daraz'}`)}
               </button>
               <p className="text-center text-[10.5px] font-semibold text-accent-700">
                 {lang === 'bn' ? '↗ আপনি রিবহলাইফ থেকে বেরিয়ে যাবেন' : '↗ Opens the merchant site — you are leaving RibhLife'}

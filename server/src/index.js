@@ -366,6 +366,7 @@ app.post('/api/newsletter', (req, res) => {  const email = String(req.body?.emai
    can be linked to a customer account. */
 const PARTNER_STORE_URLS = {
   daraz: ['Daraz', 'https://www.daraz.com.bd'],
+  fabrilife: ['FabriLife', 'https://fabrilife.com/r/LINKERNX10'],
   rokomari: ['Rokomari', 'https://www.rokomari.com'],
   ajkerdeal: ['AjkerDeal', 'https://ajkerdeal.com'],
   othoba: ['Othoba', 'https://www.othoba.com'],

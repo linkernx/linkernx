@@ -143,8 +143,8 @@ export default function Stores() {
           </h1>
           <p className="mt-1 text-[13px] text-slate-500">
             {lang === 'bn'
-              ? 'বাংলাদেশের ৬টি যাচাইকৃত স্টোরে কেনাকাটা করে ক্যাশব্যাক পান।'
-              : 'Shop at 6 verified Bangladesh stores and earn tracked cashback.'}
+              ? 'বাংলাদেশের ৭টি যাচাইকৃত স্টোরে কেনাকাটা করে ক্যাশব্যাক পান।'
+              : 'Shop at 7 verified Bangladesh stores and earn tracked cashback.'}
           </p>
         </div>
       </div>

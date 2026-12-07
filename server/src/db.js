@@ -589,6 +589,55 @@ export function notify(userId, title_en, title_bn, body_en, body_bn, link = null
 }
 
 /* ------------------------------------------------------------------ */
+/* FABRILIFE — partner store + 4 affiliate products                    */
+/* Verified live 2026-12-07: FabriSquad affiliate, coupon LINKERNX10  */
+/* (10% off for customers, lifetime valid ONCE the account is          */
+/* activated — activation was still pending, "Account Inactive", on    */
+/* 2026-12-07, so no copy here may claim the code works right now).   */
+/* Commission flat 5% on fully delivered orders only. Product prices   */
+/* and og:image photo URLs were verified on fabrilife.com the same day;*/
+/* the images load with a RibhLife referer (no hotlink protection).    */
+/* Used by seed() (fresh DBs) and migrateFabriLife() (live DB, every   */
+/* boot, idempotent — never touches existing rows).                    */
+/* ------------------------------------------------------------------ */
+const FABRILIFE_PRODUCTS = [
+  {
+    slug: 'fabrilife-mens-premium-urban-hoodie-lilypad',
+    name_en: 'Mens Premium Urban Hoodie - LilyPad', name_bn: 'মেনস প্রিমিয়াম আর্বান হুডি - লিলিপ্যাড',
+    price: 2149, old: 2800, kind: 'hoodie',
+    img: 'https://fabrilife.com/products/6ae9bfc0bbd30-square.jpg?v=2',
+    url: 'https://fabrilife.com/product/74307-mens-premium-urban-hoodie-lilypad'
+  },
+  {
+    slug: 'fabrilife-mens-premium-hoodie-repoyard',
+    name_en: 'Mens Premium Hoodie - Repoyard', name_bn: 'মেনস প্রিমিয়াম হুডি - রেপোইয়ার্ড',
+    price: 2190, old: 2900, kind: 'hoodie',
+    img: 'https://fabrilife.com/products/6aefff7ce6ad0-square.jpg?v=2',
+    url: 'https://fabrilife.com/product/74288-mens-premium-hoodie-repoyard'
+  },
+  {
+    slug: 'fabrilife-mens-premium-sweatshirt-jedai',
+    name_en: 'Mens Premium Sweatshirt - Jedai', name_bn: 'মেনস প্রিমিয়াম সোয়েটশার্ট - জেডাই',
+    price: 1690, old: 2000, kind: 'sweatshirt',
+    img: 'https://fabrilife.com/products/69146027f0545-square.jpg?v=2',
+    url: 'https://fabrilife.com/product/73647-mens-premium-sweatshirt-jedai'
+  },
+  {
+    slug: 'fabrilife-mens-premium-hoodie-driftstone',
+    name_en: 'Mens Premium Hoodie - Driftstone', name_bn: 'মেনস প্রিমিয়াম হুডি - ড্রিফটস্টোন',
+    price: 2090, old: 2500, kind: 'hoodie',
+    img: 'https://fabrilife.com/products/6937f40d7e7b8-square.jpg?v=2',
+    url: 'https://fabrilife.com/product/73785-mens-premium-hoodie-driftstone'
+  }
+];
+const fabDesc = kind => ({
+  en: `Premium men's ${kind} from FabriLife. Check the size, colour and current price on FabriLife before buying.`,
+  bn: kind === 'hoodie'
+    ? 'ফ্যাব্রিলাইফের প্রিমিয়াম পুরুষদের হুডি। কেনার আগে ফ্যাব্রিলাইফে সাইজ, রঙ ও বর্তমান দাম দেখে নিন।'
+    : 'ফ্যাব্রিলাইফের প্রিমিয়াম পুরুষদের সোয়েটশার্ট। কেনার আগে ফ্যাব্রিলাইফে সাইজ, রঙ ও বর্তমান দাম দেখে নিন।'
+});
+
+/* ------------------------------------------------------------------ */
 /* SEED — only runs when tables are empty (never destroys data)        */
 /* ------------------------------------------------------------------ */
 export function seed() {
@@ -653,6 +702,8 @@ export function seed() {
     const sup = db.prepare('INSERT INTO suppliers(name,contact,note) VALUES(?,?,?)').run('Dhaka Winter Suppliers', 'Contact via admin', 'Primary winter goods supplier (demo seed)');
     db.prepare('INSERT INTO affiliate_merchants(name,slug,website,notes) VALUES(?,?,?,?)')
       .run('Daraz', 'daraz', 'https://www.daraz.com.bd', 'Demo destination links use Daraz search URLs. Replace each product tracking_url with your own approved affiliate tracking link in Admin → Products.');
+    db.prepare('INSERT INTO affiliate_merchants(name,slug,website,notes) VALUES(?,?,?,?)')
+      .run('FabriLife', 'fabrilife', 'https://fabrilife.com/r/LINKERNX10', 'FabriSquad affiliate — code LINKERNX10 (10% off for customers), flat 5% commission on fully delivered orders. Account activation pending as of 2026-12-07; the code works once FabriLife activates the account.');
 
     /* ---------------- DIRECT PRODUCTS ---------------- */
     const direct = [
@@ -771,6 +822,17 @@ export function seed() {
         url, url, 4.3 + (i % 3) * 0.2, 120 + i * 63, p.feat);
     });
 
+    /* ---------------- AFFILIATE PRODUCTS (FabriLife) ---------------- */
+    const insFab = db.prepare(`INSERT INTO products(slug,product_type,name_en,name_bn,desc_en,desc_bn,category_id,images,price,old_price,stock,variants,delivery_info_en,delivery_info_bn,status,merchant,original_url,tracking_url,subid_param,est_commission,cashback_eligible,rating,sold,featured)
+      VALUES(?,?,?,?,?,?,?,?,?,?,0,'[]',?,?, 'active','FabriLife',?,?,NULL,5,'manual_verification',4.5,0,0)`);
+    FABRILIFE_PRODUCTS.forEach(p => {
+      const d = fabDesc(p.kind);
+      insFab.run(p.slug, 'affiliate', p.name_en, p.name_bn, d.en, d.bn, catId('winter-collection'), JSON.stringify([p.img]), p.price, p.old,
+        'Delivery, returns and warranty are handled by FabriLife.',
+        'ডেলিভারি, রিটার্ন ও ওয়ারেন্টি ফ্যাব্রিলাইফ পরিচালনা করে।',
+        p.url, p.url + '?ref=LINKERNX10');
+    });
+
     /* ---------------- HOMEPAGE SECTIONS ---------------- */
     const sections = [
       ['hero', 'Featured Offers', 'ফিচার্ড অফার', 'hero'],
@@ -815,7 +877,7 @@ export function seed() {
   return { seeded: true };
 }
 
-export const bootstrapDb = () => { seed(); migrateBrand(); };
+export const bootstrapDb = () => { seed(); migrateBrand(); migrateFabriLife(); };
 
 /* ------------------------------------------------------------------ */
 /* BRAND MIGRATION — RibhLife rename + honest flash-sale deadline       */
@@ -872,4 +934,32 @@ export function migrateBrand() {
       });
     }
   } catch (e) { console.error('migrateBrand error', e.message); }
+}
+
+/* ------------------------------------------------------------------ */
+/* FABRILIFE MIGRATION — add the FabriLife partner store + 4 products  */
+/* Runs on EVERY boot (seed() only runs on a fresh empty DB, so it can  */
+/* never add rows to the live database). Idempotent: INSERT ... WHERE   */
+/* NOT EXISTS on the unique slug, so it adds missing rows once and     */
+/* never overwrites an admin's later edits or other products.          */
+/* ------------------------------------------------------------------ */
+export function migrateFabriLife() {
+  try {
+    const cat = db.prepare("SELECT id FROM categories WHERE slug='winter-collection'").get();
+    if (!cat) { console.error('migrateFabriLife: winter-collection category missing, skipping'); return; }
+    db.prepare(`INSERT INTO affiliate_merchants(name,slug,website,notes)
+      SELECT 'FabriLife','fabrilife','https://fabrilife.com/r/LINKERNX10',
+        'FabriSquad affiliate — code LINKERNX10 (10% off for customers), flat 5% commission on fully delivered orders. Account activation pending as of 2026-12-07; the code works once FabriLife activates the account.'
+      WHERE NOT EXISTS (SELECT 1 FROM affiliate_merchants WHERE slug='fabrilife')`).run();
+    const ins = db.prepare(`INSERT INTO products(slug,product_type,name_en,name_bn,desc_en,desc_bn,category_id,images,price,old_price,stock,variants,delivery_info_en,delivery_info_bn,status,merchant,original_url,tracking_url,subid_param,est_commission,cashback_eligible,rating,sold,featured)
+      SELECT ?, 'affiliate', ?, ?, ?, ?, ?, ?, ?, ?, 0, '[]', ?, ?, 'active', 'FabriLife', ?, ?, NULL, 5, 'manual_verification', 4.5, 0, 0
+      WHERE NOT EXISTS (SELECT 1 FROM products WHERE slug = ?)`);
+    for (const p of FABRILIFE_PRODUCTS) {
+      const d = fabDesc(p.kind);
+      ins.run(p.slug, p.name_en, p.name_bn, d.en, d.bn, cat.id, JSON.stringify([p.img]), p.price, p.old,
+        'Delivery, returns and warranty are handled by FabriLife.',
+        'ডেলিভারি, রিটার্ন ও ওয়ারেন্টি ফ্যাব্রিলাইফ পরিচালনা করে।',
+        p.url, p.url + '?ref=LINKERNX10', p.slug);
+    }
+  } catch (e) { console.error('migrateFabriLife error', e.message); }
 }
