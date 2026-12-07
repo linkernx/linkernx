@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, ExternalLink, MailWarning, Package, Radar, Wallet } from 'lucide-react';
+import { ArrowRight, ExternalLink, MailWarning, Package, Wallet } from 'lucide-react';
 import { api, fmtDate } from '../../lib/api';
 import { useLang } from '../../i18n';
 import { useAuth } from '../../lib/store';
@@ -20,8 +20,7 @@ export default function Overview() {
   const cards = [
     { label: t('dash.available'), value: fmt(user?.wallet?.available ?? 0), icon: Wallet, cls: 'from-emerald-500 to-teal-600', to: '/dashboard/wallet' },
     { label: t('dash.pendingCashback'), value: fmt(user?.wallet?.pending ?? 0), icon: Wallet, cls: 'from-amber-400 to-orange-500', to: '/dashboard/wallet' },
-    { label: t('dash.orders'), value: String(orders?.length ?? '—'), icon: Package, cls: 'from-sky-500 to-blue-600', to: '/dashboard/orders' },
-    { label: t('dr.totalClicks'), value: String(stats?.total_clicks ?? '—'), icon: Radar, cls: 'from-violet-500 to-purple-600', to: '/dashboard/daraz-tracking' }
+    { label: t('dash.orders'), value: String(orders?.length ?? '—'), icon: Package, cls: 'from-sky-500 to-blue-600', to: '/dashboard/orders' }
   ];
 
   return (
@@ -39,7 +38,7 @@ export default function Overview() {
         )}
       </div>
 
-      <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-4">
+      <div className="grid grid-cols-3 gap-2.5">
         {cards.map(c => (
           <Link key={c.label} to={c.to} className={`group relative overflow-hidden rounded-2xl bg-gradient-to-br ${c.cls} p-4 text-white shadow-card transition hover:shadow-lift`}>
             <c.icon size={18} className="opacity-80" />
@@ -83,7 +82,6 @@ export default function Overview() {
           {!stats ? <Spinner /> : (
             <div className="grid grid-cols-3 gap-2">
               {[
-                { l: t('dr.totalClicks'), v: stats.total_clicks },
                 { l: t('dr.submittedOrders'), v: stats.submitted_orders },
                 { l: t('dr.pendingVerification'), v: stats.pending_verification },
                 { l: t('dr.underReview'), v: stats.under_review },

@@ -18,7 +18,6 @@ export default function DarazTracking() {
   }, []);
 
   const cards = stats ? [
-    { l: t('dr.totalClicks'), v: stats.total_clicks, cls: 'bg-violet-50 text-violet-700' },
     { l: t('dr.submittedOrders'), v: stats.submitted_orders, cls: 'bg-sky-50 text-sky-700' },
     { l: t('dr.pendingVerification'), v: stats.pending_verification, cls: 'bg-amber-50 text-amber-700' },
     { l: t('dr.underReview'), v: stats.under_review, cls: 'bg-indigo-50 text-indigo-700' },
