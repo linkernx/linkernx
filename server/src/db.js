@@ -589,7 +589,7 @@ export function notify(userId, title_en, title_bn, body_en, body_bn, link = null
 }
 
 /* ------------------------------------------------------------------ */
-/* FABRILIFE — partner store + 12 affiliate products                   */
+/* FABRILIFE — partner store + 20 affiliate products                   */
 /* Verified live 2026-12-07: FabriSquad affiliate, coupon LINKERNX10  */
 /* (10% off for customers, lifetime valid ONCE the account is          */
 /* activated — activation was still pending, "Account Inactive", on    */
@@ -597,9 +597,11 @@ export function notify(userId, title_en, title_bn, body_en, body_bn, link = null
 /* Commission flat 5% on fully delivered orders only. Product prices   */
 /* and og:image photo URLs were verified on fabrilife.com the same day;*/
 /* the images load with a RibhLife referer (no hotlink protection).    */
-/* First 4 added 2026-12-07 (commit 92051ad); 8 more added 2026-12-07  */
-/* evening after Huzaif asked for products from FabriLife too — all 8  */
-/* verified in stock on fabrilife.com/shop the same night.             */
+/* First 4 added 2026-12-07 (commit 92051ad); 8 hoodies added 2026-12-07*/
+/* evening after Huzaif asked for products from FabriLife too; 8 more */
+/* non-hoodie items (panjabi, shirt, polo, jeans, cargo, 3 t-shirts)  */
+/* added the same night — those carry cat 'mens-fashion', hoodies stay */
+/* in 'winter-collection' (per-product cat, see migrateFabriLife).     */
 /* Used by seed() (fresh DBs) and migrateFabriLife() (live DB, every   */
 /* boot, idempotent — never touches existing rows).                    */
 /* ------------------------------------------------------------------ */
@@ -687,14 +689,81 @@ const FABRILIFE_PRODUCTS = [
     price: 1690, old: 2000, kind: 'hoodie',
     img: 'https://fabrilife.com/products/6927eab73f701-square.jpg?v=20',
     url: 'https://fabrilife.com/product/72702-mens-multi-shades-hoodie-navy'
+  },
+  {
+    slug: 'fabrilife-mens-premium-panjabi-darshan',
+    name_en: 'Mens Premium Panjabi - Darshan', name_bn: 'মেনস প্রিমিয়াম পাঞ্জাবি - দর্শন',
+    price: 2490, old: 5500, kind: 'panjabi', cat: 'mens-fashion',
+    img: 'https://fabrilife.com/products/69b55daf51411-square.jpg?v=20',
+    url: 'https://fabrilife.com/product/74067-mens-premium-panjabi-darshan'
+  },
+  {
+    slug: 'fabrilife-mens-premium-casual-shirt-pinstripe',
+    name_en: 'Mens Premium Casual Shirt - Pinstripe', name_bn: 'মেনস প্রিমিয়াম ক্যাজুয়াল শার্ট - পিনস্ট্রাইপ',
+    price: 1390, old: 1900, kind: 'shirt', cat: 'mens-fashion',
+    img: 'https://fabrilife.com/products/6a43577b45e77.jpg?v=20',
+    url: 'https://fabrilife.com/product/74251-mens-premium-casual-shirt-pinstripe'
+  },
+  {
+    slug: 'fabrilife-mens-premium-luxe-polo-altius',
+    name_en: 'Mens Premium Luxe Polo - Altius', name_bn: 'মেনস প্রিমিয়াম লাক্স পোলো - আলটিয়াস',
+    price: 890, old: 1490, kind: 'polo', cat: 'mens-fashion',
+    img: 'https://fabrilife.com/products/6ac35ee860c5e-square.jpg?v=20',
+    url: 'https://fabrilife.com/product/74292-mens-premium-luxe-polo-altius'
+  },
+  {
+    slug: 'fabrilife-mens-denim-jeans-indigo',
+    name_en: 'Mens Denim Jeans - Indigo', name_bn: 'মেনস ডেনিম জিন্স - ইন্ডিগো',
+    price: 1690, old: 2200, kind: 'jeans', cat: 'mens-fashion',
+    img: 'https://fabrilife.com/products/651830ea2edad-square.png?v=20',
+    url: 'https://fabrilife.com/product/72610-mens-denim-jeans-indigo'
+  },
+  {
+    slug: 'fabrilife-premium-cargo-pant-v-pocket-gray',
+    name_en: 'Premium Cargo Pant [V Pocket] - Gray', name_bn: 'প্রিমিয়াম কার্গো প্যান্ট [ভি পকেট] - গ্রে',
+    price: 1890, old: 2590, kind: 'pant', cat: 'mens-fashion',
+    img: 'https://fabrilife.com/products/66bca8b8eba11-square.jpg?v=20',
+    url: 'https://fabrilife.com/product/73050-premium-cargo-pant-v-pocket-gray'
+  },
+  {
+    slug: 'fabrilife-mens-urban-edition-premium-full-sleeve-tshirt-sophistication',
+    name_en: 'Mens Urban Edition Premium Full Sleeve T-shirt - Sophistication', name_bn: 'মেনস আর্বান এডিশন প্রিমিয়াম ফুল স্লিভ টি-শার্ট - সফিস্টিকেশন',
+    price: 750, old: 980, kind: 'tshirt', cat: 'mens-fashion',
+    img: 'https://fabrilife.com/products/65a9195b086d8-square.jpg?v=20',
+    url: 'https://fabrilife.com/product/72780-mens-urban-edition-premium-full-sleeve-t-shirt-sophistication'
+  },
+  {
+    slug: 'fabrilife-mens-urban-edition-premium-tshirt-live-it-large',
+    name_en: 'Mens Urban Edition Premium T-shirt - Live It Large', name_bn: 'মেনস আর্বান এডিশন প্রিমিয়াম টি-শার্ট - লিভ ইট লার্জ',
+    price: 750, old: 980, kind: 'tshirt', cat: 'mens-fashion',
+    img: 'https://fabrilife.com/products/676a5e39e6686-square.png?v=20',
+    url: 'https://fabrilife.com/product/73167-mens-urban-edition-premium-t-shirt-live-it-large'
+  },
+  {
+    slug: 'fabrilife-mens-premium-tshirt-more',
+    name_en: 'Mens Premium T-Shirt - More', name_bn: 'মেনস প্রিমিয়াম টি-শার্ট - মোর',
+    price: 649, old: 850, kind: 'tshirt', cat: 'mens-fashion',
+    img: 'https://fabrilife.com/products/66c4ab5549a22-square.jpg?v=20',
+    url: 'https://fabrilife.com/product/72986-mens-premium-t-shirt-more'
   }
 ];
-const fabDesc = kind => ({
-  en: `Premium men's ${kind} from FabriLife. Check the size, colour and current price on FabriLife before buying.`,
-  bn: kind === 'hoodie'
-    ? 'ফ্যাব্রিলাইফের প্রিমিয়াম পুরুষদের হুডি। কেনার আগে ফ্যাব্রিলাইফে সাইজ, রঙ ও বর্তমান দাম দেখে নিন।'
-    : 'ফ্যাব্রিলাইফের প্রিমিয়াম পুরুষদের সোয়েটশার্ট। কেনার আগে ফ্যাব্রিলাইফে সাইজ, রঙ ও বর্তমান দাম দেখে নিন।'
-});
+const FAB_KIND_NOUN = {
+  hoodie: ['hoodie', 'হুডি'],
+  sweatshirt: ['sweatshirt', 'সোয়েটশার্ট'],
+  panjabi: ['panjabi', 'পাঞ্জাবি'],
+  shirt: ['casual shirt', 'ক্যাজুয়াল শার্ট'],
+  polo: ['polo shirt', 'পোলো শার্ট'],
+  jeans: ['denim jeans', 'ডেনিম জিন্স'],
+  pant: ['cargo pant', 'কার্গো প্যান্ট'],
+  tshirt: ['t-shirt', 'টি-শার্ট']
+};
+const fabDesc = kind => {
+  const [en, bn] = FAB_KIND_NOUN[kind] || FAB_KIND_NOUN.hoodie;
+  return {
+    en: `Premium men's ${en} from FabriLife. Check the size, colour and current price on FabriLife before buying.`,
+    bn: `ফ্যাব্রিলাইফের প্রিমিয়াম পুরুষদের ${bn}। কেনার আগে ফ্যাব্রিলাইফে সাইজ, রঙ ও বর্তমান দাম দেখে নিন।`
+  };
+};
 
 /* ------------------------------------------------------------------ */
 /* SEED — only runs when tables are empty (never destroys data)        */
@@ -837,7 +906,7 @@ export function seed() {
       VALUES(?,?,?,?,?,?,?,?,?,?,0,'[]',?,?, 'active','FabriLife',?,?,NULL,5,'manual_verification',4.5,0,0)`);
     FABRILIFE_PRODUCTS.forEach(p => {
       const d = fabDesc(p.kind);
-      insFab.run(p.slug, 'affiliate', p.name_en, p.name_bn, d.en, d.bn, catId('winter-collection'), JSON.stringify([p.img]), p.price, p.old,
+      insFab.run(p.slug, 'affiliate', p.name_en, p.name_bn, d.en, d.bn, catId(p.cat || 'winter-collection'), JSON.stringify([p.img]), p.price, p.old,
         'Delivery, returns and warranty are handled by FabriLife.',
         'ডেলিভারি, রিটার্ন ও ওয়ারেন্টি ফ্যাব্রিলাইফ পরিচালনা করে।',
         p.url, p.url + '?ref=LINKERNX10');
@@ -1011,16 +1080,19 @@ export function migrateBrand() {
 }
 
 /* ------------------------------------------------------------------ */
-/* FABRILIFE MIGRATION — add the FabriLife partner store + 12 products */
+/* FABRILIFE MIGRATION — add the FabriLife partner store + 20 products */
 /* Runs on EVERY boot (seed() only runs on a fresh empty DB, so it can  */
 /* never add rows to the live database). Idempotent: INSERT ... WHERE   */
 /* NOT EXISTS on the unique slug, so it adds missing rows once and     */
 /* never overwrites an admin's later edits or other products.          */
+/* Per-product category: p.cat (e.g. 'mens-fashion') or 'winter-       */
+/* collection' for the hoodies.                                        */
 /* ------------------------------------------------------------------ */
 export function migrateFabriLife() {
   try {
-    const cat = db.prepare("SELECT id FROM categories WHERE slug='winter-collection'").get();
-    if (!cat) { console.error('migrateFabriLife: winter-collection category missing, skipping'); return; }
+    const catBySlug = slug => db.prepare('SELECT id FROM categories WHERE slug=?').get(slug);
+    const winterCat = catBySlug('winter-collection');
+    if (!winterCat) { console.error('migrateFabriLife: winter-collection category missing, skipping'); return; }
     db.prepare(`INSERT INTO affiliate_merchants(name,slug,website,notes)
       SELECT 'FabriLife','fabrilife','https://fabrilife.com/r/LINKERNX10',
         'FabriSquad affiliate — code LINKERNX10 (10% off for customers), flat 5% commission on fully delivered orders. Account activation pending as of 2026-12-07; the code works once FabriLife activates the account.'
@@ -1030,7 +1102,8 @@ export function migrateFabriLife() {
       WHERE NOT EXISTS (SELECT 1 FROM products WHERE slug = ?)`);
     for (const p of FABRILIFE_PRODUCTS) {
       const d = fabDesc(p.kind);
-      ins.run(p.slug, p.name_en, p.name_bn, d.en, d.bn, cat.id, JSON.stringify([p.img]), p.price, p.old,
+      const catId = p.cat ? (catBySlug(p.cat) || winterCat).id : winterCat.id;
+      ins.run(p.slug, p.name_en, p.name_bn, d.en, d.bn, catId, JSON.stringify([p.img]), p.price, p.old,
         'Delivery, returns and warranty are handled by FabriLife.',
         'ডেলিভারি, রিটার্ন ও ওয়ারেন্টি ফ্যাব্রিলাইফ পরিচালনা করে।',
         p.url, p.url + '?ref=LINKERNX10', p.slug);
