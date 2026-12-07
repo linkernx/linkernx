@@ -4,10 +4,10 @@ import { useLang } from '../i18n';
 
 const FAQS = [
   {
-    q_en: 'How does Linkernx cashback work?',
-    q_bn: 'Linkernx ক্যাশব্যাক কীভাবে কাজ করে?',
-    a_en: 'When you buy from Linkernx Store or click through to a partner store (like Daraz, Rokomari, or Chaldal), we earn a commission and share a portion of it with you as real taka in your wallet.',
-    a_bn: 'আপনি যখন Linkernx স্টোর থেকে কেনেন বা আমাদের লিংকের মাধ্যমে পার্টনার স্টোর (যেমন দারাজ, রকমারি, চালডাল) থেকে কেনাকাটা করেন, তখন আমরা সেই কমিশনের একটি অংশ আপনার ওয়ালেটে আসল টাকা হিসেবে দিই।'
+    q_en: 'How does RibhLife cashback work?',
+    q_bn: 'RibhLife ক্যাশব্যাক কীভাবে কাজ করে?',
+    a_en: 'When you buy from RibhLife Store or click through to a partner store (like Daraz, Rokomari, or Chaldal), we earn a commission and share a portion of it with you as real taka in your wallet.',
+    a_bn: 'আপনি যখন RibhLife স্টোর থেকে কেনেন বা আমাদের লিংকের মাধ্যমে পার্টনার স্টোর (যেমন দারাজ, রকমারি, চালডাল) থেকে কেনাকাটা করেন, তখন আমরা সেই কমিশনের একটি অংশ আপনার ওয়ালেটে আসল টাকা হিসেবে দিই।'
   },
   {
     q_en: 'Is cashback real money or points?',
@@ -18,8 +18,8 @@ const FAQS = [
   {
     q_en: 'How long does it take for cashback to confirm?',
     q_bn: 'ক্যাশব্যাক কনফার্ম হতে কত সময় লাগে?',
-    a_en: 'For Linkernx Store orders, cashback confirms after delivery and the 7-day return window. For partner stores like Daraz, confirmation depends on the merchant verifying the delivered order (usually 2–4 weeks).',
-    a_bn: 'Linkernx স্টোরের অর্ডারে ডেলিভারি এবং ৭ দিনের রিটার্ন সময় শেষে ক্যাশব্যাক কনফার্ম হয়। দারাজের মতো পার্টনার স্টোরের ক্ষেত্রে মার্চেন্ট যাচাই করার পর (সাধারণত ২–৪ সপ্তাহ) কনফার্ম হয়।'
+    a_en: 'For RibhLife Store orders, cashback confirms after delivery and the 7-day return window. For partner stores like Daraz, confirmation depends on the merchant verifying the delivered order (usually 2–4 weeks).',
+    a_bn: 'RibhLife স্টোরের অর্ডারে ডেলিভারি এবং ৭ দিনের রিটার্ন সময় শেষে ক্যাশব্যাক কনফার্ম হয়। দারাজের মতো পার্টনার স্টোরের ক্ষেত্রে মার্চেন্ট যাচাই করার পর (সাধারণত ২–৪ সপ্তাহ) কনফার্ম হয়।'
   },
   {
     q_en: 'Why is my cashback showing as Pending?',
@@ -46,8 +46,8 @@ const FAQS = [
     a_bn: 'আপনার Available ব্যালেন্স ৫০০ টাকা হলেই আপনি বিকাশ বা নগদে উইথড্র রিকোয়েস্ট করতে পারবেন।'
   },
   {
-    q_en: 'Does using Linkernx increase product prices?',
-    q_bn: 'Linkernx ব্যবহার করলে কি পণ্যের দাম বেড়ে যায়?',
+    q_en: 'Does using RibhLife increase product prices?',
+    q_bn: 'RibhLife ব্যবহার করলে কি পণ্যের দাম বেড়ে যায়?',
     a_en: 'No. You pay the exact same price on Daraz, Rokomari, or any partner store. Cashback is paid out of our affiliate commission, never added to your bill.',
     a_bn: 'না। দারাজ, রকমারি বা যেকোনো পার্টনার স্টোরে আপনি একই দামে পণ্য কিনবেন। ক্যাশব্যাক আমাদের অ্যাফিলিয়েট কমিশন থেকে দেওয়া হয়।'
   },

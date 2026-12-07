@@ -23,14 +23,14 @@ export default function HowItWorks({ cashbackPage }: { cashbackPage?: boolean })
   ];
   const affRules = lang === 'bn' ? [
     `পার্টনার ক্যাশব্যাক = যাচাইকৃত যোগ্য কমিশনের ${pct}% (ডিফল্ট ${pct}%)।`,
-    'কেনাকাটা মার্চেন্টের ওয়েবসাইটে সম্পন্ন হয় — লিংকারনেক্সে নয়।',
-    'লিংকারনেক্স আপনার ক্লিক আলাদা ক্লিক আইডি দিয়ে ট্র্যাক করে।',
+    'কেনাকাটা মার্চেন্টের ওয়েবসাইটে সম্পন্ন হয় — রিবহলাইফে নয়।',
+    'রিবহলাইফ আপনার ক্লিক আলাদা ক্লিক আইডি দিয়ে ট্র্যাক করে।',
     'মার্চেন্ট কমিশন কনফার্ম না করলে ক্যাশব্যাক নিশ্চিত হয় না — কখনো আগে থেকে গ্যারান্টি নয়।',
     'বাতিল, রিটার্ন বা আনট্র্যাকড অর্ডার সাধারণত ক্যাশব্যাক পায় না।'
   ] : [
     `Partner cashback = ${pct}% of the merchant-verified eligible commission.`,
-    'Purchases are completed on the merchant\u2019s own website — not on Linkernx.',
-    'Linkernx tracks your click with a unique internal Click ID.',
+    'Purchases are completed on the merchant\u2019s own website — not on RibhLife.',
+    'RibhLife tracks your click with a unique internal Click ID.',
     'Cashback confirms only after the merchant verifies the commission — never guaranteed in advance.',
     'Cancelled, returned or untracked orders generally do not earn cashback.'
   ];

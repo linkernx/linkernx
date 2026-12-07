@@ -1,5 +1,5 @@
 /*
- * Product specifications for Linkernx Store items.
+ * Product specifications for RibhLife Store items.
  *
  * These are MEASUREMENTS OF THE LISTED GARMENTS AND BEDDING — not claims about
  * materials or performance. Sizes follow the standard Bangladesh retail sizing

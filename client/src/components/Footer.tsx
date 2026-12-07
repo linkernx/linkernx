@@ -157,8 +157,8 @@ export default function Footer() {
             <Logo light size="sm" />
             <p className="max-w-md text-[11.5px] leading-relaxed text-emerald-50/50">
               {lang === 'bn'
-                ? 'বাংলাদেশের হাইব্রিড শপিং প্ল্যাটফর্ম — সরাসরি কিনুন, ট্র্যাকড ক্যাশব্যাক নিন।'
-                : 'Bangladesh\u2019s hybrid shopping platform \u2014 buy direct, earn tracked cashback.'}
+                ? 'Profit in Every Step — বাংলাদেশের হাইব্রিড শপিং প্ল্যাটফর্ম, সরাসরি কিনুন ও ট্র্যাকড ক্যাশব্যাক নিন।'
+                : 'Profit in Every Step — Bangladesh\u2019s hybrid shopping platform \u2014 buy direct, earn tracked cashback.'}
             </p>
           </div>
           <Link
@@ -174,7 +174,7 @@ export default function Footer() {
       <div className="border-t border-white/10 bg-white">
         <div className="container-app flex flex-col items-center justify-between gap-3 py-4 sm:flex-row">
           <p className="text-[11.5px] font-semibold text-slate-500">
-            © Linkernx {new Date().getFullYear()}
+            © RibhLife {new Date().getFullYear()}
           </p>
           <div className="flex items-center gap-2">
             {socials.map(({ href, label, Icon }) => (

@@ -114,7 +114,7 @@ export default function Auth({ mode }: { mode: 'login' | 'register' }) {
             </h2>
             <ul className="mt-5 space-y-3 text-[13px] text-emerald-100/80">
               {[
-                lang === 'bn' ? '✓ লিংকারনেক্স স্টোর ও পার্টনার ডিল' : '✓ Linkernx Store & Partner Deals',
+                lang === 'bn' ? '✓ রিবহলাইফ স্টোর ও পার্টনার ডিল' : '✓ RibhLife Store & Partner Deals',
                 lang === 'bn' ? '✓ প্রতিটি ক্যাশব্যাক লেনদেন অডিটযোগ্য' : '✓ Every cashback transaction auditable',
                 lang === 'bn' ? '✓ নিশ্চিত ক্যাশব্যাক বিকাশ/নগদে উইথড্র' : '✓ Withdraw confirmed cashback to bKash/Nagad',
                 lang === 'bn' ? '✓ ডারাজ অর্ডার আইডি সাবমিশন' : '✓ Submit & track Daraz order IDs'

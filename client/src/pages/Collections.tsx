@@ -86,7 +86,7 @@ export default function Collections() {
                 <div>
                   <div className="flex items-center justify-between gap-2">
                     <span className={`rounded-full px-2.5 py-0.5 text-[10.5px] font-bold ${isDirect ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-800'}`}>
-                      {isDirect ? 'Linkernx Store' : (p.merchant || 'Partner Deal')}
+                      {isDirect ? 'RibhLife Store' : (p.merchant || 'Partner Deal')}
                     </span>
                     <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700">
                       <Sparkles size={12} /> {cb > 0 ? `+${fmt(cb)} ${lang === 'bn' ? 'ক্যাশব্যাক' : 'cashback'}` : (lang === 'bn' ? 'ক্যাশব্যাকযোগ্য' : 'Cashback')}

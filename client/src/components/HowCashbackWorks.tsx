@@ -55,11 +55,11 @@ export default function HowCashbackWorks({
       bn: `ডারাজ ডিল আলাদা: আপনি ডারাজে কিনবেন, এখানে নয়। আপনার ক্যাশব্যাক ডারাজ যে কমিশন নিশ্চিত করে তার একটি অংশ (সর্বোচ্চ ${affiliatePct}%) — দামের ছাড় নয়।`
     },
     {
-      en: 'Tracking needs you to sign in to Linkernx before clicking through, and to submit your Daraz Order ID afterwards. A click that is not tracked cannot earn cashback.',
-      bn: 'ট্র্যাকিংয়ের জন্য ক্লিক করার আগে লিংকারনেক্সে লগইন থাকতে হবে এবং পরে আপনার ডারাজ অর্ডার আইডি জমা দিতে হবে। যে ক্লিক ট্র্যাক হয়নি, তার ক্যাশব্যাক পাওয়া যায় না।'
+      en: 'Tracking needs you to sign in to RibhLife before clicking through, and to submit your Daraz Order ID afterwards. A click that is not tracked cannot earn cashback.',
+      bn: 'ট্র্যাকিংয়ের জন্য ক্লিক করার আগে রিবহলাইফে লগইন থাকতে হবে এবং পরে আপনার ডারাজ অর্ডার আইডি জমা দিতে হবে। যে ক্লিক ট্র্যাক হয়নি, তার ক্যাশব্যাক পাওয়া যায় না।'
     },
     {
-      en: 'Daraz confirms orders on its own schedule — usually after the merchant marks the order delivered, which can take weeks. Linkernx never guesses or pre-approves that amount.',
+      en: 'Daraz confirms orders on its own schedule — usually after the merchant marks the order delivered, which can take weeks. RibhLife never guesses or pre-approves that amount.',
       bn: 'ডারাজ তার নিজস্ব সময়সূচিতে অর্ডার নিশ্চিত করে — সাধারণত মার্চেন্ট ডেলিভারি চিহ্নিত করার পর, যাতে সপ্তাহ লেগে যেতে পারে। লিংকার্নেক্স কখনোই অনুমান করে বা আগে থেকে অনুমোদন করে না।'
     },
     {

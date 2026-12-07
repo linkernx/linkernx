@@ -84,7 +84,7 @@ export default function ProductPage() {
       return;
     }
     setRedirecting(true);
-    // Internal Linkernx tracking route — it records the click server-side then redirects.
+    // Internal RibhLife tracking route — it records the click server-side then redirects.
     window.location.href = '/go/' + p.slug;
   };
 
@@ -196,14 +196,14 @@ export default function ProductPage() {
                   <li className="flex gap-1.5">
                     <span className="mt-[3px] h-1 w-1 shrink-0 rounded-full bg-accent-500" />
                     {lang === 'bn'
-                      ? 'আপনি লিংকারনেক্স ছেড়ে ডারাজের ওয়েবসাইটে যাবেন — কেনাকাটা সেখানেই শেষ হবে।'
-                      : 'You leave Linkernx and go to the Daraz website — the purchase happens there, not here.'}
+                      ? 'আপনি রিবহলাইফ ছেড়ে ডারাজের ওয়েবসাইটে যাবেন — কেনাকাটা সেখানেই শেষ হবে।'
+                      : 'You leave RibhLife and go to the Daraz website — the purchase happens there, not here.'}
                   </li>
                   <li className="flex gap-1.5">
                     <span className="mt-[3px] h-1 w-1 shrink-0 rounded-full bg-accent-500" />
                     {lang === 'bn'
-                      ? 'লিংকারনেক্স আপনার ক্লিক রেকর্ড করে, তারপর ক্যাশব্যাকের জন্য আলাদা সময়সূচি প্রযোজ্য।'
-                      : 'Linkernx records your click; cashback then follows a different timeline.'}
+                      ? 'রিবহলাইফ আপনার ক্লিক রেকর্ড করে, তারপর ক্যাশব্যাকের জন্য আলাদা সময়সূচি প্রযোজ্য।'
+                      : 'RibhLife records your click; cashback then follows a different timeline.'}
                   </li>
                 </ul>
               </div>
@@ -211,7 +211,7 @@ export default function ProductPage() {
               {/* Daraz Sanity-Check Card */}
               <div className="rounded-xl border border-sky-200 bg-sky-50/60 p-3.5 text-[12px]">
                 <p className="font-extrabold text-sky-900">
-                  {lang === 'bn' ? '✓ Linkernx স্যানিটি-চেক' : '✓ Linkernx Sanity-Check'}
+                  {lang === 'bn' ? '✓ RibhLife স্যানিটি-চেক' : '✓ RibhLife Sanity-Check'}
                 </p>
                 <div className="mt-1.5 space-y-1 text-slate-700">
                   <p>
@@ -235,7 +235,7 @@ export default function ProductPage() {
                 <ExternalLink size={16} /> {redirecting ? t('c.loading') : (lang === 'bn' ? `ডারাজে যান (${p.merchant || 'Daraz'})` : `Continue to ${p.merchant || 'Daraz'}`)}
               </button>
               <p className="text-center text-[10.5px] font-semibold text-accent-700">
-                {lang === 'bn' ? '↗ আপনি লিংকারনেক্স থেকে বেরিয়ে যাবেন' : '↗ Opens the merchant site — you are leaving Linkernx'}
+                {lang === 'bn' ? '↗ আপনি রিবহলাইফ থেকে বেরিয়ে যাবেন' : '↗ Opens the merchant site — you are leaving RibhLife'}
               </p>
               {!user && (
                 <p className="text-center text-[11px] font-semibold text-slate-500">🔒 {t('p.loginToEarn')}</p>
@@ -279,7 +279,7 @@ export default function ProductPage() {
             ) : (
               <>
                 <p className="flex items-center gap-2"><Truck size={15} className="text-accent-500" /> {lang === 'bn' ? 'ডেলিভারি ও রিটার্ন মার্চেন্ট পরিচালনা করে' : 'Delivery & returns are handled by the merchant'}</p>
-                <p className="flex items-center gap-2"><ShieldCheck size={15} className="text-accent-500" /> {lang === 'bn' ? 'আপনার ক্লিক লিংকারনেক্সে রেকর্ড হয়' : 'Your click is recorded on Linkernx'}</p>
+                <p className="flex items-center gap-2"><ShieldCheck size={15} className="text-accent-500" /> {lang === 'bn' ? 'আপনার ক্লিক রিবহলাইফে রেকর্ড হয়' : 'Your click is recorded on RibhLife'}</p>
               </>
             )}
           </div>

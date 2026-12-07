@@ -69,7 +69,7 @@ function HeroCarousel({ banners }: { banners: Banner[] }) {
         <div className="relative overflow-hidden rounded-2xl shadow-lift sm:rounded-3xl">
           <img
             src={b.image}
-            alt={pick(b, 'title') || 'Linkernx offer'}
+            alt={pick(b, 'title') || 'RibhLife offer'}
             className="block h-auto w-full object-cover"
             fetchPriority="high"
           />
@@ -87,7 +87,7 @@ function HeroCarousel({ banners }: { banners: Banner[] }) {
           <div className="relative z-10 p-6 sm:p-10">
             <span className={`chip mb-3 ${isPartner ? 'bg-accent-500 text-white' : 'bg-brand-500/15 text-brand-200 ring-1 ring-inset ring-brand-300/20'}`}>
               {isPartner ? <Flame size={12} /> : <Sparkles size={12} />}
-              {isPartner ? (lang === 'bn' ? 'পার্টনার ডিল' : 'PARTNER DEALS') : (lang === 'bn' ? 'লিংকারনেক্স স্টোর' : 'LINKERNX STORE')}
+              {isPartner ? (lang === 'bn' ? 'পার্টনার ডিল' : 'PARTNER DEALS') : (lang === 'bn' ? 'রিবহলাইফ স্টোর' : 'RIBHLIFE STORE')}
             </span>
             <h1 className="text-2xl font-extrabold leading-tight tracking-tight text-white sm:text-4xl">{pick(b, 'title')}</h1>
             <p className="mt-2 max-w-md text-[13px] leading-relaxed text-emerald-100/85 sm:text-sm">{pick(b, 'subtitle')}</p>

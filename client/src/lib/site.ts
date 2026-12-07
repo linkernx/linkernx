@@ -49,7 +49,7 @@ export function useSite() {
  *    number, a phone or a mode.
  */
 export const DEFAULT_SETTINGS: SiteSettings = {
-  site_name: 'Linkernx', delivery_dhaka: 80, delivery_outside: 130, affiliate_cashback_pct: 40,
+  site_name: 'RibhLife', delivery_dhaka: 80, delivery_outside: 130, affiliate_cashback_pct: 40,
   min_withdrawal: 500, referral_bonus: 30, demo_mode: false,
   payment_numbers: { bkash: { number: '', label: 'bKash' }, nagad: { number: '', label: 'Nagad' } },
   contact: { support_note_en: '', support_note_bn: '' },

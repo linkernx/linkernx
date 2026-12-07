@@ -523,7 +523,7 @@ export function seed() {
 
   const tx = db.transaction(() => {
     /* settings */
-    setSetting('site_name', 'Linkernx');
+    setSetting('site_name', 'RibhLife');
     setSetting('delivery_dhaka', 80);
     setSetting('delivery_outside', 130);
     setSetting('affiliate_cashback_pct', 40);
@@ -542,9 +542,9 @@ export function seed() {
       support_note_en: 'Support is handled through your dashboard and order pages. Real contact details will be published by the store admin.',
       support_note_bn: 'সাপোর্ট ড্যাশবোর্ড ও অর্ডার পেজের মাধ্যমে দেওয়া হয়। প্রকৃত যোগাযোগের তথ্য অ্যাডমিন প্রকাশ করবেন।'
     });
-    setSetting('flash_sale', { title_en: 'Flash Sale', title_bn: 'ফ্ল্যাশ সেল', start_at: nowISO(), end_at: new Date(Date.now() + 3 * 864e5).toISOString().replace('T', ' ').slice(0, 19), enabled: true });
-    setSetting('affiliate_disclosure_en', 'Partner Deals are completed on the merchant\u2019s own website. Linkernx may earn a commission. Cashback depends on the merchant\u2019s verified commission and is never guaranteed before confirmation.');
-    setSetting('affiliate_disclosure_bn', 'পার্টনার ডিল কেনাকাটা মার্চেন্টের নিজস্ব ওয়েবসাইটে সম্পন্ন হয়। লিংকারনেক্স কমিশন পেতে পারে। ক্যাশব্যাক মার্চেন্টের যাচাইকৃত কমিশনের উপর নির্ভর করে এবং নিশ্চিত হওয়ার আগে কখনো গ্যারান্টি দেওয়া হয় না।');
+    setSetting('flash_sale', { title_en: 'Flash Sale', title_bn: 'ফ্ল্যাশ সেল', start_at: nowISO(), end_at: nextFlashSaleEndISO(), enabled: true });
+    setSetting('affiliate_disclosure_en', 'Partner Deals are completed on the merchant\u2019s own website. RibhLife may earn a commission. Cashback depends on the merchant\u2019s verified commission and is never guaranteed before confirmation.');
+    setSetting('affiliate_disclosure_bn', 'পার্টনার ডিল কেনাকাটা মার্চেন্টের নিজস্ব ওয়েবসাইটে সম্পন্ন হয়। রিবহলাইফ কমিশন পেতে পারে। ক্যাশব্যাক মার্চেন্টের যাচাইকৃত কমিশনের উপর নির্ভর করে এবং নিশ্চিত হওয়ার আগে কখনো গ্যারান্টি দেওয়া হয় না।');
 
     /* admin only — real customers register themselves. No seed accounts. */
     db.prepare(`INSERT INTO users(full_name,email,mobile,password_hash,referral_code,role,email_verified)
@@ -700,19 +700,19 @@ export function seed() {
     /* ---------------- HOMEPAGE SECTIONS ---------------- */
     const sections = [
       ['hero', 'Featured Offers', 'ফিচার্ড অফার', 'hero'],
-      ['trust', 'Why Linkernx', 'কেন লিংকারনেক্স', 'trust'],
+      ['trust', 'Why RibhLife', 'কেন রিবহলাইফ', 'trust'],
       ['shortcuts', 'Quick Access', 'কুইক অ্যাক্সেস', 'shortcuts'],
       ['vouchers', 'Special Offers & Vouchers', 'বিশেষ অফার ও ভাউচার', 'vouchers'],
       ['daily', 'Daily Best Deals', 'ডেইলি বেস্ট ডিল', 'daily'],
       ['flash', 'Flash Sale', 'ফ্ল্যাশ সেল', 'flash'],
       ['featured', 'Featured Products', 'ফিচার্ড প্রোডাক্ট', 'featured'],
-      ['store', 'Linkernx Store', 'লিংকারনেক্স স্টোর', 'store'],
+      ['store', 'RibhLife Store', 'রিবহলাইফ স্টোর', 'store'],
       ['partner', 'Partner Deals', 'পার্টনার ডিল', 'partner'],
       ['cat_winter', 'Winter Collection', 'শীতকালীন কালেকশন', 'category'],
       ['cat_electronics', 'Electronics & Gadgets', 'ইলেকট্রনিক্স ও গ্যাজেট', 'category'],
       ['cat_beauty', 'Beauty & Personal Care', 'বিউটি ও পার্সোনাল কেয়ার', 'category'],
       ['recommended', 'Recommended For You', 'আপনার জন্য রেকমেন্ডেড', 'recommended'],
-      ['howitworks', 'How Linkernx Works', 'লিংকারনেক্স কীভাবে কাজ করে', 'howitworks'],
+      ['howitworks', 'How RibhLife Works', 'রিবহলাইফ কীভাবে কাজ করে', 'howitworks'],
       ['newsletter', 'Stay in the Loop', 'আপডেট পেতে যুক্ত থাকুন', 'newsletter']
     ];
     const insSec = db.prepare('INSERT INTO homepage_sections(section_key,title_en,title_bn,kind,config,sort_order) VALUES(?,?,?,?,?,?)');
@@ -722,8 +722,8 @@ export function seed() {
     const insBan = db.prepare('INSERT INTO promotional_banners(title_en,title_bn,subtitle_en,subtitle_bn,image,link,cta_en,cta_bn,sort_order) VALUES(?,?,?,?,?,?,?,?,?)');
     insBan.run('Winter Comfort Sale', 'শীতের আরামদায়ক সেল', 'Up to 20% off winter essentials — plus cashback on every delivered order.',
       'শীতের প্রয়োজনীয় সামগ্রীতে ২০% পর্যন্ত ছাড় — সাথে প্রতিটি ডেলিভারি অর্ডারে ক্যাশব্যাক।', '/banners/hero-winter.svg', '/store', 'Shop Winter Deals', 'শীতের ডিল দেখুন', 0);
-    insBan.run('Partner Deals with Cashback', 'ক্যাশব্যাকসহ পার্টনার ডিল', 'Shop at Daraz through Linkernx and earn up to 40% of the confirmed commission.',
-      'লিংকারনেক্সের মাধ্যমে ডারাজে কেনাকাটা করুন এবং নিশ্চিত কমিশনের ৪০% পর্যন্ত ক্যাশব্যাক নিন।', '/banners/hero-partner.svg', '/partner-deals', 'Explore Partner Deals', 'পার্টনার ডিল দেখুন', 1);
+    insBan.run('Partner Deals with Cashback', 'ক্যাশব্যাকসহ পার্টনার ডিল', 'Shop at Daraz through RibhLife and earn up to 40% of the confirmed commission.',
+      'রিবহলাইফের মাধ্যমে ডারাজে কেনাকাটা করুন এবং নিশ্চিত কমিশনের ৪০% পর্যন্ত ক্যাশব্যাক নিন।', '/banners/hero-partner.svg', '/partner-deals', 'Explore Partner Deals', 'পার্টনার ডিল দেখুন', 1);
 
     /* ---------------- VOUCHERS ---------------- */
     const insV = db.prepare(`INSERT INTO vouchers(code,title_en,title_bn,desc_en,desc_bn,discount_pct,discount_amount,max_discount,min_spend,expires_at)
@@ -741,4 +741,54 @@ export function seed() {
   return { seeded: true };
 }
 
-export const bootstrapDb = () => { seed(); };
+export const bootstrapDb = () => { seed(); migrateBrand(); };
+
+/* ------------------------------------------------------------------ */
+/* BRAND MIGRATION — RibhLife rename + honest flash-sale deadline       */
+/* Runs on EVERY boot (seed() only runs on a fresh empty DB, so it can  */
+/* never rename the live database). Idempotent: only touches rows that  */
+/* still carry the old name, so an admin's later edits are never       */
+/* overwritten.                                                        */
+/* ------------------------------------------------------------------ */
+function nextFlashSaleEndISO() {
+  // Next 23:59:59 Dhaka time (UTC+6, no DST), returned as UTC "YYYY-MM-DD HH:MM:SS".
+  const now = Date.now();
+  const dhaka = new Date(now + 6 * 3600 * 1000);
+  let end = Date.UTC(dhaka.getUTCFullYear(), dhaka.getUTCMonth(), dhaka.getUTCDate(), 17, 59, 59);
+  if (end <= now) end += 864e5; // tonight already passed -> tomorrow night
+  return new Date(end).toISOString().replace('T', ' ').slice(0, 19);
+}
+
+function replaceBrandText(s) {
+  if (typeof s !== 'string') return s;
+  return s.replaceAll('Linkernx', 'RibhLife').replaceAll('লিংকারনেক্স', 'রিবহলাইফ');
+}
+
+export function migrateBrand() {
+  try {
+    // 1. Display name stored in settings (the header/footer read this).
+    if (getSetting('site_name', null) === 'Linkernx') setSetting('site_name', 'RibhLife');
+    // 2. Affiliate disclosure copy.
+    for (const k of ['affiliate_disclosure_en', 'affiliate_disclosure_bn']) {
+      const v = getSetting(k, null);
+      if (typeof v === 'string' && (v.includes('Linkernx') || v.includes('লিংকারনেক্স'))) setSetting(k, replaceBrandText(v));
+    }
+    // 3. Homepage section titles ("Why Linkernx", "Linkernx Store", ...).
+    db.prepare("UPDATE homepage_sections SET title_en = REPLACE(title_en, 'Linkernx', 'RibhLife'), title_bn = REPLACE(title_bn, 'লিংকারনেক্স', 'রিবহলাইফ') WHERE title_en LIKE '%Linkernx%' OR title_bn LIKE '%লিংকারনেক্স%'").run();
+    // 4. Banner subtitles ("Shop at Daraz through Linkernx ...").
+    db.prepare("UPDATE promotional_banners SET subtitle_en = REPLACE(subtitle_en, 'Linkernx', 'RibhLife'), subtitle_bn = REPLACE(subtitle_bn, 'লিংকারনেক্স', 'রিবহলাইফ') WHERE subtitle_en LIKE '%Linkernx%' OR subtitle_bn LIKE '%লিংকারনেক্স%'").run();
+    // 5. Flash sale: a real deadline. The old seed set end_at = now + 3 days,
+    //    and the client capped any countdown over 24h at 23:59:59 — which is
+    //    why the timer looked frozen. Normalize to tonight 23:59:59 Dhaka
+    //    whenever the stored end is missing, past, or more than 24h away.
+    const fs = getSetting('flash_sale', null);
+    const endMs = fs?.end_at ? new Date(String(fs.end_at).replace(' ', 'T') + 'Z').getTime() : NaN;
+    const bad = !fs || !Number.isFinite(endMs) || endMs <= Date.now() || (endMs - Date.now() > 24 * 3600 * 1000);
+    if (bad) {
+      setSetting('flash_sale', {
+        title_en: fs?.title_en || 'Flash Sale', title_bn: fs?.title_bn || 'ফ্ল্যাশ সেল',
+        start_at: nowISO(), end_at: nextFlashSaleEndISO(), enabled: fs?.enabled !== false
+      });
+    }
+  } catch (e) { console.error('migrateBrand error', e.message); }
+}

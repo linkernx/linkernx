@@ -14,7 +14,7 @@ export default function Help() {
         <p className="mt-1 text-[13px] text-slate-500">
           {lang === 'bn'
             ? 'ক্যাশব্যাক, অর্ডার ট্র্যাকিং ও উইথড্র সম্পর্কে আপনার প্রশ্নের উত্তর।'
-            : 'Honest answers about how Linkernx cashback, tracking, and withdrawals work.'}
+            : 'Honest answers about how RibhLife cashback, tracking, and withdrawals work.'}
         </p>
       </div>
       <FaqSection compact />

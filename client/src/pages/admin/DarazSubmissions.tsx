@@ -119,7 +119,7 @@ export default function DarazSubmissions() {
                 <div className="mt-2 grid grid-cols-3 gap-2 text-[11px]">
                   <div className="rounded-lg bg-white p-2"><p className="text-slate-400">{t('dr.confirmedCommission')}</p><p className="font-extrabold text-teal-700">{fmt(Number(commission))}</p></div>
                   <div className="rounded-lg bg-white p-2"><p className="text-slate-400">{lang === 'bn' ? `গ্রাহক ক্যাশব্যাক (${pct}%)` : `Customer cashback (${pct}%)`}</p><p className="font-extrabold text-emerald-700">{fmt(Math.round(Number(commission) * pct) / 100)}</p></div>
-                  <div className="rounded-lg bg-white p-2"><p className="text-slate-400">{lang === 'bn' ? 'লিংকারনেক্স শেয়ার' : 'Linkernx share'}</p><p className="font-extrabold text-forest-900">{fmt(Math.round(Number(commission) * (100 - pct)) / 100)}</p></div>
+                  <div className="rounded-lg bg-white p-2"><p className="text-slate-400">{lang === 'bn' ? 'রিবহলাইফ শেয়ার' : 'RibhLife share'}</p><p className="font-extrabold text-forest-900">{fmt(Math.round(Number(commission) * (100 - pct)) / 100)}</p></div>
                 </div>
               )}
             </div>

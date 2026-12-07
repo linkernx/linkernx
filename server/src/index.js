@@ -258,7 +258,7 @@ function listProducts(query) {
 /* ================================================================== */
 /* PUBLIC API                                                          */
 /* ================================================================== */
-app.get('/api/health', (_req, res) => res.json({ ok: true, name: 'Linkernx API', time: nowISO() }));
+app.get('/api/health', (_req, res) => res.json({ ok: true, name: 'RibhLife API', time: nowISO() }));
 
 app.get('/api/public/bootstrap', (_req, res) => {
   const settings = db.prepare('SELECT key, value FROM settings').all();
@@ -402,7 +402,7 @@ app.post('/api/auth/register', (req, res) => {
   const info = db.prepare(`INSERT INTO users(full_name,email,mobile,password_hash,pay_number,pay_type,referral_code,referred_by,verify_code)
     VALUES(?,?,?,?,?,?,?,?,?)`).run(String(full_name).trim(), String(email).toLowerCase(), mobile, hashPassword(password), pay_number, pay_type, code, referredBy, vcode);
   const registerToken = createSession(info.lastInsertRowid, res);
-  notify(info.lastInsertRowid, 'Welcome to Linkernx', 'লিংকারনেক্সে স্বাগতম', 'Your account is ready. Start shopping or explore partner deals.', 'আপনার অ্যাকাউন্ট প্রস্তুত। কেনাকাটা শুরু করুন বা পার্টনার ডিল দেখুন।', '/');
+  notify(info.lastInsertRowid, 'Welcome to RibhLife', 'রিবহলাইফে স্বাগতম', 'Your account is ready. Start shopping or explore partner deals.', 'আপনার অ্যাকাউন্ট প্রস্তুত। কেনাকাটা শুরু করুন বা পার্টনার ডিল দেখুন।', '/');
   const demo = getSetting('demo_mode', false);
   res.json({
     token: registerToken,
@@ -1500,7 +1500,7 @@ if (fs.existsSync(CLIENT_DIST)) {
     const origin = siteOrigin(req);
     const tags = [
       `<meta property="og:type" content="${esc(og.type || 'website')}" />`,
-      `<meta property="og:site_name" content="Linkernx" />`,
+      `<meta property="og:site_name" content="RibhLife" />`,
       `<meta property="og:title" content="${esc(og.title)}" />`,
       `<meta property="og:description" content="${esc(og.description)}" />`,
       `<meta property="og:url" content="${esc(origin + req.originalUrl)}" />`,
@@ -1533,7 +1533,7 @@ if (fs.existsSync(CLIENT_DIST)) {
       const desc = (p.desc_en || '').replace(/\s+/g, ' ').slice(0, 180);
       renderShell(req, res, {
         type: 'product',
-        title: `${p.name_en} — ${money(p.price)} | Linkernx`,
+        title: `${p.name_en} — ${money(p.price)} | RibhLife`,
         description: p.product_type === 'affiliate'
           ? `${desc} Partner deal via ${p.merchant || 'Daraz'} — cashback is a share of the commission the merchant confirms, not a discount on the price.`
           : `${desc} Cash on delivery. Delivery ${money(getSetting('delivery_dhaka', 80))} in Dhaka, ${money(getSetting('delivery_outside', 130))} outside Dhaka.`,
@@ -1545,16 +1545,16 @@ if (fs.existsSync(CLIENT_DIST)) {
   app.get(/^\/(?!api|go|uploads|media).*/, (req, res) => {
     const path_ = req.path;
     const base = {
-      title: 'Linkernx — Shop Smart, Earn Cashback',
-      description: 'Bangladesh hybrid shopping platform: buy direct with cash on delivery, or shop Daraz partner deals and earn tracked cashback in your wallet.',
+      title: 'RibhLife — Shop Smart, Earn Cashback',
+      description: 'RibhLife — Profit in Every Step. Bangladesh hybrid shopping platform: buy direct with cash on delivery, or shop Daraz partner deals and earn tracked cashback in your wallet.',
       image: '/banners/hero-daraz-campaign.jpg',
       type: 'website'
     };
     if (path_ === '/' || path_ === '') return renderShell(req, res, base);
-    if (path_.startsWith('/store')) return renderShell(req, res, { ...base, title: 'Linkernx Store — cash on delivery | Linkernx' });
-    if (path_.startsWith('/partner-deals')) return renderShell(req, res, { ...base, title: 'Daraz Partner Deals with cashback | Linkernx' });
-    if (path_.startsWith('/vouchers')) return renderShell(req, res, { ...base, title: 'Vouchers & offers | Linkernx' });
-    if (path_.startsWith('/products')) return renderShell(req, res, { ...base, title: 'All products | Linkernx' });
+    if (path_.startsWith('/store')) return renderShell(req, res, { ...base, title: 'RibhLife Store — cash on delivery | RibhLife' });
+    if (path_.startsWith('/partner-deals')) return renderShell(req, res, { ...base, title: 'Daraz Partner Deals with cashback | RibhLife' });
+    if (path_.startsWith('/vouchers')) return renderShell(req, res, { ...base, title: 'Vouchers & offers | RibhLife' });
+    if (path_.startsWith('/products')) return renderShell(req, res, { ...base, title: 'All products | RibhLife' });
     return renderShell(req, res, base);
   });
 }
@@ -1566,6 +1566,6 @@ app.use((err, _req, res, _next) => {
 });
 
 app.listen(PORT, '0.0.0.0', () => {
-  console.log(`Linkernx API listening on 0.0.0.0:${PORT}`);
+  console.log(`RibhLife API listening on 0.0.0.0:${PORT}`);
   try { settle(); } catch (e) { console.error('settle error', e.message); }
 });

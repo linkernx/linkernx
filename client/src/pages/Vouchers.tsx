@@ -26,7 +26,7 @@ export default function Vouchers() {
   return (
     <div className="container-app py-6">
       <h1 className="text-xl font-extrabold text-forest-900 sm:text-2xl">{t('nav.vouchers')}</h1>
-      <p className="mt-1 text-[13px] text-slate-500">{lang === 'bn' ? 'চেকআউটে ভাউচার কোড প্রয়োগ করুন। ডিরেক্ট স্টোর অর্ডারে প্রযোজ্য।' : 'Apply a voucher code at checkout. Valid on Linkernx Store orders.'}</p>
+      <p className="mt-1 text-[13px] text-slate-500">{lang === 'bn' ? 'চেকআউটে ভাউচার কোড প্রয়োগ করুন। ডিরেক্ট স্টোর অর্ডারে প্রযোজ্য।' : 'Apply a voucher code at checkout. Valid on RibhLife Store orders.'}</p>
       <div className="mt-5">
         {list === null ? <Spinner /> : list.length === 0 ? (
           <EmptyState icon={<TicketPercent size={22} />} title={t('shop.noResults')} />

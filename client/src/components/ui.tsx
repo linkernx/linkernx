@@ -6,20 +6,26 @@ import { useSite } from '../lib/site';
 // demo_mode gating
 
 export function Logo({ size = 'md', light = false }: { size?: 'sm' | 'md' | 'lg'; light?: boolean }) {
-  const dims = size === 'lg' ? 'h-10 w-10' : size === 'sm' ? 'h-7 w-7' : 'h-9 w-9';
+  const h = size === 'lg' ? 'h-12' : size === 'sm' ? 'h-8' : 'h-10';
   const text = size === 'lg' ? 'text-2xl' : size === 'sm' ? 'text-lg' : 'text-xl';
+  if (light) {
+    // Dark backgrounds (footer, auth side panel): transparent RL mark + wordmark text.
+    return (
+      <Link to="/" className="flex shrink-0 items-center gap-2" aria-label="RibhLife home">
+        <img src="/ribhlife-mark.webp" alt="" className={`${h} w-auto`} aria-hidden="true" />
+        <span className="leading-none">
+          <span className={`${text} font-extrabold tracking-tight text-white`}>
+            Ribh<span className="text-amber-300">Life</span>
+          </span>
+          <span className="mt-0.5 block text-[9px] font-semibold tracking-wide text-emerald-100/60">Profit in Every Step</span>
+        </span>
+      </Link>
+    );
+  }
+  // Light backgrounds: the full lockup (RL mark + "RibhLife" wordmark + tagline).
   return (
-    <Link to="/" className="flex shrink-0 items-center gap-2" aria-label="Linkernx home">
-      <span className={`${dims} grid place-items-center rounded-xl bg-gradient-to-br from-forest-900 via-forest-800 to-brand-600 shadow-md shadow-forest-900/20`}>
-        <svg viewBox="0 0 24 24" className="h-[62%] w-[62%]" fill="none" aria-hidden="true">
-          <path d="M5 20V4h3.2v13H15" stroke="#fff" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
-          <circle cx="18.4" cy="5.6" r="2.1" fill="#f97316" />
-          <path d="M14.6 9.8h4.6M17 9.8v6.4M14.9 16.4h4.4" stroke="#5eead4" strokeWidth="1.7" strokeLinecap="round" />
-        </svg>
-      </span>
-      <span className={`${text} font-extrabold tracking-tight ${light ? 'text-white' : 'text-forest-900'}`}>
-        Linker<span className="text-brand-600">nx</span>
-      </span>
+    <Link to="/" className="flex shrink-0 items-center gap-2" aria-label="RibhLife home">
+      <img src="/ribhlife-logo.webp" alt="RibhLife — Profit in Every Step" className={`${h} w-auto`} />
     </Link>
   );
 }

@@ -65,7 +65,7 @@ export default function ResellerCalculator({ productName, linkernxPrice, product
         </div>
         <div className="rounded-xl bg-slate-50 px-3.5 py-2">
           <p className="text-[11px] font-bold text-slate-500">
-            {lang === 'bn' ? `সম্ভাব্য লাভ (Linkernx মূল্য ${fmt(linkernxPrice)})` : `Potential Profit (vs ${fmt(linkernxPrice)})`}
+            {lang === 'bn' ? `সম্ভাব্য লাভ (RibhLife মূল্য ${fmt(linkernxPrice)})` : `Potential Profit (vs ${fmt(linkernxPrice)})`}
           </p>
           <p className={`text-lg font-extrabold ${profit >= 0 ? 'text-emerald-700' : 'text-red-600'}`}>
             {profit >= 0 ? `+${fmt(profit)}` : fmt(profit)}
