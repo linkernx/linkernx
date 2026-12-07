@@ -10,8 +10,18 @@ import { ImageWithFallback, Price, Spinner, StatusChip, TypeBadge } from '../com
 import ProductCard, { Product } from '../components/ProductCard';
 import { useSite } from '../lib/site';
 import { specForSlug } from '../lib/specs';
+import CashbackCalculator from '../components/CashbackCalculator';
+import ResellerCalculator from '../components/ResellerCalculator';
+import WinterFitGuide from '../components/WinterFitGuide';
 
 export interface ProductDetail extends Product {
+  est_commission?: number | null;
+  checked_price_bdt?: number | null;
+  checked_date?: string | null;
+  deal_note?: string | null;
+  collection_tag?: string | null;
+  video_url?: string | null;
+  media_source_label?: string | null;
   category: { slug: string; name_en: string; name_bn: string } | null;
   delivery_info_en?: string; delivery_info_bn?: string;
   original_url?: string; cashback_eligible?: string;
@@ -198,6 +208,28 @@ export default function ProductPage() {
                 </ul>
               </div>
 
+              {/* Daraz Sanity-Check Card */}
+              <div className="rounded-xl border border-sky-200 bg-sky-50/60 p-3.5 text-[12px]">
+                <p className="font-extrabold text-sky-900">
+                  {lang === 'bn' ? '✓ Linkernx স্যানিটি-চেক' : '✓ Linkernx Sanity-Check'}
+                </p>
+                <div className="mt-1.5 space-y-1 text-slate-700">
+                  <p>
+                    <span className="font-semibold">{lang === 'bn' ? 'চেক করা দাম:' : 'Checked price:'}</span>{' '}
+                    {fmt(p.checked_price_bdt || p.price)}
+                    {p.checked_date ? ` (${p.checked_date})` : ''}
+                  </p>
+                  {p.deal_note && (
+                    <p><span className="font-semibold">{lang === 'bn' ? 'নোট:' : 'Deal note:'}</span> {p.deal_note}</p>
+                  )}
+                  <p className="text-[11px] font-semibold text-sky-800">
+                    {lang === 'bn'
+                      ? '⚡ একই সেশনে চেকআউট সম্পন্ন করুন যাতে অ্যাফিলিয়েট ট্র্যাকিং সঠিকভাবে কাজ করে।'
+                      : '⚡ Complete checkout in the same browser session so affiliate tracking registers.'}
+                  </p>
+                </div>
+              </div>
+
               <button onClick={goPartner} disabled={redirecting}
                 className="flex w-full items-center justify-center gap-2 rounded-xl bg-accent-500 px-6 py-3 text-sm font-bold text-white shadow-md transition hover:bg-accent-600 disabled:opacity-60">
                 <ExternalLink size={16} /> {redirecting ? t('c.loading') : (lang === 'bn' ? `ডারাজে যান (${p.merchant || 'Daraz'})` : `Continue to ${p.merchant || 'Daraz'}`)}
@@ -319,6 +351,25 @@ export default function ProductPage() {
             {lang === 'bn' ? site?.settings.affiliate_disclosure_bn : site?.settings.affiliate_disclosure_en}
           </p>
         )}
+      </div>
+
+      {/* Calculators & Winter Fit Guide */}
+      <div className="mt-8 grid gap-5 lg:grid-cols-2">
+        <CashbackCalculator
+          itemPrice={Number(p.price || 0)}
+          deliveryCharge={p.product_type === 'direct' ? 80 : 0}
+          estimatedCashback={Number(p.cashback || p.est_commission || 0)}
+          currentAvailable={user?.wallet?.available || 0}
+        />
+        <ResellerCalculator
+          productName={pick(p, 'name')}
+          linkernxPrice={Number(p.price || 0)}
+          productDesc={pick(p, 'desc')}
+          productUrl={typeof window !== 'undefined' ? window.location.href : ''}
+        />
+      </div>
+      <div className="mt-5">
+        <WinterFitGuide />
       </div>
 
       {related.length > 0 && (

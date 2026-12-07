@@ -413,6 +413,21 @@ function addColumn(table, column, ddl) {
 addColumn('vouchers', 'discount_amount', 'REAL NOT NULL DEFAULT 0');
 addColumn('vouchers', 'max_discount', 'REAL');
 
+// TrxID receipt checker fields on orders
+addColumn('orders', 'trx_id', 'TEXT');
+addColumn('orders', 'sender_number', 'TEXT');
+addColumn('orders', 'advance_amount', 'REAL NOT NULL DEFAULT 0');
+addColumn('orders', 'payment_status', "TEXT NOT NULL DEFAULT 'pending_verification'");
+
+// Daraz sanity-check, budget collections, and real photo/video gallery fields on products
+addColumn('products', 'checked_price_bdt', 'REAL');
+addColumn('products', 'checked_date', 'TEXT');
+addColumn('products', 'deal_note', 'TEXT');
+addColumn('products', 'collection_tag', 'TEXT');
+addColumn('products', 'gallery_json', 'TEXT');
+addColumn('products', 'video_url', 'TEXT');
+addColumn('products', 'media_source_label', "TEXT DEFAULT 'supplier'");
+
 /* ------------------------------------------------------------------ */
 /* HELPERS                                                             */
 /* ------------------------------------------------------------------ */

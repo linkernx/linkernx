@@ -2,12 +2,14 @@ import React from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Minus, Plus, ShoppingBag, Trash2 } from 'lucide-react';
 import { useLang } from '../i18n';
-import { useCart } from '../lib/store';
+import { useAuth, useCart } from '../lib/store';
+import CashbackCalculator from '../components/CashbackCalculator';
 import { EmptyState, ImageWithFallback, Price } from '../components/ui';
 import { useSite } from '../lib/site';
 
 export default function CartPage() {
   const { t, pick, fmt, lang } = useLang();
+  const { user } = useAuth();
   const cart = useCart();
   const nav = useNavigate();
   const site = useSite();
@@ -88,6 +90,14 @@ export default function CartPage() {
           <button onClick={() => nav('/checkout')} className="mt-4 w-full rounded-xl bg-forest-900 py-3 text-sm font-bold text-white transition hover:bg-forest-800">
             {t('cart.checkout')}
           </button>
+          <div className="mt-4">
+            <CashbackCalculator
+              itemPrice={cart.subtotal}
+              deliveryCharge={dDhaka}
+              estimatedCashback={cashbackTotal}
+              currentAvailable={user?.wallet?.available || 0}
+            />
+          </div>
         </div>
       </div>
     </div>

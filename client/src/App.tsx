@@ -20,6 +20,7 @@ import ReferralPublic from './pages/ReferralPublic';
 import HowItWorks from './pages/HowItWorks';
 import Stores from './pages/Stores';
 import Help from './pages/Help';
+import Collections from './pages/Collections';
 import NotFound from './pages/NotFound';
 
 /* customer dashboard */
@@ -90,6 +91,8 @@ export default function App() {
           <Route path="/stores" element={<Stores />} />
           <Route path="/stores/:slug" element={<Stores />} />
           <Route path="/help" element={<Help />} />
+          <Route path="/collections" element={<Collections />} />
+          <Route path="/collections/:slug" element={<Collections />} />
           <Route path="/partner-deals" element={<Shop mode="affiliate" />} />
           <Route path="/products" element={<Shop mode="all" />} />
           <Route path="/category/:slug" element={<Shop mode="all" categoryFromRoute />} />

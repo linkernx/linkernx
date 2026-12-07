@@ -115,6 +115,41 @@ export default function OrderDetail() {
             <h2 className="mb-2 flex items-center gap-1.5 text-[13px] font-extrabold text-slate-900"><CreditCard size={15} className="text-brand-600" /> {t('o.payMethod')}</h2>
             <p className="text-[12.5px] font-semibold capitalize text-slate-700">{o.pay_method === 'cod' ? t('co.cod') : o.pay_method}</p>
             {o.trx_id && <p className="mt-0.5 text-[11.5px] text-slate-400">{t('o.trxId')}: <span className="font-mono">{o.trx_id}</span></p>}
+            <div className="mt-3 rounded-xl border border-slate-200 bg-slate-50 p-3 text-[11.5px]">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="font-bold text-slate-700">
+                  {lang === 'bn' ? 'অ্যাডভান্স পেমেন্ট স্ট্যাটাস:' : 'Advance Status:'}
+                </span>
+                <span className={`rounded-full px-2.5 py-0.5 text-[10.5px] font-extrabold ${
+                  o.payment_status === 'verified' || o.status === 'confirmed'
+                    ? 'bg-emerald-100 text-emerald-800'
+                    : o.status === 'shipped' || o.status === 'delivered'
+                    ? 'bg-sky-100 text-sky-800'
+                    : 'bg-amber-100 text-amber-800'
+                }`}>
+                  {o.status === 'shipped' || o.status === 'delivered'
+                    ? (lang === 'bn' ? 'প্যাকড / ডিসপ্যাচড' : 'Packed/Dispatched')
+                    : o.payment_status === 'verified' || o.status === 'confirmed'
+                    ? (lang === 'bn' ? 'ভেরিফায়েড' : 'Verified')
+                    : (lang === 'bn' ? 'অ্যাডভান্স যাচাই পেন্ডিং' : 'Advance Pending Verification')}
+                </span>
+              </div>
+              <p className="mt-2 text-slate-600">
+                bKash / Nagad: <span className="font-mono font-bold text-slate-900">01942172123</span>
+                <button
+                  type="button"
+                  onClick={() => navigator.clipboard?.writeText('01942172123')}
+                  className="ml-2 rounded bg-white px-2 py-0.5 text-[10.5px] font-bold text-brand-700 ring-1 ring-slate-200 hover:bg-slate-100"
+                >
+                  {lang === 'bn' ? 'কপি' : 'Copy'}
+                </button>
+              </p>
+              <p className="mt-1 text-[10.5px] text-slate-500">
+                {lang === 'bn'
+                  ? 'TrxID ফরম্যাট: ৮–১২ অক্ষরের আলফানিউমেরিক কোড (যেমন: 8N7A2K9XYZ)।'
+                  : 'TrxID format: 8–12 alphanumeric characters (e.g. 8N7A2K9XYZ).'}
+              </p>
+            </div>
             {o.payments?.map((pm: any) => (
               <div key={pm.created_at} className="mt-1.5 flex items-center justify-between rounded-lg bg-slate-50 px-2.5 py-1.5">
                 <span className="text-[11px] font-semibold capitalize text-slate-500">{pm.method} · {fmt(pm.amount)}</span>

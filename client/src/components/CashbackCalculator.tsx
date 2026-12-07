@@ -1,0 +1,75 @@
+import React from 'react';
+import { Calculator, Wallet } from 'lucide-react';
+import { useLang } from '../i18n';
+
+interface Props {
+  itemPrice: number;
+  deliveryCharge?: number;
+  estimatedCashback: number;
+  currentAvailable?: number;
+}
+
+export default function CashbackCalculator({
+  itemPrice,
+  deliveryCharge = 80,
+  estimatedCashback,
+  currentAvailable = 0
+}: Props) {
+  const { lang, fmt } = useLang();
+  const initialPayment = itemPrice + deliveryCharge;
+  const netCost = Math.max(0, initialPayment - estimatedCashback);
+  const projectedBalance = currentAvailable + estimatedCashback;
+  const minCashout = 500;
+  const pct = Math.min(100, Math.round((projectedBalance / minCashout) * 100));
+  const remaining = Math.max(0, minCashout - projectedBalance);
+
+  return (
+    <div className="rounded-2xl border border-emerald-200 bg-emerald-50/50 p-4 sm:p-5">
+      <div className="flex items-center gap-2 text-[13.5px] font-extrabold text-forest-900">
+        <Calculator size={16} className="text-emerald-700" />
+        {lang === 'bn' ? 'ক্যাশব্যাক ও নেট খরচ ক্যালকুলেটর' : 'Cashback & Net Cost Estimator'}
+      </div>
+
+      <div className="mt-3 space-y-2 text-[12.5px]">
+        <div className="flex justify-between text-slate-600">
+          <span>{lang === 'bn' ? 'পণ্যের দাম' : 'Item price'}</span>
+          <span className="font-semibold text-slate-800">{fmt(itemPrice)}</span>
+        </div>
+        <div className="flex justify-between text-slate-600">
+          <span>{lang === 'bn' ? 'অ্যাডভান্স ডেলিভারি চার্জ' : 'Advance delivery charge'}</span>
+          <span className="font-semibold text-slate-800">+{fmt(deliveryCharge)}</span>
+        </div>
+        <div className="flex justify-between border-t border-emerald-200/70 pt-2 font-bold text-slate-900">
+          <span>{lang === 'bn' ? 'প্রাথমিক পেমেন্ট (চেকআউটে)' : 'Initial payment (at checkout)'}</span>
+          <span>{fmt(initialPayment)}</span>
+        </div>
+        <div className="flex justify-between text-emerald-700">
+          <span>{lang === 'bn' ? 'ডেলিভারির পর আনুমানিক ক্যাশব্যাক' : 'Estimated cashback after delivery'}</span>
+          <span className="font-extrabold">−{fmt(estimatedCashback)}</span>
+        </div>
+        <div className="flex justify-between rounded-xl bg-white px-3 py-2 font-extrabold text-forest-900 ring-1 ring-emerald-200">
+          <span>{lang === 'bn' ? 'চূড়ান্ত নেট খরচ' : 'Eventual net cost'}</span>
+          <span className="text-emerald-700">{fmt(netCost)}</span>
+        </div>
+      </div>
+
+      <div className="mt-3.5 border-t border-emerald-200/70 pt-3">
+        <div className="flex items-center justify-between text-[11.5px] font-bold text-slate-700">
+          <span className="flex items-center gap-1">
+            <Wallet size={13} className="text-emerald-700" />
+            {lang === 'bn' ? '৳৫০০ উইথড্র লক্ষ্য' : 'Progress to ৳500 cashout'}
+          </span>
+          <span>{pct}%</span>
+        </div>
+        <div className="mt-1.5 h-2 w-full overflow-hidden rounded-full bg-emerald-100">
+          <div className="h-full rounded-full bg-emerald-600 transition-all" style={{ width: `${pct}%` }} />
+        </div>
+        <p className="mt-1 text-[11px] text-slate-500">
+          {remaining === 0
+            ? (lang === 'bn' ? '✓ এই অর্ডারের পর আপনি ৳৫০০ উইথড্র করতে পারবেন!' : '✓ You will reach the ৳500 cashout minimum after this order!')
+            : (lang === 'bn' ? `উইথড্র করতে আর ${fmt(remaining)} প্রয়োজন` : `${fmt(remaining)} more needed to reach ৳500 cashout`)}
+        </p>
+      </div>
+    </div>
+  );
+}
