@@ -33,6 +33,7 @@ import Orders from './pages/dashboard/Orders';
 import OrderDetail from './pages/dashboard/OrderDetail';
 import DarazTracking from './pages/dashboard/DarazTracking';
 import DarazOrders from './pages/dashboard/DarazOrders';
+import BookRequests from './pages/dashboard/BookRequests';
 import Wallet from './pages/dashboard/Wallet';
 import Referral from './pages/dashboard/Referral';
 import Withdrawals from './pages/dashboard/Withdrawals';
@@ -120,6 +121,7 @@ export default function App() {
             <Route index element={<Overview />} />
             <Route path="orders" element={<Orders />} />
             <Route path="orders/:code" element={<OrderDetail />} />
+            <Route path="book-requests" element={<BookRequests />} />
             <Route path="daraz-orders" element={<DarazOrders />} />
             {/* duplicate read-only view of Daraz orders — folded into the Daraz page */}
             <Route path="daraz-tracking" element={<Navigate to="/dashboard/daraz-orders" replace />} />

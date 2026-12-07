@@ -1,7 +1,7 @@
 import React from 'react';
 import { NavLink, Outlet, Link } from 'react-router-dom';
 import {
-  Bell, Gift, HandCoins, Home, IdCard, Package, Radar, ShieldCheck, UserRound, Wallet, ArrowRightLeft, ExternalLink
+  Bell, BookOpen, Gift, HandCoins, Home, IdCard, Package, Radar, ShieldCheck, UserRound, Wallet, ArrowRightLeft, ExternalLink
 } from 'lucide-react';
 import { useLang } from '../../i18n';
 import { useAuth } from '../../lib/store';
@@ -14,6 +14,7 @@ export default function DashboardLayout() {
   const links = [
     { to: '/dashboard', end: true, icon: Home, label: t('dash.overview') },
     { to: '/dashboard/orders', icon: Package, label: t('dash.orders') },
+    { to: '/dashboard/book-requests', icon: BookOpen, label: t('br.myRequests') },
     { to: '/dashboard/daraz-orders', icon: ExternalLink, label: t('dr.title') },
     { to: '/dashboard/wallet', icon: Wallet, label: t('dash.wallet') },
     { to: '/dashboard/referral', icon: Gift, label: t('dash.referral') }

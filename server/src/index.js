@@ -594,7 +594,8 @@ app.post('/api/checkout', requireUser, (req, res) => {
 const ORDER_STATUSES = ['pending_payment', 'payment_verification', 'confirmed', 'processing', 'shipped', 'delivered', 'returned', 'cancelled'];
 
 app.get('/api/orders', requireUser, (req, res) => {
-  const rows = db.prepare(`SELECT o.*, (SELECT SUM(qty) FROM order_items WHERE order_id = o.id) items_count
+  const rows = db.prepare(`SELECT o.*, (SELECT SUM(qty) FROM order_items WHERE order_id = o.id) items_count,
+    (SELECT COALESCE(SUM(qty * cashback_each), 0) FROM order_items WHERE order_id = o.id) cashback_total
     FROM orders o WHERE o.user_id = ? ORDER BY o.created_at DESC`).all(req.user.id);
   // Attach the cashback state so the customer can see exactly where their money is.
   const wtx = db.prepare("SELECT source_id, amount, status FROM wallet_transactions WHERE user_id = ? AND source_type = 'direct'").all(req.user.id);
@@ -613,6 +614,13 @@ function cashbackStateFor(order, walletTx, returnDays) {
   if (['cancelled', 'refunded'].includes(order.status)) {
     return { stage: 'cancelled', amount: 0, note_en: 'Cancelled orders earn no cashback.', note_bn: 'বাতিল অর্ডারে ক্যাশব্যাক হয় না।' };
   }
+  /* Orders with no cashback attached at all (e.g. a book-request order,
+     whose cashback is always 0) can never earn cashback — show no tracker
+     rather than a note that implies cashback will start after delivery.
+     cashback_total is only present on rows that selected it; when it is
+     absent the old behaviour is kept. */
+  const total = order.cashback_total === undefined ? null : num(order.cashback_total, 0);
+  if (total !== null && total <= 0 && !walletTx) return null;
   const amount = walletTx ? num(walletTx.amount, 0) : 0;
   if (order.status !== 'delivered') {
     return {
@@ -656,6 +664,7 @@ app.get('/api/orders/:code', requireUser, (req, res) => {
   o.payments = db.prepare('SELECT method,amount,trx_id,status,verified_at,created_at FROM payments WHERE order_id = ?').all(o.id);
   const cb = db.prepare("SELECT amount,status FROM wallet_transactions WHERE source_type='direct' AND source_id=? AND user_id=?").get(o.id, req.user.id) || null;
   o.cashback = cb;
+  o.cashback_total = o.items.reduce((s, i) => s + num(i.cashback_each, 0) * num(i.qty, 0), 0);
   o.cashback_state = cashbackStateFor(o, cb, num(getSetting('return_period_days', 7), 7));
   res.json(o);
 });
@@ -772,6 +781,142 @@ app.get('/api/daraz-orders/:id/screenshot', requireUser, (req, res) => {
   const fp = path.join(__dirname, '..', s.screenshot_path);
   if (!fs.existsSync(fp)) return res.status(404).send('File missing');
   res.sendFile(fp);
+});
+
+/* ================================================================== */
+/* CUSTOMER — BOOK REQUESTS                                            */
+/* A book that is not listed: the customer requests it, the admin      */
+/* checks the bookstores and quotes a REAL price, the customer         */
+/* confirms, and the request becomes a normal direct order. No price,  */
+/* delivery date or cashback is ever promised before the admin quotes. */
+/* ================================================================== */
+function bookRequestEvent(requestId, actorId, actorRole, prev, next, note) {
+  db.prepare('INSERT INTO book_request_events(request_id,actor_id,actor_role,previous_status,new_status,note) VALUES(?,?,?,?,?,?)')
+    .run(requestId, actorId || null, actorRole || null, prev || null, next, note || null);
+}
+function publicBookRequest(r) {
+  return {
+    id: r.id, title: r.title, author: r.author, publisher: r.publisher, edition: r.edition,
+    phone: r.phone, notes: r.notes,
+    ship_name: r.ship_name, ship_address: r.ship_address, ship_area: r.ship_area,
+    status: r.status, quoted_price: r.quoted_price, store_name: r.store_name,
+    delivery_estimate: r.delivery_estimate, admin_note: r.admin_note,
+    order_id: r.order_id, order_code: r.order_code,
+    created_at: r.created_at, updated_at: r.updated_at
+  };
+}
+
+/* Create a normal direct order from a CONFIRMED book request.
+   Mirrors /api/checkout exactly: delivery charge from settings by area,
+   advance delivery charge for bkash/nagad, COD confirmed immediately.
+   The book is not a catalogue product, so a hidden direct product is
+   created for it (cashback 0 — no cashback is ever promised on requested
+   books). The product is reused if the request was ordered before (e.g.
+   the first order was cancelled and its stock was restored). */
+function createOrderFromBookRequest(r, actorUser, ship, pay_method, trx_id, pay_number) {
+  if (r.status !== 'confirmed') throw Object.assign(new Error('Only a confirmed request can be turned into an order'), { http: 400 });
+  if (!ship || !ship.name || !ship.phone || !ship.address) throw Object.assign(new Error('Delivery information is required'), { http: 400 });
+  if (!validPhone(ship.phone)) throw Object.assign(new Error('Invalid delivery phone number'), { http: 400 });
+  if (!['dhaka', 'outside'].includes(ship.area)) throw Object.assign(new Error('Select delivery area'), { http: 400 });
+  if (!['bkash', 'nagad', 'cod'].includes(pay_method)) throw Object.assign(new Error('Select a payment method'), { http: 400 });
+  if ((pay_method === 'bkash' || pay_method === 'nagad') && !trx_id) throw Object.assign(new Error('Enter the advance payment transaction ID'), { http: 400 });
+  const price = num(r.quoted_price, 0);
+  if (!(price > 0)) throw Object.assign(new Error('This request has no quoted price yet'), { http: 400 });
+
+  const run = db.transaction(() => {
+    // Re-check status inside the transaction so two confirms cannot double-order.
+    const fresh = db.prepare('SELECT * FROM book_requests WHERE id = ?').get(r.id);
+    if (!fresh || fresh.status !== 'confirmed') throw Object.assign(new Error('This request is no longer confirmed'), { http: 400 });
+
+    let productId = fresh.product_id;
+    if (productId) {
+      const p = db.prepare('SELECT * FROM products WHERE id = ?').get(productId);
+      if (!p || p.stock < 1) throw Object.assign(new Error('The book for this request is no longer available'), { http: 400 });
+    } else {
+      const cat = db.prepare("SELECT id FROM categories WHERE slug = 'books'").get();
+      const slug = `book-request-${fresh.id}-${crypto.randomBytes(3).toString('hex')}`;
+      const desc = `Book requested by a customer. Author: ${fresh.author}.${fresh.store_name ? ` Found at: ${fresh.store_name}.` : ''}`;
+      const info = db.prepare(`INSERT INTO products(slug,product_type,name_en,name_bn,desc_en,desc_bn,category_id,images,price,stock,cashback,variants,status,rating,sold,featured)
+        VALUES(?,?,?,?,?,?,?,'[]',?,1,0,'[]','hidden',4.5,0,0)`)
+        .run(slug, 'direct', fresh.title, fresh.title, desc, desc, cat ? cat.id : null, price);
+      productId = info.lastInsertRowid;
+    }
+
+    const delivery = num(getSetting(ship.area === 'dhaka' ? 'delivery_dhaka' : 'delivery_outside', ship.area === 'dhaka' ? 80 : 130), 80);
+    const subtotal = price;
+    const total = Math.round((subtotal + delivery) * 100) / 100;
+    const advance = pay_method === 'cod' ? 0 : delivery;
+    const status = pay_method === 'cod' ? 'confirmed' : 'payment_verification';
+    const code = makeOrderCode();
+    const o = db.prepare(`INSERT INTO orders(code,user_id,status,subtotal,delivery_charge,total,advance_amount,pay_method,trx_id,pay_number,ship_name,ship_phone,ship_address,ship_area,customer_note)
+      VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(code, fresh.user_id, status, subtotal, delivery, total, advance, pay_method,
+      trx_id ? String(trx_id).trim() : null, pay_number || null, ship.name, ship.phone, ship.address, ship.area,
+      `Book request #${fresh.id}: ${fresh.title} by ${fresh.author}`);
+    db.prepare('INSERT INTO order_items(order_id,product_id,name_en,name_bn,price,qty,cashback_each,variant) VALUES(?,?,?,?,?,1,0,NULL)')
+      .run(o.lastInsertRowid, productId, fresh.title, fresh.title, price);
+    db.prepare('UPDATE products SET stock = stock - 1, sold = sold + 1 WHERE id = ?').run(productId);
+    if (pay_method !== 'cod') {
+      db.prepare("INSERT INTO payments(order_id,method,amount,trx_id,status) VALUES(?,?,?,?, 'pending')")
+        .run(o.lastInsertRowid, pay_method, advance, String(trx_id).trim());
+    } else {
+      db.prepare("INSERT INTO payments(order_id,method,amount,trx_id,status) VALUES(?,?,?,?, 'verified')")
+        .run(o.lastInsertRowid, 'cod', 0, null);
+    }
+    db.prepare("UPDATE book_requests SET status='ordered', order_id=?, order_code=?, product_id=?, updated_at=datetime('now') WHERE id=?")
+      .run(o.lastInsertRowid, code, productId, fresh.id);
+    bookRequestEvent(fresh.id, actorUser.id, actorUser.role, 'confirmed', 'ordered', `Order ${code} created`);
+    notify(fresh.user_id, 'Book order placed', 'বইয়ের অর্ডার হয়েছে',
+      `Order ${code} for "${fresh.title}" has been created${pay_method !== 'cod' ? ' and is awaiting payment verification' : ''}.`,
+      `“${fresh.title}” বইয়ের অর্ডার ${code} তৈরি হয়েছে${pay_method !== 'cod' ? ' এবং পেমেন্ট যাচাইয়ের অপেক্ষায় আছে' : ''}।`, `/dashboard/orders/${code}`);
+    return { code, status };
+  });
+  return run();
+}
+
+app.post('/api/book-requests', requireUser, (req, res) => {
+  const b = req.body || {};
+  const title = String(b.title || '').trim();
+  const author = String(b.author || '').trim();
+  const phone = String(b.phone || '').trim();
+  if (title.length < 2 || title.length > 200) return res.status(400).json({ error: 'Enter the book title' });
+  if (author.length < 2 || author.length > 200) return res.status(400).json({ error: 'Enter the author name' });
+  if (!validPhone(phone)) return res.status(400).json({ error: 'Enter a valid BD mobile number (01XXXXXXXXX)' });
+  const publisher = String(b.publisher || '').trim().slice(0, 200) || null;
+  const edition = String(b.edition || '').trim().slice(0, 100) || null;
+  const notes = String(b.notes || '').trim().slice(0, 800) || null;
+  const ship_name = String(b.ship_name || '').trim().slice(0, 200) || null;
+  const ship_address = String(b.ship_address || '').trim().slice(0, 500) || null;
+  const ship_area = ['dhaka', 'outside'].includes(b.ship_area) ? b.ship_area : null;
+  const info = db.prepare(`INSERT INTO book_requests(user_id,title,author,publisher,edition,phone,notes,ship_name,ship_address,ship_area)
+    VALUES(?,?,?,?,?,?,?,?,?,?)`).run(req.user.id, title, author, publisher, edition, phone, notes, ship_name, ship_address, ship_area);
+  bookRequestEvent(info.lastInsertRowid, req.user.id, 'customer', null, 'pending', null);
+  notify(req.user.id, 'Book request received', 'বইয়ের অনুরোধ পাওয়া গেছে',
+    `Your request for "${title}" was received. We will check the bookstores and quote you a price in your dashboard.`,
+    `“${title}” বইয়ের অনুরোধ পাওয়া গেছে। আমরা বইয়ের দোকানগুলো চেক করে আপনার ড্যাশবোর্ডে দাম জানাবো।`, '/dashboard/book-requests');
+  res.json({ ok: true, id: info.lastInsertRowid, status: 'pending' });
+});
+
+app.get('/api/book-requests', requireUser, (req, res) => {
+  res.json(db.prepare('SELECT * FROM book_requests WHERE user_id = ? ORDER BY created_at DESC, id DESC').all(req.user.id).map(r => publicBookRequest(r)));
+});
+
+app.post('/api/book-requests/:id/confirm', requireUser, (req, res) => {
+  const r = db.prepare('SELECT * FROM book_requests WHERE id = ? AND user_id = ?').get(num(req.params.id), req.user.id);
+  if (!r) return res.status(404).json({ error: 'Request not found' });
+  if (r.status !== 'quoted') return res.status(400).json({ error: 'Only a quoted request can be confirmed' });
+  db.prepare("UPDATE book_requests SET status='confirmed', updated_at=datetime('now') WHERE id=?").run(r.id);
+  bookRequestEvent(r.id, req.user.id, 'customer', 'quoted', 'confirmed', null);
+  res.json({ ok: true, status: 'confirmed' });
+});
+
+app.post('/api/book-requests/:id/place-order', requireUser, (req, res) => {
+  const r = db.prepare('SELECT * FROM book_requests WHERE id = ? AND user_id = ?').get(num(req.params.id), req.user.id);
+  if (!r) return res.status(404).json({ error: 'Request not found' });
+  const { ship, pay_method, trx_id, pay_number } = req.body || {};
+  try {
+    const result = createOrderFromBookRequest(r, req.user, ship, pay_method, trx_id, pay_number);
+    res.json({ ok: true, order_code: result.code, status: result.status });
+  } catch (e) { return res.status(e.http || 500).json({ error: e.message }); }
 });
 
 /* ================================================================== */
@@ -1054,6 +1199,19 @@ app.post('/api/admin/orders/:id/status', requireAdmin, (req, res) => {
     }
     if (status === 'confirmed' || status === 'processing' || status === 'shipped')
       notify(o.user_id, 'Order updated', 'অর্ডার আপডেট', `Order ${o.code} status: ${status.replace('_', ' ')}.`, `অর্ডার ${o.code} স্ট্যাটাস আপডেট হয়েছে।`, `/dashboard/orders/${o.code}`);
+    /* Book requests: keep the linked request in sync with its order. A
+       cancelled/returned order sends the request back to 'confirmed' so the
+       customer can place the order again (its stock was restored above). */
+    const br = db.prepare('SELECT id, status FROM book_requests WHERE order_id = ?').get(o.id);
+    if (br && br.status === 'ordered') {
+      if (status === 'delivered') {
+        db.prepare("UPDATE book_requests SET status='delivered', updated_at=datetime('now') WHERE id=?").run(br.id);
+        bookRequestEvent(br.id, req.user.id, 'admin', 'ordered', 'delivered', `Order ${o.code} delivered`);
+      } else if (status === 'cancelled' || status === 'returned') {
+        db.prepare("UPDATE book_requests SET status='confirmed', updated_at=datetime('now') WHERE id=?").run(br.id);
+        bookRequestEvent(br.id, req.user.id, 'admin', 'ordered', 'confirmed', `Order ${o.code} ${status} — customer can order again`);
+      }
+    }
   });
   run();
   audit(req.user.id, 'order.status', 'order', o.id, { from: o.status, to: status, note: admin_note || null });
@@ -1225,6 +1383,65 @@ app.get('/api/admin/daraz-reports', requireAdmin, (_req, res) => {
   const records = db.prepare(`SELECT r.*, s.status submission_status FROM daraz_conversion_reports r
     LEFT JOIN daraz_order_submissions s ON s.id=r.matched_submission_id ORDER BY r.id DESC LIMIT 300`).all();
   res.json({ imports, records });
+});
+
+/* ---------- book requests ---------- */
+app.get('/api/admin/book-requests', requireAdmin, (req, res) => {
+  const { status, q } = req.query;
+  const where = ['1=1']; const args = [];
+  if (status) { where.push('r.status = ?'); args.push(status); }
+  if (q) { where.push('(r.title LIKE ? OR r.author LIKE ? OR r.phone LIKE ? OR u.full_name LIKE ? OR u.email LIKE ?)'); const l = `%${q}%`; args.push(l, l, l, l, l); }
+  res.json(db.prepare(`SELECT r.*, u.full_name, u.email FROM book_requests r JOIN users u ON u.id=r.user_id WHERE ${where.join(' AND ')} ORDER BY r.created_at DESC, r.id DESC LIMIT 300`).all(...args));
+});
+app.get('/api/admin/book-requests/:id', requireAdmin, (req, res) => {
+  const r = db.prepare(`SELECT r.*, u.full_name, u.email, u.mobile FROM book_requests r JOIN users u ON u.id=r.user_id WHERE r.id=?`).get(num(req.params.id));
+  if (!r) return res.status(404).json({ error: 'Not found' });
+  r.events = db.prepare(`SELECT e.*, a.full_name actor_name FROM book_request_events e LEFT JOIN users a ON a.id=e.actor_id WHERE e.request_id=? ORDER BY e.created_at DESC, e.id DESC`).all(r.id);
+  if (r.order_id) r.order = db.prepare('SELECT code, status, total FROM orders WHERE id=?').get(r.order_id) || null;
+  res.json(r);
+});
+app.post('/api/admin/book-requests/:id/quote', requireAdmin, (req, res) => {
+  const { quoted_price, store_name, delivery_estimate, admin_note } = req.body || {};
+  const r = db.prepare('SELECT * FROM book_requests WHERE id=?').get(num(req.params.id));
+  if (!r) return res.status(404).json({ error: 'Not found' });
+  if (!['pending', 'quoted'].includes(r.status)) return res.status(400).json({ error: 'Only a pending request can be quoted' });
+  const price = Math.round(num(quoted_price) * 100) / 100;
+  if (!(price > 0) || price > 1000000) return res.status(400).json({ error: 'Enter a valid quoted price' });
+  const store = String(store_name || '').trim();
+  if (!store || store.length > 120) return res.status(400).json({ error: 'Enter the store where the book was found' });
+  const est = String(delivery_estimate || '').trim().slice(0, 200) || null;
+  db.prepare(`UPDATE book_requests SET status='quoted', quoted_price=?, store_name=?, delivery_estimate=?, admin_note=COALESCE(?,admin_note), updated_at=datetime('now') WHERE id=?`)
+    .run(price, store, est, admin_note ? String(admin_note).slice(0, 800) : null, r.id);
+  bookRequestEvent(r.id, req.user.id, 'admin', r.status, 'quoted', admin_note ? String(admin_note).slice(0, 800) : `Quoted ৳${price} at ${store}`);
+  audit(req.user.id, 'book_request.quote', 'book_request', r.id, { price, store });
+  notify(r.user_id, 'Price quoted for your book', 'আপনার বইয়ের দাম জানানো হয়েছে',
+    `“${r.title}” is available at ${store} for ৳${price}. Confirm in your dashboard if you want to order it.`,
+    `“${r.title}” বইটি ${store} এ ৳${price} এ পাওয়া গেছে। অর্ডার করতে চাইলে ড্যাশবোর্ডে নিশ্চিত করুন।`, '/dashboard/book-requests');
+  res.json({ ok: true, status: 'quoted', quoted_price: price });
+});
+app.post('/api/admin/book-requests/:id/not-available', requireAdmin, (req, res) => {
+  const { admin_note } = req.body || {};
+  const r = db.prepare('SELECT * FROM book_requests WHERE id=?').get(num(req.params.id));
+  if (!r) return res.status(404).json({ error: 'Not found' });
+  if (!['pending', 'quoted'].includes(r.status)) return res.status(400).json({ error: 'Only a pending request can be marked not available' });
+  db.prepare(`UPDATE book_requests SET status='not_available', admin_note=COALESCE(?,admin_note), updated_at=datetime('now') WHERE id=?`)
+    .run(admin_note ? String(admin_note).slice(0, 800) : null, r.id);
+  bookRequestEvent(r.id, req.user.id, 'admin', r.status, 'not_available', admin_note ? String(admin_note).slice(0, 800) : null);
+  audit(req.user.id, 'book_request.not_available', 'book_request', r.id, null);
+  notify(r.user_id, 'Book not available', 'বইটি পাওয়া যায়নি',
+    `We could not find “${r.title}” at any of our bookstores.`,
+    `“${r.title}” বইটি আমাদের কোনো বইয়ের দোকানে খুঁজে পাওয়া যায়নি।`, '/dashboard/book-requests');
+  res.json({ ok: true, status: 'not_available' });
+});
+app.post('/api/admin/book-requests/:id/create-order', requireAdmin, (req, res) => {
+  const r = db.prepare('SELECT * FROM book_requests WHERE id=?').get(num(req.params.id));
+  if (!r) return res.status(404).json({ error: 'Not found' });
+  const { ship, pay_method, trx_id, pay_number } = req.body || {};
+  try {
+    const result = createOrderFromBookRequest(r, req.user, ship, pay_method, trx_id, pay_number);
+    audit(req.user.id, 'book_request.create_order', 'book_request', r.id, { order_code: result.code });
+    res.json({ ok: true, order_code: result.code, status: result.status });
+  } catch (e) { return res.status(e.http || 500).json({ error: e.message }); }
 });
 
 /* ---------- cashback management ---------- */

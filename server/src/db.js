@@ -365,6 +365,51 @@ CREATE TABLE IF NOT EXISTS referral_rewards (
 );
 CREATE UNIQUE INDEX IF NOT EXISTS ux_referral_referee_order ON referral_rewards(referee_id, order_id);
 
+/* Book requests — a book that is NOT listed on the site.
+   Flow: pending (customer asked) -> quoted (admin checked the bookstores and
+   set a real price) -> confirmed (customer accepted the price) -> ordered
+   (a normal direct order was created from it) -> delivered, or
+   not_available (no bookstore had it). No price, delivery date or cashback
+   is ever promised before the admin quotes. Cashback is never offered on
+   requested books, so the order created from one has cashback 0. */
+CREATE TABLE IF NOT EXISTS book_requests (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER NOT NULL REFERENCES users(id),
+  title TEXT NOT NULL,
+  author TEXT NOT NULL,
+  publisher TEXT,
+  edition TEXT,
+  phone TEXT NOT NULL,
+  notes TEXT,
+  ship_name TEXT,
+  ship_address TEXT,
+  ship_area TEXT CHECK (ship_area IN ('dhaka','outside') OR ship_area IS NULL),
+  status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','quoted','confirmed','ordered','delivered','not_available')),
+  quoted_price REAL,
+  store_name TEXT,
+  delivery_estimate TEXT,
+  admin_note TEXT,
+  order_id INTEGER REFERENCES orders(id),
+  order_code TEXT,
+  product_id INTEGER REFERENCES products(id),
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS book_request_events (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  request_id INTEGER NOT NULL REFERENCES book_requests(id),
+  actor_id INTEGER REFERENCES users(id),
+  actor_role TEXT,
+  previous_status TEXT,
+  new_status TEXT NOT NULL,
+  note TEXT,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS ix_bookreq_user ON book_requests(user_id, created_at);
+CREATE INDEX IF NOT EXISTS ix_bookreq_status ON book_requests(status);
+CREATE INDEX IF NOT EXISTS ix_bookreq_order ON book_requests(order_id);
+
 CREATE TABLE IF NOT EXISTS withdrawal_requests (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   user_id INTEGER NOT NULL REFERENCES users(id),

@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Link, NavLink, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import {
-  ArrowRightLeft, BadgeDollarSign, Bell, ChartNoAxesColumn, ClipboardCheck, ExternalLink,
+  ArrowRightLeft, BadgeDollarSign, Bell, BookOpen, ChartNoAxesColumn, ClipboardCheck, ExternalLink,
   FileSpreadsheet, Gift, HandCoins, Home, LayoutGrid, Menu, MousePointerClick, Package,
   ScrollText, Settings, ShieldCheck, Store, Tags, Users, X
 } from 'lucide-react';
@@ -12,6 +12,7 @@ import Overview from './Overview';
 import Products from './Products';
 import Categories from './Categories';
 import Orders from './Orders';
+import BookRequests from './BookRequests';
 import DarazSubmissions from './DarazSubmissions';
 import DarazReports from './DarazReports';
 import Cashback from './Cashback';
@@ -52,6 +53,7 @@ export default function AdminApp() {
     { to: '/admin', end: true, icon: Home, label: t('a.dashboard') },
     { to: '/admin/products', icon: Package, label: t('a.products') },
     { to: '/admin/orders', icon: Store, label: t('a.orders') },
+    { to: '/admin/book-requests', icon: BookOpen, label: t('a.bookRequests') },
     { to: '/admin/customers', icon: Users, label: t('a.customers') },
     { to: '/admin/cashback', icon: HandCoins, label: t('a.cashback') },
     { to: '/admin/daraz-reports', icon: FileSpreadsheet, label: t('a.darazReports') },
@@ -113,6 +115,7 @@ export default function AdminApp() {
           <Routes>
             <Route index element={<Overview />} />
             <Route path="orders" element={<Orders />} />
+            <Route path="book-requests" element={<BookRequests />} />
             <Route path="daraz-reports" element={<DarazReports />} />
             <Route path="cashback" element={<Cashback />} />
             <Route path="customers" element={<Customers />} />

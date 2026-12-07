@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { useParams, useSearchParams } from 'react-router-dom';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { ChevronDown, SlidersHorizontal, X } from 'lucide-react';
 import { api, qs } from '../lib/api';
 import { useLang } from '../i18n';
@@ -184,7 +184,14 @@ export default function Shop({ mode, categoryFromRoute, searchMode }: { mode: Mo
           </div>
 
           {products === null ? <Spinner /> : products.length === 0 ? (
-            <EmptyState title={t('shop.noResults')} sub={searchMode ? q : undefined} action={<button onClick={reset} className="rounded-xl bg-forest-900 px-4 py-2 text-[13px] font-bold text-white">{t('c.reset')}</button>} />
+            <EmptyState title={t('shop.noResults')} sub={searchMode ? q : undefined} action={
+              <div className="flex flex-col items-center gap-2">
+                <button onClick={reset} className="rounded-xl bg-forest-900 px-4 py-2 text-[13px] font-bold text-white">{t('c.reset')}</button>
+                {searchMode && (
+                  <Link to="/books" className="text-[12.5px] font-bold text-brand-700 hover:underline">{t('br.searchCta')}</Link>
+                )}
+              </div>
+            } />
           ) : (
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
               {products.map(p => <ProductCard key={p.id} p={p} compact />)}
