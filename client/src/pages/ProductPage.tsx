@@ -154,7 +154,7 @@ export default function ProductPage() {
             <Price value={p.price} old={p.old_price} size="lg" />
             {isDirect && !!p.cashback && (
               <p className="mt-1.5 flex items-center gap-1.5 text-[12px] font-semibold text-emerald-700">
-                <Wallet size={14} /> {t('p.cashbackDirect', { n: fmt(p.cashback).replace('৳', '') })}
+                <Wallet size={14} /> {t('p.cashbackDirect', { n: fmt(p.cashback).replace('৳', ''), pct: Math.round((p.cashback / p.price) * 100).toLocaleString(lang === 'bn' ? 'bn-BD' : 'en-US') })}
               </p>
             )}
             {!isDirect && (

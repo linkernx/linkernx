@@ -57,10 +57,12 @@ export function TypeBadge({ type }: { type: 'direct' | 'affiliate' | string }) {
   );
 }
 
-export function CashbackChip({ amount }: { amount: number }) {
-  const { fmt } = useLang();
+export function CashbackChip({ amount, price }: { amount: number; price?: number }) {
+  const { fmt, lang } = useLang();
   if (!amount) return null;
-  return <span className="chip bg-emerald-50 text-emerald-700 ring-1 ring-inset ring-emerald-600/10">💰 {fmt(amount)}</span>;
+  const pct = price && price > 0 ? Math.round((amount / price) * 100) : null;
+  const pctStr = pct === null ? '' : ` (${pct.toLocaleString(lang === 'bn' ? 'bn-BD' : 'en-US')}%)`;
+  return <span className="chip bg-emerald-50 text-emerald-700 ring-1 ring-inset ring-emerald-600/10">💰 {fmt(amount)}{pctStr}</span>;
 }
 
 const STATUS_STYLES: Record<string, string> = {

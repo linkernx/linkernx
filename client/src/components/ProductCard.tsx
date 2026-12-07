@@ -119,7 +119,7 @@ export default function ProductCard({ p, compact }: { p: Product; compact?: bool
         )}
         {isDirect ? (
           <div className="flex flex-wrap gap-1">
-            {!!p.cashback && <CashbackChip amount={p.cashback} />}
+            {!!p.cashback && <CashbackChip amount={p.cashback} price={p.price} />}
           </div>
         ) : (
           <div className="flex flex-wrap items-center gap-1">

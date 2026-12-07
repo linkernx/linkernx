@@ -213,7 +213,7 @@ export const dict: Record<string, Entry> = {
   'p.selectVariation': { en: 'Select {v}', bn: '{v} নির্বাচন করুন' },
   'p.deliveryInfo': { en: 'Delivery Information', bn: 'ডেলিভারি তথ্য' },
   'p.cashbackInfo': { en: 'Cashback Information', bn: 'ক্যাশব্যাক তথ্য' },
-  'p.cashbackDirect': { en: 'Earn ৳{n} cashback after successful delivery and the return period.', bn: 'সফল ডেলিভারি ও রিটার্ন সময়ের পরে ৳{n} ক্যাশব্যাক পাবেন।' },
+  'p.cashbackDirect': { en: 'Earn ৳{n} ({pct}%) cashback after successful delivery and the return period.', bn: 'সফল ডেলিভারি ও রিটার্ন সময়ের পরে ৳{n} ({pct}%) ক্যাশব্যাক পাবেন।' },
   'p.cashbackAffiliate': { en: 'Cashback is up to {pct}% of the merchant-confirmed commission. It is only credited after verification — never guaranteed at purchase.', bn: 'ক্যাশব্যাক মার্চেন্ট-নিশ্চিত কমিশনের সর্বোচ্চ {pct}%। যাচাইয়ের পরে কেবল ক্রেডিট হয় — কেনার সময় গ্যারান্টি নয়।' },
   /* Partner cashback is a share of the confirmed commission, never a
      discount on the price — the card chip says so in plain words. */
