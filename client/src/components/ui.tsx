@@ -157,7 +157,13 @@ export function DemoBanner() {
   const site = useSite();
   const rawDemo: any = site?.settings?.demo_mode;
   const isDemo = rawDemo === true || rawDemo === 'true';
-  // Production: no banner at all. Only shows when demo mode is explicitly ON.
+  /*
+   * HARD GUARD (bug fix): while demo mode is OFF this component must render
+   * NOTHING — no banner, no checkout notice, no "test orders / no real money"
+   * line. The old copy was removed entirely rather than hidden, so it can never
+   * reappear from a stale string. Any demo-only disclosure must be added back
+   * inside the `isDemo` branch below and nowhere else.
+   */
   if (!isDemo) return null;
   return (
     <div className="border-b border-amber-200/60 bg-amber-50 px-3 py-1.5 text-center text-[11px] font-semibold text-amber-800">

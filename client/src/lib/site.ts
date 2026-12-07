@@ -38,10 +38,20 @@ export function useSite() {
   return data;
 }
 
+/*
+ * Fallback used only before /api/public/bootstrap answers (or if it fails).
+ *
+ * demo_mode is FALSE and every number is EMPTY on purpose:
+ *  - it previously defaulted to demo_mode: true and the placeholder 01700000000,
+ *    which is exactly how a "demo data / test orders" notice could flash on
+ *    checkout and how a fake payment number could reach a customer.
+ *  - the server is the single source of truth; this object must never invent a
+ *    number, a phone or a mode.
+ */
 export const DEFAULT_SETTINGS: SiteSettings = {
   site_name: 'Linkernx', delivery_dhaka: 80, delivery_outside: 130, affiliate_cashback_pct: 40,
-  min_withdrawal: 500, referral_bonus: 30, demo_mode: true,
-  payment_numbers: { bkash: { number: '01700000000', label: 'bKash' }, nagad: { number: '01700000000', label: 'Nagad' } },
+  min_withdrawal: 500, referral_bonus: 30, demo_mode: false,
+  payment_numbers: { bkash: { number: '', label: 'bKash' }, nagad: { number: '', label: 'Nagad' } },
   contact: { support_note_en: '', support_note_bn: '' },
   return_period_days: 7
 };

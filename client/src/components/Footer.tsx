@@ -1,8 +1,9 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { Facebook, Youtube, Instagram, ShieldCheck } from 'lucide-react';
+import { Facebook, Youtube, Instagram, ShieldCheck, MessageCircle } from 'lucide-react';
 import { useLang } from '../i18n';
 import { useSite } from '../lib/site';
+import { telHref, waHref, supportDisplay } from '../lib/phone';
 import { Logo } from './ui';
 
 /*
@@ -125,13 +126,20 @@ export default function Footer() {
       <div className="container-app border-t border-white/10 py-5">
         <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-[11.5px] text-emerald-50/60">
           <span className="font-bold text-emerald-50/85">{lang === 'bn' ? 'সাপোর্ট' : 'Support'}</span>
-          {String(site?.settings?.contact?.phone || '').trim() ? (
-            <a href={`tel:${String(site?.settings?.contact?.phone).replace(/\s/g, '')}`} className="font-semibold text-emerald-50/85 hover:text-white">
-              ☎ {String(site?.settings?.contact?.phone).trim()}
-            </a>
-          ) : (
-            <span>{lang === 'bn' ? 'ড্যাশবোর্ড ও অর্ডার পেজের মাধ্যমে' : 'Via your dashboard and order pages'}</span>
-          )}
+          {(() => {
+            const c: any = site?.settings?.contact || {};
+            const num = supportDisplay(c);
+            if (!num) return <span>{lang === 'bn' ? 'ড্যাশবোর্ড ও অর্ডার পেজের মাধ্যমে' : 'Via your dashboard and order pages'}</span>;
+            const wa = c.whatsapp || c.phone || num;
+            return (
+              <>
+                <a href={telHref(c.phone || num)} className="font-semibold text-emerald-50/85 hover:text-white">☎ {num}</a>
+                <a href={waHref(wa)} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 font-semibold text-emerald-50/85 hover:text-white">
+                  <MessageCircle size={11} /> WhatsApp
+                </a>
+              </>
+            );
+          })()}
           <span className="text-emerald-50/45">
             {lang === 'bn'
               ? (site?.settings?.contact?.hours_bn || 'শনি–বৃহস্পতি, সকাল ১০টা – রাত ৮টা')

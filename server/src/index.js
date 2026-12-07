@@ -403,7 +403,7 @@ app.post('/api/auth/register', (req, res) => {
     VALUES(?,?,?,?,?,?,?,?,?)`).run(String(full_name).trim(), String(email).toLowerCase(), mobile, hashPassword(password), pay_number, pay_type, code, referredBy, vcode);
   const registerToken = createSession(info.lastInsertRowid, res);
   notify(info.lastInsertRowid, 'Welcome to Linkernx', 'লিংকারনেক্সে স্বাগতম', 'Your account is ready. Start shopping or explore partner deals.', 'আপনার অ্যাকাউন্ট প্রস্তুত। কেনাকাটা শুরু করুন বা পার্টনার ডিল দেখুন।', '/');
-  const demo = getSetting('demo_mode', true);
+  const demo = getSetting('demo_mode', false);
   res.json({
     token: registerToken,
     user: publicUser(db.prepare('SELECT * FROM users WHERE id=?').get(info.lastInsertRowid)),
@@ -443,7 +443,7 @@ app.post('/api/auth/verify-email', requireUser, (req, res) => {
 app.post('/api/auth/resend-code', requireUser, (req, res) => {
   const vcode = String(crypto.randomInt(100000, 999999));
   db.prepare('UPDATE users SET verify_code = ? WHERE id = ?').run(vcode, req.user.id);
-  const demo = getSetting('demo_mode', true);
+  const demo = getSetting('demo_mode', false);
   res.json({ ok: true, demo_mode: !!demo, code: demo ? vcode : undefined });
 });
 

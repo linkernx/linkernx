@@ -2,6 +2,7 @@ import React from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useLang } from '../i18n';
 import { useSite } from '../lib/site';
+import ContactSupport from '../components/ContactSupport';
 
 const DOCS: Record<string, { en: { title: string; body: string[] }; bn: { title: string; body: string[] } }> = {
   privacy: {
@@ -116,7 +117,9 @@ export default function Legal() {
               <p key={i} className="text-[13px] leading-relaxed text-slate-600">{p.replace('default 40%', `default ${kicker}%`)}</p>
             ))}
           </div>
-          <p className="mt-6 rounded-xl bg-slate-50 p-3 text-[11px] leading-relaxed text-slate-400">
+          <ContactSupport className="mt-5" />
+
+          <p className="mt-4 rounded-xl bg-slate-50 p-3 text-[11px] leading-relaxed text-slate-400">
             {lang === 'bn' ? 'এই লেখাগুলো ব্যবহারিক সারাংশ — প্রোডাকশনে যাওয়ার আগে যোগ্য আইনজীবী দিয়ে যাচাই করান।' : 'These texts are practical summaries — have them reviewed by a qualified lawyer before launching to production.'}
           </p>
         </div>

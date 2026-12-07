@@ -5,6 +5,7 @@ import { api, ApiError } from '../lib/api';
 import { useLang } from '../i18n';
 import { useAuth, useCart } from '../lib/store';
 import { useSite } from '../lib/site';
+import { telHref, waHref, supportDisplay } from '../lib/phone';
 import { Field, Price, Spinner } from '../components/ui';
 
 export default function Checkout() {
@@ -143,6 +144,12 @@ export default function Checkout() {
               <div className="mt-3 space-y-3">
                 {payNum ? (
                   <div className="rounded-xl bg-sky-50 p-3 text-[12px] leading-relaxed text-sky-800">
+                    <p className="mb-1.5 flex flex-wrap items-baseline gap-1.5">
+                      <span className="text-[10.5px] font-extrabold uppercase tracking-wide text-sky-700">
+                        {payMethod === 'bkash' ? t('co.bkash') : t('co.nagad')} {lang === 'bn' ? 'নম্বর' : 'number'}
+                      </span>
+                      <span className="font-mono text-[15px] font-extrabold tracking-wide text-sky-900">{payNum}</span>
+                    </p>
                     <p className="flex items-start gap-1.5"><Info size={14} className="mt-0.5 shrink-0" />
                       {t('co.payInstruction', { n: advance, num: payNum, method: payMethod === 'bkash' ? t('co.bkash') : t('co.nagad') })}
                     </p>
@@ -218,6 +225,21 @@ export default function Checkout() {
             className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl bg-forest-900 py-3 text-sm font-bold text-white transition hover:bg-forest-800 disabled:opacity-60">
             <ShieldCheck size={16} /> {busy ? t('c.loading') : t('co.placeOrder')}
           </button>
+
+          {/* help line — owner's real support number, never a placeholder */}
+          {(() => {
+            const c: any = site?.settings?.contact || {};
+            const num = supportDisplay(c);
+            const wa = c.whatsapp || c.phone || '';
+            if (!num && !wa) return null;
+            return (
+              <p className="mt-3 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[11px] text-slate-500">
+                <span>{lang === 'bn' ? 'সমস্যা হচ্ছে?' : 'Need help with your order?'}</span>
+                {num && <a href={telHref(c.phone || num)} className="font-bold text-forest-800 hover:underline">☎ {num}</a>}
+                {wa && <a href={waHref(wa)} target="_blank" rel="noopener noreferrer" className="font-bold text-emerald-700 hover:underline">WhatsApp</a>}
+              </p>
+            );
+          })()}
         </div>
       </div>
     </div>

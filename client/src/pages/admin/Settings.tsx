@@ -128,9 +128,23 @@ export default function Settings() {
               </div>
               <p className="mt-2 text-[10.5px] leading-relaxed text-emerald-700">
                 {lang === 'bn'
-                  ? 'খালি রাখলে সাইটে জাল নম্বর দেখানো হয় না — "ড্যাশবোর্ডের মাধ্যমে সাপোর্ট" লেখা থাকবে।'
-                  : 'Leave blank and the site shows "support via dashboard" rather than a fake number.'}
+                  ? 'এই নম্বরগুলো সাইটের সাপোর্ট ব্লক, ফুটার, নীতিমালার পেজ ও চেকআউটে দেখানো হয়। WhatsApp লিংকে ৮৮০ কোড স্বয়ংক্রিয়ভাবে যোগ হয়। খালি রাখলে "ড্যাশবোর্ডের মাধ্যমে সাপোর্ট" লেখা থাকবে — কোনো জাল নম্বর নয়।'
+                  : 'These numbers appear in the site support block, footer, policy pages and checkout. WhatsApp links get the 880 country code automatically. Leave a field blank and the site shows "support via dashboard" rather than a fake number.'}
               </p>
+              {(() => {
+                const p0 = String(s.contact?.phone || '').trim();
+                const w0 = String(s.contact?.whatsapp || '').trim();
+                if (p0 && w0 && p0.replace(/\D/g, '') === w0.replace(/\D/g, '')) {
+                  return (
+                    <p className="mt-1 text-[10.5px] leading-relaxed text-slate-500">
+                      {lang === 'bn'
+                        ? 'ফোন ও WhatsApp একই নম্বর — ঠিক আছে।'
+                        : 'Phone and WhatsApp are the same number — that is fine.'}
+                    </p>
+                  );
+                }
+                return null;
+              })()}
             </div>
 
             <Field label="Affiliate disclosure (EN)"><textarea className="input" rows={4} value={s.affiliate_disclosure_en || ''} onChange={e => setS({ ...s, affiliate_disclosure_en: e.target.value })} /></Field>

@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { Headphones, Clock, Mail, ShieldCheck, MessageCircle, FileText } from 'lucide-react';
 import { useLang } from '../i18n';
 import { useSite } from '../lib/site';
+import { telHref, waHref } from '../lib/phone';
 
 /*
  * Trust & support block for the storefront and footer.
@@ -50,16 +51,21 @@ export default function TrustSupport({ className = '' }: { className?: string })
             {phone || whatsapp ? (
               <div className="space-y-0.5">
                 {phone && (
-                  <a href={`tel:${phone.replace(/\s/g, '')}`} className="block text-[12.5px] font-bold text-forest-800 hover:underline">
+                  <a href={telHref(phone)} className="block text-[12.5px] font-bold text-forest-800 hover:underline">
                     ☎ {phone}
                   </a>
                 )}
-                {whatsapp && (
-                  <a href={`https://wa.me/${whatsapp.replace(/[^\d]/g, '')}`} target="_blank" rel="noopener noreferrer"
-                    className="block text-[12.5px] font-bold text-emerald-700 hover:underline">
-                    <MessageCircle size={11} className="mr-1 inline" /> WhatsApp
-                  </a>
-                )}
+                {(() => {
+                  /* WhatsApp link: show the number itself, not just a label. */
+                  const wa = whatsapp || phone;
+                  return wa ? (
+                    <a href={waHref(wa)} target="_blank" rel="noopener noreferrer"
+                      className="block text-[12.5px] font-bold text-emerald-700 hover:underline">
+                      <MessageCircle size={11} className="mr-1 inline" /> WhatsApp {wa}
+                    </a>
+                  ) : null;
+                })()}
+                <p className="pt-1 text-[10.5px] leading-snug text-slate-500">{note}</p>
               </div>
             ) : (
               <p className="text-[11.5px] leading-snug text-slate-600">{note}</p>
