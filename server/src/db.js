@@ -367,7 +367,7 @@ CREATE UNIQUE INDEX IF NOT EXISTS ux_referral_referee_order ON referral_rewards(
 
 /* Book requests — a book that is NOT listed on the site.
    Flow: pending (customer asked) -> quoted (admin checked the bookstores and
-   set a real price) -> confirmed (customer accepted the price) -> ordered
+   set a price) -> confirmed (customer accepted the price) -> ordered
    (a normal direct order was created from it) -> delivered, or
    not_available (no bookstore had it). No price, delivery date or cashback
    is ever promised before the admin quotes. Cashback is 40% of the margin:

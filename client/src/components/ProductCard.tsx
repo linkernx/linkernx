@@ -145,18 +145,21 @@ export default function ProductCard({ p, compact }: { p: Product; compact?: bool
             <ExternalLink size={13} /> {t('c.shopAtPartner')}
           </Link>
         )}
-        <div className="mt-1.5 flex gap-1.5">
+        {/* Copy / Share: stacked full-width on phones so the full labels
+            always fit (two-across cards are ~150px of content — side by
+            side the Bengali labels clipped mid-word); side by side from sm up. */}
+        <div className="mt-1.5 flex flex-col gap-1.5 sm:flex-row">
           <button
             onClick={copyLink}
-            className="flex flex-1 items-center justify-center gap-1 rounded-lg border border-slate-200 bg-white py-1.5 text-[11px] font-bold text-slate-600 transition hover:bg-slate-50 hover:text-forest-800"
+            className="flex flex-1 items-center justify-center gap-1 whitespace-nowrap rounded-lg border border-slate-200 bg-white py-1.5 text-[11px] font-bold text-slate-600 transition hover:bg-slate-50 hover:text-forest-800"
           >
-            <Link2 size={12} /> {t('c.copyLink')}
+            <Link2 size={12} className="shrink-0" /> {t('c.copyLink')}
           </button>
           <button
             onClick={shareIt}
-            className="flex flex-1 items-center justify-center gap-1 rounded-lg border border-slate-200 bg-white py-1.5 text-[11px] font-bold text-slate-600 transition hover:bg-slate-50 hover:text-forest-800"
+            className="flex flex-1 items-center justify-center gap-1 whitespace-nowrap rounded-lg border border-slate-200 bg-white py-1.5 text-[11px] font-bold text-slate-600 transition hover:bg-slate-50 hover:text-forest-800"
           >
-            <Share2 size={12} /> {t('c.share')}
+            <Share2 size={12} className="shrink-0" /> {t('c.share')}
           </button>
         </div>
       </div>

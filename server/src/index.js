@@ -786,7 +786,7 @@ app.get('/api/daraz-orders/:id/screenshot', requireUser, (req, res) => {
 /* ================================================================== */
 /* CUSTOMER — BOOK REQUESTS                                            */
 /* A book that is not listed: the customer requests it, the admin      */
-/* checks the bookstores and quotes a REAL price, the customer         */
+/* checks the bookstores and quotes a price, the customer               */
 /* confirms, and the request becomes a normal direct order. No price,  */
 /* delivery date or cashback is ever promised before the admin quotes. */
 /* ================================================================== */

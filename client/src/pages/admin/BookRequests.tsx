@@ -98,7 +98,7 @@ export default function BookRequests() {
 
   return (
     <div>
-      <AdminHead title={t('a.bookRequests')} sub={lang === 'bn' ? 'সাইটে নেই এমন বইয়ের অনুরোধ — দোকান চেক করে আসল দাম জানান, তারপর অর্ডার করুন। দাম জানানোর আগে কখনো দাম বা ক্যাশব্যাকের প্রতিশ্রুতি দেবেন না।' : 'Requests for books that are not listed — check the bookstores, quote a real price, then order. Never promise a price or cashback before quoting.'} />
+      <AdminHead title={t('a.bookRequests')} sub={lang === 'bn' ? 'সাইটে নেই এমন বইয়ের অনুরোধ — দোকান চেক করে দাম জানান, তারপর অর্ডার করুন। দাম জানানোর আগে কখনো দাম বা ক্যাশব্যাকের প্রতিশ্রুতি দেবেন না।' : 'Requests for books that are not listed — check the bookstores, quote a price, then order. Never promise a price or cashback before quoting.'} />
       <div className="mb-3 flex flex-wrap gap-2">
         <input className="input max-w-xs py-2 text-[12px]" placeholder={lang === 'bn' ? 'বই, লেখক, ফোন, নাম, ইমেইল…' : 'Book, author, phone, name, email…'} value={q} onChange={e => setQ(e.target.value)} />
         <select className="input max-w-[220px] py-2 text-[12px]" value={status} onChange={e => setStatus(e.target.value)}>

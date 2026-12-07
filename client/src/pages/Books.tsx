@@ -94,8 +94,7 @@ export default function Books() {
 
         {!user ? (
           <p className="mt-4 rounded-xl bg-white px-4 py-3 text-[13px] font-semibold text-slate-600">
-            {t('br.loginRequired')}{' '}
-            <Link to={`/login?next=${encodeURIComponent('/books')}`} className="font-bold text-brand-700 hover:underline">{t('nav.login')} →</Link>
+            <Link to={`/login?next=${encodeURIComponent('/books')}`} className="font-bold text-brand-700 hover:underline">{t('br.loginRequired')}</Link>
           </p>
         ) : (
           <form onSubmit={submitRequest} className="mt-4 grid gap-3 sm:grid-cols-2">
