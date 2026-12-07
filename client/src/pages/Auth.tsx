@@ -143,7 +143,7 @@ export default function Auth({ mode }: { mode: 'login' | 'register' }) {
                 </div>
               </Field>
               <button type="button" onClick={() => setForgot(true)} className="text-[12px] font-semibold text-brand-700 hover:underline">{t('auth.forgot')}</button>
-              {forgot && <p className="rounded-lg bg-slate-50 p-2.5 text-[11.5px] leading-relaxed text-slate-500">{t('auth.forgotNote')}</p>}
+              {forgot && <p className="rounded-lg bg-slate-50 p-2.5 text-[11.5px] leading-relaxed text-slate-500">{t('auth.forgotNote')} <a className="font-bold text-brand-700 underline" href="https://wa.me/8801942172123" target="_blank" rel="noreferrer">WhatsApp 01942172123</a></p>}
               {err && <p className="rounded-lg bg-red-50 px-3 py-2 text-[12px] font-semibold text-red-600">{err}</p>}
               <button disabled={busy} className="w-full rounded-xl bg-forest-900 py-3 text-sm font-bold text-white transition hover:bg-forest-800 disabled:opacity-60">
                 {busy ? t('c.loading') : t('nav.login')}

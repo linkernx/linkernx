@@ -1279,6 +1279,18 @@ app.get('/api/admin/customers', requireAdmin, (_req, res) => {
   const out = users.map(u => ({ ...u, wallet: walletSummary(u.id) }));
   res.json(out);
 });
+/* Admin password reset (no email provider is configured, so there is no
+   email reset flow — the admin generates a one-time temporary password here
+   and sends it to the customer on WhatsApp; the customer changes it after
+   login via PUT /api/auth/password). The temp password is returned once. */
+app.post('/api/admin/customers/:id/reset-password', requireAdmin, (req, res) => {
+  const u = db.prepare("SELECT id, full_name, email FROM users WHERE id=? AND role='customer'").get(num(req.params.id));
+  if (!u) return res.status(404).json({ error: 'Not found' });
+  const temp = crypto.randomBytes(5).toString('hex');
+  db.prepare('UPDATE users SET password_hash = ? WHERE id = ?').run(hashPassword(temp), u.id);
+  audit(req.user.id, 'customer.reset-password', 'user', u.id, { email: u.email });
+  res.json({ ok: true, temp_password: temp });
+});
 app.get('/api/admin/withdrawals', requireAdmin, (_req, res) => {
   res.json(db.prepare(`SELECT w.*, u.full_name, u.email FROM withdrawal_requests w JOIN users u ON u.id=w.user_id ORDER BY w.created_at DESC`).all());
 });

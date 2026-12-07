@@ -316,7 +316,7 @@ export const dict: Record<string, Entry> = {
   'auth.resend': { en: 'Resend code', bn: 'আবার কোড পাঠান' },
   'auth.demoCode': { en: 'Demo Mode — your code is {code}. No email provider is connected yet.', bn: 'ডেমো মোড — আপনার কোড {code}। ইমেইল প্রোভাইডার এখনো সংযুক্ত হয়নি।' },
   'auth.forgot': { en: 'Forgot password?', bn: 'পাসওয়ার্ড ভুলে গেছেন?' },
-  'auth.forgotNote': { en: 'Password reset by email requires an email provider configuration. Contact support from your dashboard.', bn: 'ইমেইলে পাসওয়ার্ড রিসেটের জন্য ইমেইল প্রোভাইডার প্রয়োজন। ড্যাশবোর্ড থেকে সাপোর্টে যোগাযোগ করুন।' },
+  'auth.forgotNote': { en: 'Email password reset is not available yet — message support on WhatsApp and the admin will reset your password for you.', bn: 'ইমেইলে পাসওয়ার্ড রিসেট এখনো চালু হয়নি — WhatsApp-এ সাপোর্টকে মেসেজ করুন, অ্যাডমিন আপনার পাসওয়ার্ড রিসেট করে দেবে।' },
   'auth.loginRequired': { en: 'Please log in first', bn: 'অনুগ্রহ করে আগে লগ ইন করুন' },
   'auth.affiliateLoginReason': { en: 'Log in so this Partner Deal click is tracked to your account. After login you will go straight to the merchant.', bn: 'লগ ইন করুন যাতে এই পার্টনার ডিল ক্লিক আপনার অ্যাকাউন্টে ট্র্যাক হয়। লগ ইন শেষে সরাসরি মার্চেন্টে যাবেন।' },
 
