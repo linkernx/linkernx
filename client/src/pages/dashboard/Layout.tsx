@@ -27,6 +27,13 @@ export default function DashboardLayout() {
     { to: '/dashboard/security', icon: ShieldCheck, label: t('dash.security') }
   ];
 
+  /* Mobile (< lg): 3-column tile grid so all 9 options are visible at once,
+     no sideways scrolling. Desktop (lg+): the vertical sidebar list, unchanged. */
+  const tile = (isActive: boolean) =>
+    `flex flex-col items-center justify-center gap-1 rounded-xl px-1 py-2.5 text-center text-[11px] font-semibold leading-tight transition lg:flex-row lg:items-center lg:justify-start lg:gap-2.5 lg:whitespace-nowrap lg:px-3 lg:text-left lg:text-[12.5px] ${
+      isActive ? 'bg-forest-900 text-white' : 'text-slate-600 hover:bg-slate-50'
+    }`;
+
   return (
     <div className="container-app py-5">
       <div className="grid min-w-0 gap-5 lg:grid-cols-[250px_minmax(0,1fr)]">
@@ -51,25 +58,21 @@ export default function DashboardLayout() {
                 <p className="text-[13px] font-extrabold text-amber-800">{fmt(user?.wallet?.pending ?? 0)}</p>
               </div>
             </div>
-            <nav className="no-scrollbar -mx-1 flex gap-1 overflow-x-auto px-1 pb-1 lg:block lg:space-y-0.5 lg:overflow-visible">
+            <nav className="no-scrollbar -mx-1 grid grid-cols-3 gap-1.5 px-1 pb-1 lg:block lg:space-y-0.5 lg:overflow-visible">
               {links.map(({ to, end, icon: Icon, label }) => (
                 <NavLink key={to} to={to} end={end}
-                  className={({ isActive }) => `flex shrink-0 items-center gap-2.5 whitespace-nowrap rounded-xl px-3 py-2.5 text-[12.5px] font-semibold transition ${
-                    isActive ? 'bg-forest-900 text-white' : 'text-slate-600 hover:bg-slate-50'
-                  }`}>
+                  className={({ isActive }) => tile(isActive)}>
                   <Icon size={15} /> {label}
                 </NavLink>
               ))}
 
               <div className="my-2 hidden border-t border-slate-100 lg:block" />
-              <p className="mb-1 mt-3 hidden px-3 text-[9.5px] font-bold uppercase tracking-wider text-slate-400 lg:block">
+              <p className="col-span-3 mb-1 mt-2 px-1 text-[9.5px] font-bold uppercase tracking-wider text-slate-400 lg:mb-1 lg:mt-3 lg:px-3">
                 {lang === 'bn' ? 'অ্যাকাউন্ট' : 'Account'}
               </p>
               {accountLinks.map(({ to, icon: Icon, label }) => (
                 <NavLink key={to} to={to}
-                  className={({ isActive }) => `flex shrink-0 items-center gap-2.5 whitespace-nowrap rounded-xl px-3 py-2.5 text-[12.5px] font-semibold transition ${
-                    isActive ? 'bg-forest-900 text-white' : 'text-slate-600 hover:bg-slate-50'
-                  }`}>
+                  className={({ isActive }) => tile(isActive)}>
                   <Icon size={15} /> {label}
                 </NavLink>
               ))}
