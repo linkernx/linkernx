@@ -6,7 +6,10 @@ export interface SiteSettings {
   site_name: string; delivery_dhaka: number; delivery_outside: number; affiliate_cashback_pct: number;
   min_withdrawal: number; referral_bonus: number; demo_mode: boolean;
   payment_numbers: { bkash: { number: string; label: string }; nagad: { number: string; label: string } };
-  contact: { support_note_en: string; support_note_bn: string };
+  contact: {
+    support_note_en: string; support_note_bn: string;
+    phone?: string; whatsapp?: string; email?: string; hours_en?: string; hours_bn?: string;
+  };
   flash_sale?: { start_at: string; end_at: string; enabled: boolean };
   affiliate_disclosure_en?: string; affiliate_disclosure_bn?: string;
   direct_cashback_note_en?: string; direct_cashback_note_bn?: string;

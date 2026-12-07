@@ -21,7 +21,8 @@ export default function Footer() {
     { to: '/referral', label: t('nav.referral') },
     { to: '/dashboard/orders', label: t('dash.orders') },
     { to: '/legal/returns', label: t('ft.returns') },
-    { to: '/legal/terms', label: t('ft.terms') }
+    { to: '/legal/terms', label: t('ft.terms') },
+    { to: '/legal/privacy', label: t('ft.privacy') }
   ];
 
   const payBadges = [
@@ -117,6 +118,27 @@ export default function Footer() {
               ? 'নতুন অফার ও ক্যাশব্যাক আপডেট পেতে ফলো করুন।'
               : 'Follow for new offers and cashback updates.'}
           </p>
+        </div>
+      </div>
+
+      {/* ---- support strip: real numbers only if the admin set them ---- */}
+      <div className="container-app border-t border-white/10 py-5">
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-[11.5px] text-emerald-50/60">
+          <span className="font-bold text-emerald-50/85">{lang === 'bn' ? 'সাপোর্ট' : 'Support'}</span>
+          {String(site?.settings?.contact?.phone || '').trim() ? (
+            <a href={`tel:${String(site?.settings?.contact?.phone).replace(/\s/g, '')}`} className="font-semibold text-emerald-50/85 hover:text-white">
+              ☎ {String(site?.settings?.contact?.phone).trim()}
+            </a>
+          ) : (
+            <span>{lang === 'bn' ? 'ড্যাশবোর্ড ও অর্ডার পেজের মাধ্যমে' : 'Via your dashboard and order pages'}</span>
+          )}
+          <span className="text-emerald-50/45">
+            {lang === 'bn'
+              ? (site?.settings?.contact?.hours_bn || 'শনি–বৃহস্পতি, সকাল ১০টা – রাত ৮টা')
+              : (site?.settings?.contact?.hours_en || 'Sat–Thu, 10:00 AM – 8:00 PM')}
+          </span>
+          <Link to="/legal/terms" className="hover:text-white">{lang === 'bn' ? 'শর্তাবলী' : 'Terms'}</Link>
+          <Link to="/legal/privacy" className="hover:text-white">{lang === 'bn' ? 'গোপনীয়তা' : 'Privacy'}</Link>
         </div>
       </div>
 

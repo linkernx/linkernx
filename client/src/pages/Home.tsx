@@ -9,6 +9,8 @@ import { useSite } from '../lib/site';
 import { api, voucherValue } from '../lib/api';
 import { useFetch } from '../lib/useFetch';
 import ProductCard, { Product } from '../components/ProductCard';
+import HowCashbackWorks from '../components/HowCashbackWorks';
+import TrustSupport from '../components/TrustSupport';
 import { EmptyState, SectionHead, Spinner, ImageWithFallback } from '../components/ui';
 import { getRecent } from '../lib/store';
 
@@ -473,7 +475,10 @@ export default function Home() {
         </section>
       )}
 
+      {/* The honest explainer — shown whenever the how-it-works section is on */}
+      {byKey['howitworks'] && <HowCashbackWorks />}
       {byKey['howitworks'] && <HowItWorks />}
+      <TrustSupport className="container-app mt-10" />
       {byKey['newsletter'] && <Newsletter />}
     </div>
   );

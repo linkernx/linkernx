@@ -4,6 +4,7 @@ import { ChevronDown, SlidersHorizontal, X } from 'lucide-react';
 import { api, qs } from '../lib/api';
 import { useLang } from '../i18n';
 import { useSite } from '../lib/site';
+import HowCashbackWorks from '../components/HowCashbackWorks';
 import ProductCard, { Product } from '../components/ProductCard';
 import { EmptyState, Spinner, TypeBadge } from '../components/ui';
 
@@ -191,6 +192,9 @@ export default function Shop({ mode, categoryFromRoute, searchMode }: { mode: Mo
           )}
         </div>
       </div>
+
+      {/* cashback explainer on deal / store listing pages */}
+      <HowCashbackWorks variant="compact" className="mt-8" />
 
       {filterOpen && (
         <div className="fixed inset-0 z-[80] lg:hidden" role="dialog" aria-modal="true">

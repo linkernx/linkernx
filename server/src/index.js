@@ -566,15 +566,67 @@ const ORDER_STATUSES = ['pending_payment', 'payment_verification', 'confirmed', 
 app.get('/api/orders', requireUser, (req, res) => {
   const rows = db.prepare(`SELECT o.*, (SELECT SUM(qty) FROM order_items WHERE order_id = o.id) items_count
     FROM orders o WHERE o.user_id = ? ORDER BY o.created_at DESC`).all(req.user.id);
-  res.json(rows);
+  // Attach the cashback state so the customer can see exactly where their money is.
+  const wtx = db.prepare("SELECT source_id, amount, status FROM wallet_transactions WHERE user_id = ? AND source_type = 'direct'").all(req.user.id);
+  const byOrder = new Map(wtx.map(w => [w.source_id, w]));
+  const days = num(getSetting('return_period_days', 7), 7);
+  res.json(rows.map(o => ({ ...o, cashback_state: cashbackStateFor(o, byOrder.get(o.id), days) })));
 });
+
+/**
+ * Maps an order + its wallet entry onto the three customer-facing stages:
+ *   awaiting_delivery -> delivered (pending, inside return window) -> available
+ * Returns null when the order can never earn cashback (cancelled, or no cashback set).
+ */
+function cashbackStateFor(order, walletTx, returnDays) {
+  if (!order) return null;
+  if (['cancelled', 'refunded'].includes(order.status)) {
+    return { stage: 'cancelled', amount: 0, note_en: 'Cancelled orders earn no cashback.', note_bn: 'বাতিল অর্ডারে ক্যাশব্যাক হয় না।' };
+  }
+  const amount = walletTx ? num(walletTx.amount, 0) : 0;
+  if (order.status !== 'delivered') {
+    return {
+      stage: 'awaiting_delivery', amount,
+      eligible_at: null,
+      note_en: 'Cashback starts only after this order is delivered.',
+      note_bn: 'এই অর্ডার ডেলিভারি হওয়ার পরেই ক্যাশব্যাক শুরু হয়।'
+    };
+  }
+  const eligible = order.delivered_at ? addDays(order.delivered_at, returnDays) : null;
+  if (walletTx && walletTx.status === 'confirmed') {
+    return { stage: 'available', amount, eligible_at: eligible, note_en: 'Confirmed — available in your wallet.', note_bn: 'নিশ্চিত — আপনার ওয়ালেটে উপলব্ধ।' };
+  }
+  if (walletTx && walletTx.status === 'pending') {
+    return {
+      stage: 'return_window', amount, eligible_at: eligible,
+      note_en: `Pending until the ${returnDays}-day return window ends${eligible ? ` on ${String(eligible).slice(0, 10)}` : ''}.`,
+      note_bn: `${returnDays} দিনের রিটার্ন সময় শেষ হলে নিশ্চিত হবে${eligible ? ` (${String(eligible).slice(0, 10)})` : ''}।`
+    };
+  }
+  return {
+    stage: 'awaiting_delivery', amount: 0, eligible_at: eligible,
+    note_en: 'Delivery recorded — cashback will appear once the return window starts.',
+    note_bn: 'ডেলিভারি রেকর্ড হয়েছে — রিটার্ন সময় শুরু হলে ক্যাশব্যাক দেখা যাবে।'
+  };
+}
+
+function addDays(iso, days) {
+  try {
+    const d = new Date(String(iso).replace(' ', 'T') + (String(iso).includes('Z') ? '' : 'Z'));
+    if (isNaN(d.getTime())) return null;
+    d.setUTCDate(d.getUTCDate() + Number(days || 0));
+    return d.toISOString().replace('T', ' ').slice(0, 19);
+  } catch { return null; }
+}
 app.get('/api/orders/:code', requireUser, (req, res) => {
   const o = db.prepare('SELECT * FROM orders WHERE code = ? AND user_id = ?').get(req.params.code, req.user.id);
   if (!o) return res.status(404).json({ error: 'Order not found' });
   o.items = db.prepare('SELECT oi.*, p.slug, p.images FROM order_items oi JOIN products p ON p.id = oi.product_id WHERE oi.order_id = ?').all(o.id);
   o.items = o.items.map(i => ({ ...i, images: parseImages(i) }));
   o.payments = db.prepare('SELECT method,amount,trx_id,status,verified_at,created_at FROM payments WHERE order_id = ?').all(o.id);
-  o.cashback = db.prepare("SELECT amount,status FROM wallet_transactions WHERE source_type='direct' AND source_id=? AND user_id=?").get(o.id, req.user.id) || null;
+  const cb = db.prepare("SELECT amount,status FROM wallet_transactions WHERE source_type='direct' AND source_id=? AND user_id=?").get(o.id, req.user.id) || null;
+  o.cashback = cb;
+  o.cashback_state = cashbackStateFor(o, cb, num(getSetting('return_period_days', 7), 7));
   res.json(o);
 });
 
@@ -1420,7 +1472,86 @@ app.use('/uploads', express.static(UPLOAD_DIR));
 app.use('/banners', express.static(path.join(CLIENT_DIST, 'banners')));
 if (fs.existsSync(CLIENT_DIST)) {
   app.use(express.static(CLIENT_DIST));
-  app.get(/^\/(?!api|go|uploads|media).*/, (_req, res) => res.sendFile(path.join(CLIENT_DIST, 'index.html')));
+
+  /*
+   * SPA shell with per-page OpenGraph tags.
+   *
+   * Crawlers (Facebook, WhatsApp, Messenger, Slack) do not run JavaScript, so
+   * client-side tags would never be seen. We read the base index.html once and
+   * inject og/twitter tags for the requested product before sending it.
+   * Any unknown path still returns the app shell (200), so refreshing a deep
+   * link never 404s.
+   */
+  let indexHtml = '';
+  try { indexHtml = fs.readFileSync(path.join(CLIENT_DIST, 'index.html'), 'utf8'); } catch { indexHtml = ''; }
+
+  const esc = (v) => String(v == null ? '' : v)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+  const siteOrigin = (req) => `${req.protocol}://${req.get('host')}`;
+
+  function renderShell(req, res, og) {
+    if (!indexHtml) return res.status(500).send('Client build missing');
+    const origin = siteOrigin(req);
+    const tags = [
+      `<meta property="og:type" content="${esc(og.type || 'website')}" />`,
+      `<meta property="og:site_name" content="Linkernx" />`,
+      `<meta property="og:title" content="${esc(og.title)}" />`,
+      `<meta property="og:description" content="${esc(og.description)}" />`,
+      `<meta property="og:url" content="${esc(origin + req.originalUrl)}" />`,
+      og.image ? `<meta property="og:image" content="${esc(origin + og.image)}" />` : '',
+      og.image ? `<meta property="og:image:alt" content="${esc(og.title)}" />` : '',
+      `<meta name="twitter:card" content="${og.image ? 'summary_large_image' : 'summary'}" />`,
+      `<meta name="twitter:title" content="${esc(og.title)}" />`,
+      `<meta name="twitter:description" content="${esc(og.description)}" />`,
+      og.image ? `<meta name="twitter:image" content="${esc(origin + og.image)}" />` : '',
+      `<link rel="canonical" href="${esc(origin + req.originalUrl)}" />`,
+      `<title>${esc(og.title)}</title>`
+    ].filter(Boolean).join('\n    ');
+
+    // swap the default <title> out and inject our tags before </head>
+    const html = indexHtml
+      .replace(/<title>[\s\S]*?<\/title>/, '')
+      .replace('</head>', `    ${tags}\n  </head>`);
+    res.setHeader('Content-Type', 'text/html; charset=utf-8');
+    res.send(html);
+  }
+
+  const money = (n) => `৳${Number(n || 0).toLocaleString('en-US')}`;
+
+  app.get('/product/:slug', (req, res, next) => {
+    try {
+      const p = db.prepare("SELECT * FROM products WHERE slug = ? AND status = 'active'").get(req.params.slug);
+      if (!p) return next();
+      const imgs = parseImages(p);
+      const first = imgs[0] || '';
+      const desc = (p.desc_en || '').replace(/\s+/g, ' ').slice(0, 180);
+      renderShell(req, res, {
+        type: 'product',
+        title: `${p.name_en} — ${money(p.price)} | Linkernx`,
+        description: p.product_type === 'affiliate'
+          ? `${desc} Partner deal via ${p.merchant || 'Daraz'} — cashback is a share of the commission the merchant confirms, not a discount on the price.`
+          : `${desc} Cash on delivery. Delivery ${money(getSetting('delivery_dhaka', 80))} in Dhaka, ${money(getSetting('delivery_outside', 130))} outside Dhaka.`,
+        image: first
+      });
+    } catch { next(); }
+  });
+
+  app.get(/^\/(?!api|go|uploads|media).*/, (req, res) => {
+    const path_ = req.path;
+    const base = {
+      title: 'Linkernx — Shop Smart, Earn Cashback',
+      description: 'Bangladesh hybrid shopping platform: buy direct with cash on delivery, or shop Daraz partner deals and earn tracked cashback in your wallet.',
+      image: '/banners/hero-daraz-campaign.jpg',
+      type: 'website'
+    };
+    if (path_ === '/' || path_ === '') return renderShell(req, res, base);
+    if (path_.startsWith('/store')) return renderShell(req, res, { ...base, title: 'Linkernx Store — cash on delivery | Linkernx' });
+    if (path_.startsWith('/partner-deals')) return renderShell(req, res, { ...base, title: 'Daraz Partner Deals with cashback | Linkernx' });
+    if (path_.startsWith('/vouchers')) return renderShell(req, res, { ...base, title: 'Vouchers & offers | Linkernx' });
+    if (path_.startsWith('/products')) return renderShell(req, res, { ...base, title: 'All products | Linkernx' });
+    return renderShell(req, res, base);
+  });
 }
 
 /* global error handler */

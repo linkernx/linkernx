@@ -4,6 +4,7 @@ import { Package } from 'lucide-react';
 import { api, fmtDate } from '../../lib/api';
 import { useLang } from '../../i18n';
 import { EmptyState, Spinner, StatusChip } from '../../components/ui';
+import CashbackTracker from '../../components/CashbackTracker';
 
 export default function Orders() {
   const { t, lang, fmt } = useLang();
@@ -40,11 +41,16 @@ export default function Orders() {
                   <p className="text-[13.5px] font-extrabold text-forest-900">{o.code}</p>
                   <p className="text-[11px] text-slate-400">{fmtDate(o.created_at, lang)} · {o.items_count} {t('c.qty')}</p>
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   <span className="text-[13px] font-extrabold text-slate-800">{fmt(o.total)}</span>
                   <StatusChip status={o.status} />
                 </div>
               </div>
+              {o.cashback_state && (
+                <div className="mt-2 border-t border-slate-50 pt-2">
+                  <CashbackTracker state={o.cashback_state} compact />
+                </div>
+              )}
             </Link>
           ))}
         </div>

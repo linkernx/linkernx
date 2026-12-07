@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
-  ExternalLink, Heart, Minus, Plus, RotateCcw, ShieldCheck, ShoppingCart, Star, Store, Truck, Wallet
+  Clock, ExternalLink, Heart, Minus, Plus, RotateCcw, ShieldCheck, ShoppingCart, Star, Store, Truck, Wallet
 } from 'lucide-react';
 import { api } from '../lib/api';
 import { useLang } from '../i18n';
@@ -9,6 +9,7 @@ import { useAuth, useCart, useToast, useWishlist, pushRecent } from '../lib/stor
 import { ImageWithFallback, Price, Spinner, StatusChip, TypeBadge } from '../components/ui';
 import ProductCard, { Product } from '../components/ProductCard';
 import { useSite } from '../lib/site';
+import { specForSlug } from '../lib/specs';
 
 export interface ProductDetail extends Product {
   category: { slug: string; name_en: string; name_bn: string } | null;
@@ -26,6 +27,9 @@ export default function ProductPage() {
   const { push } = useToast();
   const nav = useNavigate();
   const site = useSite();
+  const dDhaka = site?.settings?.delivery_dhaka ?? 80;
+  const dOutside = site?.settings?.delivery_outside ?? 130;
+  const returnDays = site?.settings?.return_period_days ?? 7;
 
   const [p, setP] = useState<ProductDetail | null>(null);
   const [err, setErr] = useState(false);
@@ -34,6 +38,7 @@ export default function ProductPage() {
   const [variants, setVariants] = useState<Record<string, string>>({});
   const [related, setRelated] = useState<Product[]>([]);
   const [redirecting, setRedirecting] = useState(false);
+  const spec = specForSlug(p?.slug);
 
   useEffect(() => {
     setP(null); setErr(false); setImgIdx(0); setQty(1);
@@ -173,10 +178,33 @@ export default function ProductPage() {
                 </p>
                 <p className="mt-1.5 text-[11px] opacity-80">{t('p.priceNote')}</p>
               </div>
+              <div className="rounded-xl border border-slate-200 bg-white p-3.5">
+                <p className="mb-1.5 text-[11px] font-extrabold uppercase tracking-wide text-slate-500">
+                  {lang === 'bn' ? 'এই বাটনে যা হবে' : 'What this button does'}
+                </p>
+                <ul className="space-y-1 text-[11.5px] leading-snug text-slate-600">
+                  <li className="flex gap-1.5">
+                    <span className="mt-[3px] h-1 w-1 shrink-0 rounded-full bg-accent-500" />
+                    {lang === 'bn'
+                      ? 'আপনি লিংকারনেক্স ছেড়ে ডারাজের ওয়েবসাইটে যাবেন — কেনাকাটা সেখানেই শেষ হবে।'
+                      : 'You leave Linkernx and go to the Daraz website — the purchase happens there, not here.'}
+                  </li>
+                  <li className="flex gap-1.5">
+                    <span className="mt-[3px] h-1 w-1 shrink-0 rounded-full bg-accent-500" />
+                    {lang === 'bn'
+                      ? 'লিংকারনেক্স আপনার ক্লিক রেকর্ড করে, তারপর ক্যাশব্যাকের জন্য আলাদা সময়সূচি প্রযোজ্য।'
+                      : 'Linkernx records your click; cashback then follows a different timeline.'}
+                  </li>
+                </ul>
+              </div>
+
               <button onClick={goPartner} disabled={redirecting}
                 className="flex w-full items-center justify-center gap-2 rounded-xl bg-accent-500 px-6 py-3 text-sm font-bold text-white shadow-md transition hover:bg-accent-600 disabled:opacity-60">
-                <ExternalLink size={16} /> {redirecting ? t('c.loading') : t('c.shopAtPartner')}
+                <ExternalLink size={16} /> {redirecting ? t('c.loading') : (lang === 'bn' ? `ডারাজে যান (${p.merchant || 'Daraz'})` : `Continue to ${p.merchant || 'Daraz'}`)}
               </button>
+              <p className="text-center text-[10.5px] font-semibold text-accent-700">
+                {lang === 'bn' ? '↗ আপনি লিংকারনেক্স থেকে বেরিয়ে যাবেন' : '↗ Opens the merchant site — you are leaving Linkernx'}
+              </p>
               {!user && (
                 <p className="text-center text-[11px] font-semibold text-slate-500">🔒 {t('p.loginToEarn')}</p>
               )}
@@ -190,9 +218,31 @@ export default function ProductPage() {
           <div className="mt-5 space-y-2 border-t border-slate-100 pt-4 text-[12px] text-slate-600">
             {isDirect ? (
               <>
-                <p className="flex items-center gap-2"><Truck size={15} className="text-brand-600" /> {pick(p, 'delivery_info') || (lang === 'bn' ? '২–৬ দিনে ডেলিভারি' : 'Delivery in 2–6 days')}</p>
+                <p className="flex items-start gap-2">
+                  <Truck size={15} className="mt-0.5 shrink-0 text-brand-600" />
+                  <span>
+                    {lang === 'bn' ? 'ডেলিভারি চার্জ: ' : 'Delivery: '}
+                    <b>{fmt(dDhaka)}</b> {lang === 'bn' ? 'ঢাকায়' : 'inside Dhaka'} ·{' '}
+                    <b>{fmt(dOutside)}</b> {lang === 'bn' ? 'ঢাকার বাইরে' : 'outside Dhaka'}
+                  </span>
+                </p>
+                <p className="flex items-start gap-2">
+                  <Clock size={15} className="mt-0.5 shrink-0 text-brand-600" />
+                  <span>
+                    {lang === 'bn'
+                      ? 'ডেলিভারি সময়: ঢাকায় ২–৩ কর্মদিবস, বাইরে ৩–৫ কর্মদিবস'
+                      : 'Delivery time: 2–3 working days in Dhaka, 3–5 working days outside Dhaka'}
+                  </span>
+                </p>
+                <p className="flex items-start gap-2">
+                  <RotateCcw size={15} className="mt-0.5 shrink-0 text-brand-600" />
+                  <span>
+                    {lang === 'bn'
+                      ? `${returnDays} দিনের রিটার্ন/এক্সচেঞ্জ — পণ্য ক্ষতিগ্রস্ত, ত্রুটিপূর্ণ বা ভুল হলে। ক্যাশব্যাক ওই সময় শেষে নিশ্চিত হয়।`
+                      : `${returnDays}-day return or exchange if the item arrives damaged, defective or wrong. Cashback confirms after that window.`}
+                  </span>
+                </p>
                 <p className="flex items-center gap-2"><ShieldCheck size={15} className="text-brand-600" /> {t('p.secureCheckout')}</p>
-                <p className="flex items-center gap-2"><RotateCcw size={15} className="text-brand-600" /> {t('p.returnPolicy')}</p>
               </>
             ) : (
               <>
@@ -203,6 +253,62 @@ export default function ProductPage() {
           </div>
         </div>
       </div>
+
+      {/* size chart / dimensions */}
+      {spec && (
+        <div className="mt-6 rounded-2xl border border-slate-100 bg-white p-5 shadow-card">
+          <h2 className="mb-1 text-base font-extrabold text-slate-900">
+            {spec.kind === 'garment'
+              ? (lang === 'bn' ? 'সাইজ চার্ট (ইঞ্চি)' : 'Size chart (inches)')
+              : (lang === 'bn' ? 'মাপ ও বিবরণ' : 'Dimensions & details')}
+          </h2>
+          <p className="mb-3 text-[11.5px] text-slate-400">
+            {spec.kind === 'garment'
+              ? (lang === 'bn' ? 'চেস্ট = বগল থেকে বগল (সমতল), লেংথ = কাঁধ থেকে নিচ পর্যন্ত' : 'Chest = armpit to armpit (flat), Length = shoulder to hem')
+              : (lang === 'bn' ? 'নিচের মাপগুলো এই পণ্যের জন্য প্রযোজ্য' : 'Measurements below apply to this item')}
+          </p>
+
+          {spec.kind === 'garment' && spec.sizes ? (
+            <div className="table-wrap border-0 shadow-none">
+              <table className="table min-w-[380px]">
+                <thead>
+                  <tr>
+                    <th>{lang === 'bn' ? 'সাইজ' : 'Size'}</th>
+                    <th>{lang === 'bn' ? 'চেস্ট' : 'Chest'}</th>
+                    <th>{lang === 'bn' ? 'লেংথ' : 'Length'}</th>
+                    <th>{lang === 'bn' ? 'নোট' : 'Note'}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {spec.sizes.map(r => (
+                    <tr key={r.size}>
+                      <td className="font-extrabold text-slate-800">{r.size}</td>
+                      <td>{r.chest}&#8243;</td>
+                      <td>{r.length}&#8243;</td>
+                      <td className="text-[11.5px] text-slate-500">{r.note || '—'}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <dl className="grid gap-1.5 sm:grid-cols-2">
+              {(spec.dims || []).map(d => (
+                <div key={d.label} className="rounded-xl bg-slate-50 px-3 py-2">
+                  <dt className="text-[10px] font-bold uppercase tracking-wide text-slate-400">{d.label}</dt>
+                  <dd className="text-[12px] font-semibold text-slate-700">{d.value}</dd>
+                </div>
+              ))}
+            </dl>
+          )}
+
+          {(spec.fitNote_en || spec.fitNote_bn) && (
+            <p className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-[11.5px] leading-relaxed text-amber-800">
+              {lang === 'bn' ? spec.fitNote_bn : spec.fitNote_en}
+            </p>
+          )}
+        </div>
+      )}
 
       {/* description */}
       <div className="mt-8 rounded-2xl border border-slate-100 bg-white p-5 shadow-card">

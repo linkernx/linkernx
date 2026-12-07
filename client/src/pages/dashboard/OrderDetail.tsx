@@ -4,6 +4,7 @@ import { ArrowLeft, Clock, CreditCard, MapPin, Truck } from 'lucide-react';
 import { api, fmtDate } from '../../lib/api';
 import { useLang } from '../../i18n';
 import { ImageWithFallback, Spinner, StatusChip } from '../../components/ui';
+import CashbackTracker from '../../components/CashbackTracker';
 import { useSite } from '../../lib/site';
 
 const STEPS = ['payment_verification', 'confirmed', 'processing', 'shipped', 'delivered'];
@@ -80,6 +81,9 @@ export default function OrderDetail() {
               <div className="flex justify-between text-[14px] font-extrabold"><dt>{t('c.total')}</dt><dd className="text-forest-900">{fmt(o.total)}</dd></div>
             </dl>
           </section>
+
+          {/* three-stage tracker: delivered -> return window -> wallet */}
+          {o.cashback_state && <CashbackTracker state={o.cashback_state} />}
 
           {o.cashback && (
             <section className="rounded-2xl border border-emerald-100 bg-emerald-50/50 p-4">

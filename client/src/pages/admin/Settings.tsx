@@ -98,6 +98,41 @@ export default function Settings() {
         <section className="rounded-2xl border border-slate-100 bg-white p-4 shadow-card">
           <h2 className="mb-3 text-[13px] font-extrabold text-slate-900">{lang === 'bn' ? 'কনটেন্ট ও ডিসক্লোজার' : 'Content & disclosure'}</h2>
           <div className="space-y-2">
+            <div className="rounded-xl border border-emerald-100 bg-emerald-50/40 p-3">
+              <p className="mb-2 text-[11px] font-extrabold uppercase tracking-wide text-emerald-700">
+                {lang === 'bn' ? 'সাপোর্ট যোগাযোগ (ঐচ্ছিক)' : 'Support contact (optional)'}
+              </p>
+              <div className="grid gap-2 sm:grid-cols-3">
+                <Field label={lang === 'bn' ? 'ফোন নম্বর' : 'Phone number'}>
+                  <input className="input" inputMode="tel" placeholder={lang === 'bn' ? 'যেমন ০১৭…' : 'e.g. 017…'}
+                    value={s.contact?.phone || ''} onChange={e => setS({ ...s, contact: { ...s.contact, phone: e.target.value } })} />
+                </Field>
+                <Field label="WhatsApp">
+                  <input className="input" inputMode="tel" placeholder={lang === 'bn' ? 'ঐচ্ছিক' : 'optional'}
+                    value={s.contact?.whatsapp || ''} onChange={e => setS({ ...s, contact: { ...s.contact, whatsapp: e.target.value } })} />
+                </Field>
+                <Field label={lang === 'bn' ? 'ইমেইল' : 'Email'}>
+                  <input className="input" type="email" placeholder={lang === 'bn' ? 'ঐচ্ছিক' : 'optional'}
+                    value={s.contact?.email || ''} onChange={e => setS({ ...s, contact: { ...s.contact, email: e.target.value } })} />
+                </Field>
+              </div>
+              <div className="mt-2 grid gap-2 sm:grid-cols-2">
+                <Field label={lang === 'bn' ? 'সাপোর্ট সময় (ইংরেজি)' : 'Support hours (English)'}>
+                  <input className="input" placeholder="Sat–Thu, 10:00 AM – 8:00 PM"
+                    value={s.contact?.hours_en || ''} onChange={e => setS({ ...s, contact: { ...s.contact, hours_en: e.target.value } })} />
+                </Field>
+                <Field label={lang === 'bn' ? 'সাপোর্ট সময় (বাংলা)' : 'Support hours (Bangla)'}>
+                  <input className="input font-bangla" placeholder="শনি–বৃহস্পতি, সকাল ১০টা – রাত ৮টা"
+                    value={s.contact?.hours_bn || ''} onChange={e => setS({ ...s, contact: { ...s.contact, hours_bn: e.target.value } })} />
+                </Field>
+              </div>
+              <p className="mt-2 text-[10.5px] leading-relaxed text-emerald-700">
+                {lang === 'bn'
+                  ? 'খালি রাখলে সাইটে জাল নম্বর দেখানো হয় না — "ড্যাশবোর্ডের মাধ্যমে সাপোর্ট" লেখা থাকবে।'
+                  : 'Leave blank and the site shows "support via dashboard" rather than a fake number.'}
+              </p>
+            </div>
+
             <Field label="Affiliate disclosure (EN)"><textarea className="input" rows={4} value={s.affiliate_disclosure_en || ''} onChange={e => setS({ ...s, affiliate_disclosure_en: e.target.value })} /></Field>
             <Field label="Affiliate disclosure (BN)"><textarea className="input font-bangla" rows={4} value={s.affiliate_disclosure_bn || ''} onChange={e => setS({ ...s, affiliate_disclosure_bn: e.target.value })} /></Field>
             <Field label="Contact note (EN)"><textarea className="input" rows={2} value={s.contact?.support_note_en || ''} onChange={e => setS({ ...s, contact: { ...s.contact, support_note_en: e.target.value } })} /></Field>
