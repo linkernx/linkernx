@@ -11,6 +11,10 @@ import { useFetch } from '../lib/useFetch';
 import ProductCard, { Product } from '../components/ProductCard';
 import HowCashbackWorks from '../components/HowCashbackWorks';
 import TrustSupport from '../components/TrustSupport';
+import LimitedDrops from '../components/LimitedDrops';
+import ReceiptUploadForm from '../components/ReceiptUploadForm';
+import ReviewsSection from '../components/ReviewsSection';
+import FaqSection from '../components/FaqSection';
 import { EmptyState, SectionHead, Spinner, ImageWithFallback } from '../components/ui';
 import { getRecent } from '../lib/store';
 
@@ -478,6 +482,12 @@ export default function Home() {
       {/* The honest explainer — shown whenever the how-it-works section is on */}
       {byKey['howitworks'] && <HowCashbackWorks />}
       {byKey['howitworks'] && <HowItWorks />}
+      <LimitedDrops />
+      <section className="container-app py-6">
+        <ReceiptUploadForm />
+      </section>
+      <ReviewsSection />
+      <FaqSection />
       <TrustSupport className="container-app mt-10" />
       {byKey['newsletter'] && <Newsletter />}
     </div>

@@ -114,6 +114,7 @@ export default function Header() {
 
   const navLinks = [
     { to: '/store', label: t('nav.store') },
+    { to: '/stores', label: lang === 'bn' ? 'স্টোরসমূহ' : 'Stores' },
     { to: '/partner-deals', label: t('nav.partner') },
     { to: '/products', label: t('nav.all') },
     { to: '/cashback', label: t('nav.cashback') },

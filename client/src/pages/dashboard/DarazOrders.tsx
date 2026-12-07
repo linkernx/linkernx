@@ -4,6 +4,7 @@ import { AlertTriangle, ExternalLink, FileImage, ShieldCheck } from 'lucide-reac
 import { api, ApiError, fmtDate } from '../../lib/api';
 import { useLang } from '../../i18n';
 import { Field, Spinner, StatusChip } from '../../components/ui';
+import ReceiptUploadForm from '../../components/ReceiptUploadForm';
 
 export default function DarazOrders() {
   const { t, lang, fmt, pick } = useLang();
@@ -55,6 +56,7 @@ export default function DarazOrders() {
 
   return (
     <div className="space-y-4">
+      <ReceiptUploadForm onSuccess={load} />
       <div className="rounded-2xl border border-accent-200 bg-gradient-to-r from-accent-50 to-amber-50/70 p-5">
         <h1 className="flex items-center gap-2 text-lg font-extrabold text-accent-700"><ExternalLink size={18} /> {t('dr.title')}</h1>
         <p className="mt-1.5 max-w-2xl text-[12.5px] leading-relaxed text-slate-600">{t('dr.instructions')}</p>

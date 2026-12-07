@@ -35,6 +35,23 @@ export default function Referral() {
       </div>
 
       {data && (
+        <div className="grid grid-cols-3 gap-3">
+          <div className="rounded-2xl border border-slate-100 bg-white p-4 shadow-card">
+            <p className="text-[11px] font-bold uppercase tracking-wide text-slate-400">{lang === 'bn' ? 'ভিজিটর' : 'Visitors'}</p>
+            <p className="mt-1 text-2xl font-extrabold text-forest-900">{data.visitors ?? data.clicks ?? 0}</p>
+          </div>
+          <div className="rounded-2xl border border-slate-100 bg-white p-4 shadow-card">
+            <p className="text-[11px] font-bold uppercase tracking-wide text-slate-400">{lang === 'bn' ? 'সাইন-আপ' : 'Sign-ups'}</p>
+            <p className="mt-1 text-2xl font-extrabold text-forest-900">{data.referred_signups?.length ?? 0}</p>
+          </div>
+          <div className="rounded-2xl border border-slate-100 bg-white p-4 shadow-card">
+            <p className="text-[11px] font-bold uppercase tracking-wide text-slate-400">{lang === 'bn' ? 'রেফারেল আয় (৳৩০/প্রতি)' : 'Referral Earnings (৳30/ref)'}</p>
+            <p className="mt-1 text-2xl font-extrabold text-emerald-700">{fmt((data.referral_bonuses || []).reduce((sum: number, b: any) => sum + Number(b.amount || 0), 0))}</p>
+          </div>
+        </div>
+      )}
+
+      {data && (
         <div className={`rounded-2xl p-3.5 text-[12px] font-semibold ${data.eligible_referrer ? 'bg-emerald-50 text-emerald-800' : 'bg-amber-50 text-amber-800'}`}>
           {data.eligible_referrer ? '✓ ' + t('r.eligible') : '⚠ ' + t('r.notEligible')}
           <p className="mt-1 text-[11px] font-normal opacity-80">{t('r.eligibility')}</p>

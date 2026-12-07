@@ -14,6 +14,7 @@ export default function Wallet() {
   const site = useSite();
   const [data, setData] = useState<any | null>(null);
   const [tab, setTab] = useState<'wallet' | 'withdrawals'>('wallet');
+  const [stmtFilter, setStmtFilter] = useState<'all' | 'earned' | 'pending' | 'paid' | 'referral'>('all');
 
   useEffect(() => { api.get('/api/wallet').then(setData).catch(() => {}); }, []);
 
@@ -67,33 +68,59 @@ export default function Wallet() {
       </div>
 
       <section className="rounded-2xl border border-slate-100 bg-white shadow-card">
-        <h2 className="flex items-center gap-1.5 border-b border-slate-50 px-4 py-3 text-[14px] font-extrabold text-slate-900">
-          <HandCoins size={15} className="text-brand-600" /> {t('w.txHistory')}
-        </h2>
-        {!data ? <Spinner /> : data.transactions.length === 0 ? (
-          <p className="py-10 text-center text-[12.5px] text-slate-400">{t('dash.noWalletTx')}</p>
-        ) : (
-          <div className="table-wrap border-0 shadow-none">
-            <table className="table">
-              <thead><tr><th>{t('c.date')}</th><th>{t('w.source')}</th><th>{t('c.amount')}</th><th>{t('c.status')}</th></tr></thead>
-              <tbody>
-                {data.transactions.map((tx: any) => (
-                  <tr key={tx.id}>
-                    <td className="whitespace-nowrap text-[11px] text-slate-400">{fmtDate(tx.created_at, lang)}</td>
-                    <td>
-                      <p className="text-[12px] font-semibold text-slate-700">{sourceLabel(tx)}</p>
-                      {tx.note && <p className="text-[10px] text-slate-400">{tx.note}</p>}
-                    </td>
-                    <td className={`text-[13px] font-extrabold ${tx.source_type === 'withdrawal' ? 'text-red-600' : 'text-emerald-700'}`}>
-                      {tx.source_type === 'withdrawal' ? '−' : '+'}{fmt(Math.abs(tx.amount))}
-                    </td>
-                    <td><StatusChip status={tx.status} /></td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-50 px-4 py-3">
+          <h2 className="flex items-center gap-1.5 text-[14px] font-extrabold text-slate-900">
+            <HandCoins size={15} className="text-brand-600" /> {lang === 'bn' ? 'ওয়ালেট স্টেটমেন্ট' : 'Wallet Statement'}
+          </h2>
+          <div className="flex flex-wrap gap-1">
+            {([
+              ['all', lang === 'bn' ? 'সব' : 'All'],
+              ['earned', lang === 'bn' ? 'অর্জিত' : 'Earned'],
+              ['pending', lang === 'bn' ? 'পেন্ডিং' : 'Pending'],
+              ['paid', lang === 'bn' ? 'পরিশোধিত' : 'Paid'],
+              ['referral', lang === 'bn' ? 'রেফারেল বোনাস' : 'Referral bonus']
+            ] as const).map(([k, l]) => (
+              <button key={k} type="button" onClick={() => setStmtFilter(k)}
+                className={`rounded-lg px-2.5 py-1 text-[11px] font-bold ${stmtFilter === k ? 'bg-forest-900 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}`}>
+                {l}
+              </button>
+            ))}
           </div>
-        )}
+        </div>
+        {!data ? <Spinner /> : (() => {
+          const txs = (data.transactions || []).filter((tx: any) => {
+            if (stmtFilter === 'all') return true;
+            if (stmtFilter === 'referral') return tx.source_type === 'referral';
+            if (stmtFilter === 'pending') return tx.status === 'pending';
+            if (stmtFilter === 'paid') return tx.status === 'paid' || tx.source_type === 'withdrawal';
+            if (stmtFilter === 'earned') return tx.source_type !== 'withdrawal' && (tx.status === 'available' || tx.status === 'confirmed' || tx.status === 'approved');
+            return true;
+          });
+          return txs.length === 0 ? (
+            <p className="py-10 text-center text-[12.5px] text-slate-400">{t('dash.noWalletTx')}</p>
+          ) : (
+            <div className="table-wrap border-0 shadow-none">
+              <table className="table">
+                <thead><tr><th>{t('c.date')}</th><th>{t('w.source')}</th><th>{t('c.amount')}</th><th>{t('c.status')}</th></tr></thead>
+                <tbody>
+                  {txs.map((tx: any) => (
+                    <tr key={tx.id}>
+                      <td className="whitespace-nowrap text-[11px] text-slate-400">{fmtDate(tx.created_at, lang)}</td>
+                      <td>
+                        <p className="text-[12px] font-semibold text-slate-700">{sourceLabel(tx)}</p>
+                        {tx.note && <p className="text-[10px] text-slate-400">{tx.note}</p>}
+                      </td>
+                      <td className={`text-[13px] font-extrabold ${tx.source_type === 'withdrawal' ? 'text-red-600' : 'text-emerald-700'}`}>
+                        {tx.source_type === 'withdrawal' ? '−' : '+'}{fmt(Math.abs(tx.amount))}
+                      </td>
+                      <td><StatusChip status={tx.status} /></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          );
+        })()}
       </section>
       <p className="text-[11px] text-slate-400">{lang === 'bn' ? 'সর্বনিম্ন উইথড্র' : 'Minimum withdrawal'}: {fmt(site?.settings.min_withdrawal ?? 500)}</p>
       </>
