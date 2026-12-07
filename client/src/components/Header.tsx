@@ -124,26 +124,6 @@ export default function Header() {
 
   return (
     <>
-      {/* top promo strip */}
-      <div className="border-b border-emerald-100 bg-emerald-50 text-forest-900">
-        <div className="container-app flex h-8 items-center justify-between gap-2 text-[11px] font-medium">
-          <p className="min-w-0 flex-1 truncate opacity-90">
-            {/* Mobile gets the short version so nothing is cut off mid-word */}
-            <span className="sm:hidden">
-              {lang === 'bn' ? '🚚 ৳৮০ ঢাকায় · ৳১৩০ বাইরে' : '🚚 ৳80 Dhaka · ৳130 outside'}
-            </span>
-            <span className="hidden sm:inline">
-              {lang === 'bn' ? '🚚 ঢাকায় ৳৮০ · বাইরে ৳১৩০ · ক্যাশব্যাক সহ ডেলিভারি' : '🚚 Delivery ৳80 in Dhaka · ৳130 outside · Cashback on delivered orders'}
-            </span>
-          </p>
-          <div className="flex shrink-0 items-center gap-1" role="group" aria-label={t('nav.language')}>
-            <button onClick={() => setLang('en')} className={`rounded px-1.5 py-0.5 transition ${lang === 'en' ? 'bg-forest-900 font-bold text-white' : 'opacity-75 hover:opacity-100'}`}>English</button>
-            <span className="opacity-40">|</span>
-            <button onClick={() => setLang('bn')} className={`rounded px-1.5 py-0.5 font-bangla transition ${lang === 'bn' ? 'bg-forest-900 font-bold text-white' : 'opacity-75 hover:opacity-100'}`}>বাংলা</button>
-          </div>
-        </div>
-      </div>
-
       <header className="sticky top-0 z-40 border-b border-slate-100 bg-white/95 backdrop-blur">
         <div className="container-app flex h-16 items-center gap-2 sm:gap-4">
           <button className="rounded-lg p-2 text-slate-600 hover:bg-slate-100 lg:hidden" onClick={() => setMobileMenu(true)} aria-label={t('nav.menu')}>
@@ -152,6 +132,17 @@ export default function Header() {
           <Logo />
           <div className="hidden flex-1 md:block">{searchBar}</div>
           <div className="ml-auto flex items-center gap-0.5 sm:gap-1">
+            {/* Language toggle (moved here from the removed top strip):
+                one compact button showing the *other* language, so the
+                header row still fits on a narrow phone. Delivery charges
+                are shown at checkout, not in the header. */}
+            <button
+              onClick={() => setLang(lang === 'bn' ? 'en' : 'bn')}
+              className="shrink-0 rounded-lg border border-slate-200 px-2 py-1.5 text-[11px] font-bold text-slate-600 hover:bg-slate-100"
+              aria-label={t('nav.language')}
+            >
+              {lang === 'bn' ? 'EN' : 'বাংলা'}
+            </button>
             <div className="relative" ref={accountRef}>
               <button
                 onClick={() => setAccountOpen(o => !o)}
