@@ -589,7 +589,7 @@ export function notify(userId, title_en, title_bn, body_en, body_bn, link = null
 }
 
 /* ------------------------------------------------------------------ */
-/* FABRILIFE — partner store + 4 affiliate products                    */
+/* FABRILIFE — partner store + 12 affiliate products                   */
 /* Verified live 2026-12-07: FabriSquad affiliate, coupon LINKERNX10  */
 /* (10% off for customers, lifetime valid ONCE the account is          */
 /* activated — activation was still pending, "Account Inactive", on    */
@@ -597,6 +597,9 @@ export function notify(userId, title_en, title_bn, body_en, body_bn, link = null
 /* Commission flat 5% on fully delivered orders only. Product prices   */
 /* and og:image photo URLs were verified on fabrilife.com the same day;*/
 /* the images load with a RibhLife referer (no hotlink protection).    */
+/* First 4 added 2026-12-07 (commit 92051ad); 8 more added 2026-12-07  */
+/* evening after Huzaif asked for products from FabriLife too — all 8  */
+/* verified in stock on fabrilife.com/shop the same night.             */
 /* Used by seed() (fresh DBs) and migrateFabriLife() (live DB, every   */
 /* boot, idempotent — never touches existing rows).                    */
 /* ------------------------------------------------------------------ */
@@ -628,6 +631,62 @@ const FABRILIFE_PRODUCTS = [
     price: 2090, old: 2500, kind: 'hoodie',
     img: 'https://fabrilife.com/products/6937f40d7e7b8-square.jpg?v=2',
     url: 'https://fabrilife.com/product/73785-mens-premium-hoodie-driftstone'
+  },
+  {
+    slug: 'fabrilife-mens-premium-hoodie-frost-echo',
+    name_en: 'Mens Premium Hoodie - Frost Echo', name_bn: 'মেনস প্রিমিয়াম হুডি - ফ্রস্ট ইকো',
+    price: 2190, old: null, kind: 'hoodie',
+    img: 'https://fabrilife.com/products/6afd87a705b32-square.jpeg?v=20',
+    url: 'https://fabrilife.com/product/74287-mens-premium-hoodie-frost-echo'
+  },
+  {
+    slug: 'fabrilife-mens-premium-hoodie-froid-neige',
+    name_en: 'Mens Premium Hoodie - Froid Neige', name_bn: 'মেনস প্রিমিয়াম হুডি - ফ্রয়েড নেইজ',
+    price: 1750, old: 2400, kind: 'hoodie',
+    img: 'https://fabrilife.com/products/6ae99a17ef0c7-square.jpg?v=20',
+    url: 'https://fabrilife.com/product/74289-mens-premium-hoodie-froid-neige'
+  },
+  {
+    slug: 'fabrilife-mens-premium-hoodie-snow-circuit',
+    name_en: 'Mens Premium Hoodie - Snow Circuit', name_bn: 'মেনস প্রিমিয়াম হুডি - স্নো সার্কিট',
+    price: 1790, old: 2450, kind: 'hoodie',
+    img: 'https://fabrilife.com/products/6af02e71ee4f9-square.jpg?v=20',
+    url: 'https://fabrilife.com/product/74436-mens-premium-hoodie-snow-circuit'
+  },
+  {
+    slug: 'fabrilife-mens-premium-hoodie-winterbound',
+    name_en: 'Mens Premium Hoodie - Winterbound', name_bn: 'মেনস প্রিমিয়াম হুডি - উইন্টারবাউন্ড',
+    price: 1850, old: 2100, kind: 'hoodie',
+    img: 'https://fabrilife.com/products/693a68ade658a-square.png?v=20',
+    url: 'https://fabrilife.com/product/73787-mens-premium-hoodie-winterbound'
+  },
+  {
+    slug: 'fabrilife-mens-premium-hoodie-air-black',
+    name_en: 'Mens Premium Hoodie - Air Black', name_bn: 'মেনস প্রিমিয়াম হুডি - এয়ার ব্ল্যাক',
+    price: 2090, old: 2600, kind: 'hoodie',
+    img: 'https://fabrilife.com/products/6956896f2db42-square.jpg?v=20',
+    url: 'https://fabrilife.com/product/73789-mens-premium-hoodie-air-black'
+  },
+  {
+    slug: 'fabrilife-mens-premium-hoodie-metro-split',
+    name_en: 'Mens Premium Hoodie - Metro Split', name_bn: 'মেনস প্রিমিয়াম হুডি - মেট্রো স্প্লিট',
+    price: 1990, old: 2400, kind: 'hoodie',
+    img: 'https://fabrilife.com/products/68e5e88b9c458-square.jpg?v=20',
+    url: 'https://fabrilife.com/product/73604-mens-premium-hoodie-metro-split'
+  },
+  {
+    slug: 'fabrilife-mens-multi-shades-hoodie-maroon',
+    name_en: 'Mens Multi-Shades Hoodie - Maroon', name_bn: 'মেনস মাল্টি-শেডস হুডি - মেরুন',
+    price: 1690, old: 2000, kind: 'hoodie',
+    img: 'https://fabrilife.com/products/657468008793a-square.jpg?v=20',
+    url: 'https://fabrilife.com/product/72698-mens-multi-shades-hoodie-maroon'
+  },
+  {
+    slug: 'fabrilife-mens-multi-shades-hoodie-navy',
+    name_en: 'Mens Multi-Shades Hoodie - Navy', name_bn: 'মেনস মাল্টি-শেডস হুডি - নেভি',
+    price: 1690, old: 2000, kind: 'hoodie',
+    img: 'https://fabrilife.com/products/6927eab73f701-square.jpg?v=20',
+    url: 'https://fabrilife.com/product/72702-mens-multi-shades-hoodie-navy'
   }
 ];
 const fabDesc = kind => ({
@@ -952,7 +1011,7 @@ export function migrateBrand() {
 }
 
 /* ------------------------------------------------------------------ */
-/* FABRILIFE MIGRATION — add the FabriLife partner store + 4 products  */
+/* FABRILIFE MIGRATION — add the FabriLife partner store + 12 products */
 /* Runs on EVERY boot (seed() only runs on a fresh empty DB, so it can  */
 /* never add rows to the live database). Idempotent: INSERT ... WHERE   */
 /* NOT EXISTS on the unique slug, so it adds missing rows once and     */
