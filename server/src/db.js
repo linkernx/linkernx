@@ -855,10 +855,18 @@ export function migrateMensFashionVisible() {
 /* ------------------------------------------------------------------ */
 export function migrateRemoveDaraz() {
   try {
-    const del = db.prepare("DELETE FROM products WHERE merchant = 'Daraz'").run();
-    if (del.changes) console.log(`migrateRemoveDaraz: deleted ${del.changes} Daraz product(s)`);
+    // The owner's own test click on the book references that product via
+    // daraz_clicks.product_id (NOT NULL FK, no ON DELETE CASCADE), so the
+    // product DELETE would throw a foreign-key error and abort the whole
+    // migration. Remove only the click rows for the Daraz products first;
+    // clicks on other (e.g. FabriLife) products are untouched.
+    db.prepare("DELETE FROM daraz_clicks WHERE product_id IN (SELECT id FROM products WHERE merchant = 'Daraz')").run();
+    db.prepare("UPDATE book_requests SET product_id = NULL WHERE product_id IN (SELECT id FROM products WHERE merchant = 'Daraz')").run();
+    db.prepare("DELETE FROM products WHERE merchant = 'Daraz'").run();
     db.prepare("DELETE FROM affiliate_merchants WHERE slug = 'daraz'").run();
     db.prepare("UPDATE promotional_banners SET subtitle_en = REPLACE(subtitle_en, 'Daraz', 'FabriLife'), subtitle_bn = REPLACE(subtitle_bn, 'ডারাজ', 'ফ্যাব্রিলাইফ') WHERE subtitle_en LIKE '%Daraz%' OR subtitle_bn LIKE '%ডারাজ%'").run();
+    const left = db.prepare("SELECT COUNT(*) c FROM products WHERE merchant = 'Daraz'").get().c;
+    console.log(`migrateRemoveDaraz: Daraz products remaining after cleanup: ${left}`);
   } catch (e) { console.error('migrateRemoveDaraz error', e.message); }
 }
 
