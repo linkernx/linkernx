@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { ExternalLink, Heart, ShoppingCart, Star } from 'lucide-react';
+import { ExternalLink, Heart, Link2, Share2, ShoppingCart, Star, Store } from 'lucide-react';
 import { useLang } from '../i18n';
 import { useCart, useToast, useWishlist } from '../lib/store';
 import { CashbackChip, ImageWithFallback, Price, TypeBadge } from './ui';
@@ -40,6 +40,35 @@ export default function ProductCard({ p, compact }: { p: Product; compact?: bool
     e.preventDefault(); e.stopPropagation();
     const added = wish.toggle(p.id);
     push(added ? (lang === 'bn' ? 'উইশলিস্টে যোগ হয়েছে' : 'Added to wishlist') : (lang === 'bn' ? 'উইশলিস্ট থেকে সরানো হয়েছে' : 'Removed from wishlist'), 'info');
+  };
+
+  /* Shareable link for this product. Direct products link to their own page;
+     affiliate products link to /go/<slug> — the site's own tracked outbound
+     link, which logs the click server-side and then redirects to the
+     merchant. No merchant credentials are ever exposed. */
+  const shareUrl = `${window.location.origin}${isDirect ? `/product/${p.slug}` : `/go/${p.slug}`}`;
+  const copyText = async (text: string): Promise<boolean> => {
+    try { await navigator.clipboard.writeText(text); return true; } catch { /* fall through */ }
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      const ok = document.execCommand('copy');
+      document.body.removeChild(ta);
+      return ok;
+    } catch { return false; }
+  };
+  const copyLink = async (e: React.MouseEvent) => {
+    e.preventDefault(); e.stopPropagation();
+    push((await copyText(shareUrl)) ? t('c.copied') : t('c.copyFailed'));
+  };
+  const shareIt = async (e: React.MouseEvent) => {
+    e.preventDefault(); e.stopPropagation();
+    const title = pick(p, 'name');
+    if (navigator.share) {
+      try { await navigator.share({ title, text: title, url: shareUrl }); return; } catch { return; }
+    }
+    push((await copyText(shareUrl)) ? t('c.copied') : t('c.copyFailed'));
   };
 
   return (
@@ -94,7 +123,9 @@ export default function ProductCard({ p, compact }: { p: Product; compact?: bool
           </div>
         ) : (
           <div className="flex flex-wrap items-center gap-1">
-            <span className="chip bg-slate-100 text-slate-500">{p.merchant}</span>
+            <span className="chip bg-amber-50 text-amber-800 ring-1 ring-inset ring-amber-200">
+              <Store size={11} strokeWidth={2.5} /> {p.merchant}
+            </span>
             <span className="chip bg-accent-50 text-accent-700">💰 {t('p.commissionChip', { pct: p.affiliate_cashback_pct || 40 })}</span>
           </div>
         )}
@@ -114,6 +145,20 @@ export default function ProductCard({ p, compact }: { p: Product; compact?: bool
             <ExternalLink size={13} /> {t('c.shopAtPartner')}
           </Link>
         )}
+        <div className="mt-1.5 flex gap-1.5">
+          <button
+            onClick={copyLink}
+            className="flex flex-1 items-center justify-center gap-1 rounded-lg border border-slate-200 bg-white py-1.5 text-[11px] font-bold text-slate-600 transition hover:bg-slate-50 hover:text-forest-800"
+          >
+            <Link2 size={12} /> {t('c.copyLink')}
+          </button>
+          <button
+            onClick={shareIt}
+            className="flex flex-1 items-center justify-center gap-1 rounded-lg border border-slate-200 bg-white py-1.5 text-[11px] font-bold text-slate-600 transition hover:bg-slate-50 hover:text-forest-800"
+          >
+            <Share2 size={12} /> {t('c.share')}
+          </button>
+        </div>
       </div>
     </div>
   );

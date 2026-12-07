@@ -3,6 +3,7 @@ import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { ConfirmProvider } from './components/ConfirmDialog';
 import Header from './components/Header';
 import Footer from './components/Footer';
+import BottomNav from './components/BottomNav';
 import { DemoBanner, Spinner } from './components/ui';
 import { useAuth } from './lib/store';
 import { useLang } from './i18n';
@@ -22,6 +23,7 @@ import About from './pages/About';
 import Stores from './pages/Stores';
 import Help from './pages/Help';
 import Collections from './pages/Collections';
+import Books from './pages/Books';
 import NotFound from './pages/NotFound';
 
 /* customer dashboard */
@@ -95,6 +97,7 @@ export default function App() {
           <Route path="/about" element={<About />} />
           <Route path="/collections" element={<Collections />} />
           <Route path="/collections/:slug" element={<Collections />} />
+          <Route path="/books" element={<Books />} />
           <Route path="/partner-deals" element={<Shop mode="affiliate" />} />
           <Route path="/products" element={<Shop mode="all" />} />
           <Route path="/category/:slug" element={<Shop mode="all" categoryFromRoute />} />
@@ -136,6 +139,10 @@ export default function App() {
         </Routes>
       </main>
       {!isAdmin && <Footer />}
+      {/* Mobile bottom nav (sm and below only) + spacer so it never covers
+          the footer or page content on phones. */}
+      {!isAdmin && <BottomNav />}
+      {!isAdmin && <div className="h-14 shrink-0 sm:hidden" aria-hidden />}
     </div>
     </ConfirmProvider>
   );

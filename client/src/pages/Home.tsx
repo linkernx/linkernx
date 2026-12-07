@@ -17,6 +17,7 @@ import ReviewsSection from '../components/ReviewsSection';
 import FaqSection from '../components/FaqSection';
 import { EmptyState, SectionHead, Spinner, ImageWithFallback } from '../components/ui';
 import { getRecent } from '../lib/store';
+import { isBookProduct } from './Books';
 
 interface Banner {
   id: number; title_en: string; title_bn: string; subtitle_en: string; subtitle_bn: string;
@@ -365,6 +366,42 @@ function HowItWorks() {
   );
 }
 
+/* Smart collections — computed from the live catalogue, nothing invented.
+   Sections render only when they have real matching products. Like any
+   marketplace, a product may also appear in its usual rail above; that is
+   normal for collections (Rokomari does the same). */
+function SmartCollections() {
+  const { t } = useLang();
+  const [products, setProducts] = useState<Product[] | null>(null);
+  useEffect(() => {
+    api.get('/api/products')
+      .then(d => setProducts(((d.products || d || []) as Product[])))
+      .catch(() => setProducts([]));
+  }, []);
+  if (!products) return null;
+  const under200 = products.filter(p => Number(p.price || 0) < 200);
+  const bestDeals = products
+    .filter(p => Number(p.old_price || 0) > Number(p.price || 0))
+    .sort((a, b) => (1 - b.price / (b.old_price || b.price)) - (1 - a.price / (a.old_price || a.price)));
+  const books = products.filter(isBookProduct);
+  const sections = [
+    { key: 'under200', title: t('col.under200'), sub: t('col.under200Sub'), link: '/collections/under-200', items: under200 },
+    { key: 'bestDeals', title: t('col.bestDeals'), sub: t('col.bestDealsSub'), link: '/collections/best-deals', items: bestDeals },
+    { key: 'books', title: t('col.books'), sub: t('col.booksSub'), link: '/collections/books', items: books }
+  ].filter(s => s.items.length > 0);
+  if (!sections.length) return null;
+  return (
+    <>
+      {sections.map(s => (
+        <section key={s.key} className="container-app mt-10">
+          <SectionHead title={s.title} sub={s.sub} link={s.link} />
+          <HomeGrid items={s.items} />
+        </section>
+      ))}
+    </>
+  );
+}
+
 function Newsletter() {
   const { t, lang } = useLang();
   const [email, setEmail] = useState('');
@@ -513,6 +550,8 @@ export default function Home() {
           <HomeGrid items={partnerRail} />
         </section>
       )}
+
+      <SmartCollections />
 
       {customRails.filter(r => r.items.length > 0).map(({ sec, items }) => (
         <section key={sec.key} className="container-app mt-10">
