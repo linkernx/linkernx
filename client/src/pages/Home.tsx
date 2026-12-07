@@ -163,7 +163,7 @@ function TrustStrip() {
   const items = [
     { icon: BadgeCheck, t: 'home.trust1.t', d: 'home.trust1.d', to: '/how-it-works' },
     { icon: ShieldCheck, t: 'home.trust2.t', d: 'home.trust2.d', to: '/help' },
-    { icon: HandCoins, t: 'home.trust3.t', d: 'home.trust3.d', to: '/cashback' },
+    { icon: HandCoins, t: 'home.trust3.t', d: 'home.trust3.d', to: '/dashboard/wallet' },
     { icon: MapPin, t: 'home.trust4.t', d: 'home.trust4.d', to: '/about' }
   ];
   return (
@@ -188,7 +188,7 @@ function Shortcuts() {
   const items = [
     { to: '/store', icon: Store, label: t('nav.store'), bg: 'bg-forest-50 text-forest-800' },
     { to: '/partner-deals', icon: Flame, label: t('nav.partner'), bg: 'bg-accent-50 text-accent-700' },
-    { to: '/cashback', icon: HandCoins, label: t('nav.cashback'), bg: 'bg-emerald-50 text-emerald-700' },
+    { to: '/dashboard/wallet', icon: HandCoins, label: t('nav.cashback'), bg: 'bg-emerald-50 text-emerald-700' },
     { to: '/products?sort=popular', icon: Percent, label: t('nav.hot'), bg: 'bg-rose-50 text-rose-600' },
     { to: '/vouchers', icon: TicketPercent, label: t('nav.vouchers'), bg: 'bg-violet-50 text-violet-700' },
     { to: '/referral', icon: Users, label: t('nav.referral'), bg: 'bg-sky-50 text-sky-700' },
