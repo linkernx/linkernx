@@ -76,7 +76,6 @@ export default function BookRequests() {
       <div className="rounded-2xl border border-emerald-100 bg-emerald-50/60 p-4 sm:p-5">
         <h1 className="flex items-center gap-2 text-lg font-extrabold text-forest-900"><BookOpen size={18} className="text-brand-600" /> {t('br.myRequests')}</h1>
         <p className="mt-1.5 max-w-2xl text-[12.5px] leading-relaxed text-slate-600">{t('br.sub')}</p>
-        <p className="mt-2 text-[11.5px] font-semibold text-amber-700">⚠ {t('br.noPromise')}</p>
         <Link to="/books" className="mt-3 inline-block rounded-xl bg-forest-900 px-4 py-2 text-[12.5px] font-bold text-white hover:bg-forest-800">{t('br.requestCta')}</Link>
       </div>
 

@@ -90,7 +90,6 @@ export default function Books() {
           <li>{t('br.how2')}</li>
           <li>{t('br.how3')}</li>
         </ol>
-        <p className="mt-2 text-[11.5px] font-semibold text-amber-700">⚠ {t('br.noPromise')}</p>
 
         {!user ? (
           <p className="mt-4 rounded-xl bg-white px-4 py-3 text-[13px] font-semibold text-slate-600">

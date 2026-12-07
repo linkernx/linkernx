@@ -143,7 +143,6 @@ export const dict: Record<string, Entry> = {
   'br.how1': { en: 'Tell us the book title, author, and your mobile number.', bn: 'বইয়ের নাম, লেখক ও আপনার মোবাইল নম্বর জানান।' },
   'br.how2': { en: 'We check the bookstores and quote you a price and the cashback in your dashboard.', bn: 'আমরা বইয়ের দোকানগুলো চেক করে আপনার ড্যাশবোর্ডে দাম ও ক্যাশব্যাক জানাবো।' },
   'br.how3': { en: 'If you like the price and cashback, confirm and place your order.', bn: 'দাম ও ক্যাশব্যাক পছন্দ হলে কনফার্ম করে অর্ডার করুন।' },
-  'br.noPromise': { en: 'No price, delivery time or cashback can be given before we quote — the cashback will be told together with the price.', bn: 'দাম জানানোর আগে দাম, ডেলিভারি সময় বা ক্যাশব্যাক বলা যাবে না — দামের সাথেই ক্যাশব্যাক জানিয়ে দেওয়া হবে।' },
   'br.bookTitle': { en: 'Book title', bn: 'বইয়ের নাম' },
   'br.author': { en: 'Author', bn: 'লেখক' },
   'br.publisher': { en: 'Publisher', bn: 'প্রকাশক' },
