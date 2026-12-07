@@ -86,26 +86,6 @@ export default function Overview() {
                 </table>
               </div>
             </section>
-            <section className="min-w-0 rounded-2xl border border-slate-100 bg-white shadow-card">
-              <h2 className="border-b border-slate-50 px-4 py-3 text-[13px] font-extrabold text-slate-900">{t('a.recentSubs')}</h2>
-              <div className="table-wrap border-0 shadow-none">
-                <table className="table">
-                  <thead><tr><th>{t('dr.darazOrder')}</th><th>{t('c.name')}</th><th>{t('c.status')}</th></tr></thead>
-                  <tbody>
-                    {(d.recent_submissions || []).map((s: any) => (
-                      <tr key={s.id}>
-                        <td><Link to={`/admin/daraz-orders?q=${s.daraz_order_id}`} className="font-mono text-[11.5px] font-bold text-accent-600 hover:underline">{s.daraz_order_id}</Link></td>
-                        <td className="text-[12px] text-slate-600">{s.full_name}</td>
-                        <td><StatusChip status={s.status} /></td>
-                      </tr>
-                    ))}
-                    {(d.recent_submissions || []).length === 0 && (
-                      <tr><td colSpan={3} className="py-8 text-center text-[12px] text-slate-400">—</td></tr>
-                    )}
-                  </tbody>
-                </table>
-              </div>
-            </section>
           </div>
         </>
       )}

@@ -286,7 +286,7 @@ CREATE TABLE IF NOT EXISTS daraz_clicks (
   status TEXT NOT NULL DEFAULT 'recorded' CHECK (status IN ('recorded','converted','expired'))
 );
 
-/* Partner-store clicks from /go/:slug (e.g. /go/daraz). Kept separate from
+/* Partner-store clicks from /go/:slug (e.g. /go/fabrilife). Kept separate from
    daraz_clicks because a store click has no product_id. */
 CREATE TABLE IF NOT EXISTS store_clicks (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -484,7 +484,7 @@ addColumn('orders', 'sender_number', 'TEXT');
 addColumn('orders', 'advance_amount', 'REAL NOT NULL DEFAULT 0');
 addColumn('orders', 'payment_status', "TEXT NOT NULL DEFAULT 'pending_verification'");
 
-// Daraz sanity-check, budget collections, and real photo/video gallery fields on products
+// Price sanity-check, budget collections, and real photo/video gallery fields on products
 addColumn('products', 'checked_price_bdt', 'REAL');
 addColumn('products', 'checked_date', 'TEXT');
 addColumn('products', 'deal_note', 'TEXT');
@@ -703,8 +703,6 @@ export function seed() {
     /* suppliers + merchants */
     const sup = db.prepare('INSERT INTO suppliers(name,contact,note) VALUES(?,?,?)').run('Dhaka Winter Suppliers', 'Contact via admin', 'Primary winter goods supplier (demo seed)');
     db.prepare('INSERT INTO affiliate_merchants(name,slug,website,notes) VALUES(?,?,?,?)')
-      .run('Daraz', 'daraz', 'https://www.daraz.com.bd', 'Demo destination links use Daraz search URLs. Replace each product tracking_url with your own approved affiliate tracking link in Admin → Products.');
-    db.prepare('INSERT INTO affiliate_merchants(name,slug,website,notes) VALUES(?,?,?,?)')
       .run('FabriLife', 'fabrilife', 'https://fabrilife.com/r/LINKERNX10', 'FabriSquad affiliate — code LINKERNX10 (10% off for customers), flat 5% commission on fully delivered orders. Account activation pending as of 2026-12-07; the code works once FabriLife activates the account.');
 
     /* ---------------- DIRECT PRODUCTS ---------------- */
@@ -774,55 +772,6 @@ export function seed() {
         4.4 + (i % 4) * 0.1, 40 + i * 17, p.feat);
     });
 
-    /* ---------------- AFFILIATE PRODUCTS (Daraz) ---------------- */
-    const darazQ = q => `https://www.daraz.com.bd/catalog/?q=${encodeURIComponent(q)}`;
-    const aff = [
-      {
-        slug: 'lenovo-he05x-neckband', name_en: 'Lenovo HE05X Neckband', name_bn: 'লেনোভো HE05X নেকব্যান্ড',
-        desc_en: 'Bluetooth 5.0 magnetic neckband with up to 8 hours playtime, IPX5 water resistance and built-in mic. Check current price and seller on Daraz before buying.',
-        desc_bn: 'ব্লুটুথ ৫.০ ম্যাগনেটিক নেকব্যান্ড — ৮ ঘণ্টা পর্যন্ত প্লে-টাইম, IPX5 ওয়াটার রেজিস্ট্যান্স ও ইনবিল্ট মাইক। কেনার আগে ডারাজে বর্তমান দাম ও সেলার দেখে নিন।',
-        cat: 'mobile-accessories', price: 179, q: 'Lenovo HE05X Neckband', feat: 1
-      },
-      {
-        slug: 'laikou-spf50-sunscreen', name_en: 'LAIKOU SPF50 Sunscreen', name_bn: 'লাইকো SPF50 সানস্ক্রিন',
-        desc_en: 'SPF50 PA+++ facial sunscreen with a lightweight, non-greasy finish. Suitable for daily use. Verify pack size and seller on Daraz.',
-        desc_bn: 'SPF50 PA+++ ফেসিয়াল সানস্ক্রিন — হালকা, নন-গ্রিজি ফিনিশ। প্রতিদিন ব্যবহারের জন্য উপযোগী। প্যাক সাইজ ও সেলার ডারাজে যাচাই করুন।',
-        cat: 'beauty-care', price: 157, q: 'LAIKOU SPF50 sunscreen', feat: 1
-      },
-      {
-        slug: 't900-ultra-2-smart-watch', name_en: 'T900 Ultra 2 Smart Watch', name_bn: 'T900 আল্ট্রা ২ স্মার্ট ওয়াচ',
-        desc_en: 'Smart watch with Bluetooth calling, multiple sports modes and wireless charging case. Check included straps and warranty on Daraz.',
-        desc_bn: 'স্মার্ট ওয়াচ — ব্লুটুথ কলিং, একাধিক স্পোর্টস মোড ও ওয়্যারলেস চার্জিং কেস। স্ট্র্যাপ ও ওয়ারেন্টি ডারাজে দেখে নিন।',
-        cat: 'electronics', price: 599, q: 'T900 Ultra 2 Smart Watch', feat: 1
-      },
-      {
-        slug: 'laikou-sakura-sunscreen', name_en: 'Laikou Japan Sakura Sunscreen', name_bn: 'লাইকো জাপান সাকুরা সানস্ক্রিন',
-        desc_en: 'Sakura-infused sunscreen lotion popular for daily wear. Verify authenticity and expiry date with the seller on Daraz.',
-        desc_bn: 'সাকুরা সমৃদ্ধ সানস্ক্রিন লোশন, প্রতিদিন ব্যবহারে জনপ্রিয়। ডারাজে সেলারের সাথে আসল ও মেয়াদ যাচাই করুন।',
-        cat: 'beauty-care', price: 205, q: 'Laikou Japan Sakura Sunscreen', feat: 0
-      },
-      {
-        slug: 'premium-cotton-winter-hoodie', img: '/products/premium-cotton-winter-hoodie.svg', name_en: 'Premium Cotton Winter Hoodie', name_bn: 'প্রিমিয়াম কটন শীতকালীন হুডি',
-        desc_en: 'Cotton-blend fleece hoodie for winter, available in multiple sizes and colors on Daraz. Confirm size chart with the seller.',
-        desc_bn: 'শীতের জন্য কটন-ব্লেন্ড ফ্লিস হুডি, ডারাজে একাধিক সাইজ ও রঙে পাওয়া যায়। সাইজ চার্ট সেলারের সাথে নিশ্চিত করুন।',
-        cat: 'winter-collection', price: 410, q: 'Premium Cotton Winter Hoodie', feat: 0
-      },
-      {
-        slug: 'before-the-coffee-gets-cold', img: '/products/before-the-coffee-gets-cold.svg', name_en: 'Before the Coffee Gets Cold (Book)', name_bn: 'বিফোর দ্য কফি গেটস কোল্ড (বই)',
-        desc_en: "Toshikazu Kawaguchi's beloved novel about a Tokyo café where guests can travel in time. Check edition and language on Daraz.",
-        desc_bn: 'তশিকাজু কাওয়াগুচির প্রিয় উপন্যাস — টোকিওর এক ক্যাফে যেখানে অতিথিরা সময় ভ্রমণ করতে পারেন। ডারাজে সংস্করণ ও ভাষা দেখে নিন।',
-        cat: 'books', price: 78, q: 'Before the Coffee Gets Cold book', feat: 1
-      }
-    ];
-    const insAff = db.prepare(`INSERT INTO products(slug,product_type,name_en,name_bn,desc_en,desc_bn,category_id,images,price,stock,variants,delivery_info_en,delivery_info_bn,status,merchant,original_url,tracking_url,subid_param,est_commission,cashback_eligible,rating,sold,featured)
-      VALUES(?,?,?,?,?,?,?,?,?,0,'[]',?,?, 'active','Daraz',?,?,NULL,NULL,'manual_verification',?,?,?)`);
-    aff.forEach((p, i) => {
-      const url = darazQ(p.q);
-      insAff.run(p.slug, 'affiliate', p.name_en, p.name_bn, p.desc_en, p.desc_bn, catId(p.cat), JSON.stringify([p.img || `/products/${p.slug}.jpg`]), p.price,
-        'Delivery, returns and warranty are handled by Daraz and the seller.',
-        'ডেলিভারি, রিটার্ন ও ওয়ারেন্টি ডারাজ এবং সেলার পরিচালনা করে।',
-        url, url, 4.3 + (i % 3) * 0.2, 120 + i * 63, p.feat);
-    });
 
     /* ---------------- AFFILIATE PRODUCTS (FabriLife) ---------------- */
     const insFab = db.prepare(`INSERT INTO products(slug,product_type,name_en,name_bn,desc_en,desc_bn,category_id,images,price,old_price,stock,variants,delivery_info_en,delivery_info_bn,status,merchant,original_url,tracking_url,subid_param,est_commission,cashback_eligible,rating,sold,featured)
@@ -860,8 +809,8 @@ export function seed() {
     const insBan = db.prepare('INSERT INTO promotional_banners(title_en,title_bn,subtitle_en,subtitle_bn,image,link,cta_en,cta_bn,sort_order) VALUES(?,?,?,?,?,?,?,?,?)');
     insBan.run('Winter Comfort Sale', 'শীতের আরামদায়ক সেল', 'Up to 20% off winter essentials — plus cashback on every delivered order.',
       'শীতের প্রয়োজনীয় সামগ্রীতে ২০% পর্যন্ত ছাড় — সাথে প্রতিটি ডেলিভারি অর্ডারে ক্যাশব্যাক।', '/banners/hero-winter.svg', '/store', 'Shop Winter Deals', 'শীতের ডিল দেখুন', 0);
-    insBan.run('Partner Deals with Cashback', 'ক্যাশব্যাকসহ পার্টনার ডিল', 'Shop at Daraz through RibhLife and earn up to 40% of the confirmed commission.',
-      'রিবহলাইফের মাধ্যমে ডারাজে কেনাকাটা করুন এবং নিশ্চিত কমিশনের ৪০% পর্যন্ত ক্যাশব্যাক নিন।', '/banners/hero-partner.svg', '/partner-deals', 'Explore Partner Deals', 'পার্টনার ডিল দেখুন', 1);
+    insBan.run('Partner Deals with Cashback', 'ক্যাশব্যাকসহ পার্টনার ডিল', 'Shop at FabriLife through RibhLife and earn up to 40% of the confirmed commission.',
+      'রিবহলাইফের মাধ্যমে ফ্যাব্রিলাইফে কেনাকাটা করুন এবং নিশ্চিত কমিশনের ৪০% পর্যন্ত ক্যাশব্যাক নিন।', '/banners/hero-partner.svg', '/partner-deals', 'Explore Partner Deals', 'পার্টনার ডিল দেখুন', 1);
 
     /* ---------------- VOUCHERS ---------------- */
     const insV = db.prepare(`INSERT INTO vouchers(code,title_en,title_bn,desc_en,desc_bn,discount_pct,discount_amount,max_discount,min_spend,expires_at)
@@ -879,7 +828,7 @@ export function seed() {
   return { seeded: true };
 }
 
-export const bootstrapDb = () => { seed(); migrateBrand(); migrateFabriLife(); migrateEmailVerified(); migrateMensFashionVisible(); migrateSupportEmail(); };
+export const bootstrapDb = () => { seed(); migrateBrand(); migrateFabriLife(); migrateEmailVerified(); migrateMensFashionVisible(); migrateSupportEmail(); migrateRemoveDaraz(); };
 
 /* ------------------------------------------------------------------ */
 /* MEN'S FASHION VISIBILITY — the category was hidden (visible=0) when  */
@@ -892,6 +841,25 @@ export function migrateMensFashionVisible() {
   try {
     db.prepare("UPDATE categories SET visible = 1 WHERE slug = 'mens-fashion' AND visible = 0").run();
   } catch (e) { console.error('migrateMensFashionVisible error', e.message); }
+}
+
+/* ------------------------------------------------------------------ */
+/* DARAZ REMOVAL — the owner removed the Daraz affiliate program on     */
+/* 2026-12-07 because Daraz payouts need a bank account he does not    */
+/* have. Deletes the 6 Daraz affiliate products and the Daraz merchant  */
+/* row, and rewrites the "Partner Deals" banner text to FabriLife.      */
+/* Idempotent: DELETE/UPDATE only touch rows that still mention Daraz,  */
+/* so it is a no-op on the second boot. Runs on EVERY boot. The         */
+/* daraz_* audit tables are kept for history (they hold 0 submissions   */
+/* and 1 test click). Orphaned /media rows are left alone.              */
+/* ------------------------------------------------------------------ */
+export function migrateRemoveDaraz() {
+  try {
+    const del = db.prepare("DELETE FROM products WHERE merchant = 'Daraz'").run();
+    if (del.changes) console.log(`migrateRemoveDaraz: deleted ${del.changes} Daraz product(s)`);
+    db.prepare("DELETE FROM affiliate_merchants WHERE slug = 'daraz'").run();
+    db.prepare("UPDATE promotional_banners SET subtitle_en = REPLACE(subtitle_en, 'Daraz', 'FabriLife'), subtitle_bn = REPLACE(subtitle_bn, 'ডারাজ', 'ফ্যাব্রিলাইফ') WHERE subtitle_en LIKE '%Daraz%' OR subtitle_bn LIKE '%ডারাজ%'").run();
+  } catch (e) { console.error('migrateRemoveDaraz error', e.message); }
 }
 
 /* ------------------------------------------------------------------ */

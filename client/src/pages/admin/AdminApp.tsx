@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Link, NavLink, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import {
   ArrowRightLeft, BadgeDollarSign, Bell, BookOpen, ChartNoAxesColumn, ClipboardCheck, ExternalLink,
-  FileSpreadsheet, Gift, HandCoins, Home, LayoutGrid, Menu, MousePointerClick, Package,
+  Gift, HandCoins, Home, LayoutGrid, Menu, MousePointerClick, Package,
   ScrollText, Settings, ShieldCheck, Store, Tags, Users, X
 } from 'lucide-react';
 import { useLang } from '../../i18n';
@@ -13,15 +13,12 @@ import Products from './Products';
 import Categories from './Categories';
 import Orders from './Orders';
 import BookRequests from './BookRequests';
-import DarazSubmissions from './DarazSubmissions';
-import DarazReports from './DarazReports';
 import Cashback from './Cashback';
 import Customers from './Customers';
 import Withdrawals from './Withdrawals';
 import Content from './Content';
 import SettingsPage from './Settings';
 import Logs from './Logs';
-import Clicks from './Clicks';
 
 /* Never show a blank white page inside /admin again. */
 function AdminNotFound() {
@@ -48,7 +45,7 @@ export default function AdminApp() {
   const [open, setOpen] = useState(false);
   const loc = useLocation();
 
-  /* Exactly the nine sections an admin needs — nothing extra. */
+  /* Exactly the eight sections an admin needs — nothing extra. */
   const nav = [
     { to: '/admin', end: true, icon: Home, label: t('a.dashboard') },
     { to: '/admin/products', icon: Package, label: t('a.products') },
@@ -56,7 +53,6 @@ export default function AdminApp() {
     { to: '/admin/book-requests', icon: BookOpen, label: t('a.bookRequests') },
     { to: '/admin/customers', icon: Users, label: t('a.customers') },
     { to: '/admin/cashback', icon: HandCoins, label: t('a.cashback') },
-    { to: '/admin/daraz-reports', icon: FileSpreadsheet, label: t('a.darazReports') },
     { to: '/admin/content', icon: LayoutGrid, label: t('a.contentBannersVouchers') },
     { to: '/admin/settings', icon: Settings, label: t('a.settings') }
   ];
@@ -116,7 +112,6 @@ export default function AdminApp() {
             <Route index element={<Overview />} />
             <Route path="orders" element={<Orders />} />
             <Route path="book-requests" element={<BookRequests />} />
-            <Route path="daraz-reports" element={<DarazReports />} />
             <Route path="cashback" element={<Cashback />} />
             <Route path="customers" element={<Customers />} />
             {/* Products and Categories & Suppliers are two tabs of one screen */}
@@ -131,8 +126,6 @@ export default function AdminApp() {
 
             {/* Sections that were merged into tabs still work as URLs, so old
                 bookmarks and links land on the right tab instead of an error. */}
-            <Route path="clicks" element={<Navigate to="/admin/daraz-reports" replace />} />
-            <Route path="daraz-orders" element={<Navigate to="/admin/daraz-reports" replace />} />
             <Route path="withdrawals" element={<Navigate to="/admin/cashback" replace />} />
             <Route path="reports" element={<Navigate to="/admin/cashback" replace />} />
             <Route path="logs" element={<Navigate to="/admin/settings" replace />} />

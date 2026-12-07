@@ -23,7 +23,7 @@ interface P {
 const empty = {
   name_en: '', name_bn: '', desc_en: '', desc_bn: '', product_type: 'direct', category_id: '',
   images: '', supplier_id: '', supplier_cost: '', price: '', old_price: '', stock: '0', cashback: '0',
-  variantsText: '', delivery_info_en: '', delivery_info_bn: '', status: 'active', merchant: 'Daraz',
+  variantsText: '', delivery_info_en: '', delivery_info_bn: '', status: 'active', merchant: 'FabriLife',
   original_url: '', tracking_url: '', subid_param: '', est_commission: '', cashback_eligible: 'manual_verification', featured: false
 };
 
@@ -93,7 +93,7 @@ export default function Products() {
       old_price: p.old_price ?? '', stock: String(p.stock), cashback: String(p.cashback),
       variantsText: (p.variants || []).map(v => `${v.name}: ${v.options.join(', ')}`).join('\n'),
       delivery_info_en: p.delivery_info_en || '', delivery_info_bn: p.delivery_info_bn || '', status: p.status,
-      merchant: p.merchant || 'Daraz', original_url: p.original_url || '', tracking_url: p.tracking_url || '',
+      merchant: p.merchant || 'FabriLife', original_url: p.original_url || '', tracking_url: p.tracking_url || '',
       subid_param: p.subid_param || '', est_commission: p.est_commission ?? '', cashback_eligible: p.cashback_eligible,
       featured: !!p.featured
     });

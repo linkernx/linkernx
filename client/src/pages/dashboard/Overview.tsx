@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, ExternalLink, MailWarning, Package, Wallet } from 'lucide-react';
+import { ArrowRight, MailWarning, Package, Wallet } from 'lucide-react';
 import { api, fmtDate } from '../../lib/api';
 import { useLang } from '../../i18n';
 import { useAuth } from '../../lib/store';
@@ -10,11 +10,9 @@ export default function Overview() {
   const { t, lang, fmt } = useLang();
   const { user } = useAuth();
   const [orders, setOrders] = useState<any[] | null>(null);
-  const [stats, setStats] = useState<any>(null);
 
   useEffect(() => {
     api.get('/api/orders').then(setOrders).catch(() => setOrders([]));
-    api.get('/api/daraz-stats').then(setStats).catch(() => {});
   }, []);
 
   const cards = [
@@ -72,32 +70,6 @@ export default function Overview() {
               ))}
             </ul>
           )}
-        </section>
-
-        <section className="rounded-2xl border border-slate-100 bg-white p-4 shadow-card">
-          <div className="mb-3 flex items-center justify-between">
-            <h2 className="text-[14px] font-extrabold text-slate-900">{t('dash.darazTracking')}</h2>
-            <Link to="/dashboard/daraz-tracking" className="text-[12px] font-bold text-accent-600 hover:underline">{t('c.viewAll')} →</Link>
-          </div>
-          {!stats ? <Spinner /> : (
-            <div className="grid grid-cols-3 gap-2">
-              {[
-                { l: t('dr.submittedOrders'), v: stats.submitted_orders },
-                { l: t('dr.pendingVerification'), v: stats.pending_verification },
-                { l: t('dr.underReview'), v: stats.under_review },
-                { l: t('dr.confirmedOrders'), v: stats.confirmed_orders },
-                { l: t('dr.creditedCashback'), v: fmt(stats.credited_cashback) }
-              ].map(x => (
-                <div key={x.l} className="rounded-xl bg-slate-50 p-2.5">
-                  <p className="text-[14px] font-extrabold text-slate-800">{x.v}</p>
-                  <p className="text-[9.5px] font-semibold leading-tight text-slate-400">{x.l}</p>
-                </div>
-              ))}
-            </div>
-          )}
-          <Link to="/dashboard/daraz-orders" className="mt-3 flex items-center justify-center gap-1.5 rounded-xl bg-accent-500 py-2.5 text-[12.5px] font-bold text-white hover:bg-accent-600">
-            <ExternalLink size={13} /> {t('dr.submit')}
-          </Link>
         </section>
       </div>
     </div>

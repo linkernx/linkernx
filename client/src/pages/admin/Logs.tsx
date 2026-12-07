@@ -57,20 +57,6 @@ export default function Logs({ reports }: { reports?: boolean }) {
                 </div>
               </section>
             </div>
-            {/* Only render when there is data — an empty card reads as "broken" */}
-            {rep.affiliate.submissions_by_status.length > 0 && (
-              <section className="mt-4 rounded-2xl border border-slate-100 bg-white shadow-card">
-                <h2 className="border-b border-slate-50 px-4 py-3 text-[13px] font-extrabold">{lang === 'bn' ? 'ডারাজ সাবমিশন স্ট্যাটাস' : 'Daraz submissions by status'}</h2>
-                <table className="table">
-                  <thead><tr><th>{t('c.status')}</th><th>Count</th></tr></thead>
-                  <tbody>
-                    {rep.affiliate.submissions_by_status.map((r: any) => (
-                      <tr key={r.status}><td className="text-[12px]">{r.status.replaceAll('_', ' ')}</td><td className="text-[12px] font-bold">{r.c}</td></tr>
-                    ))}
-                  </tbody>
-                </table>
-              </section>
-            )}
           </>
         )}
       </div>

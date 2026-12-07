@@ -18,26 +18,15 @@ interface DropItem {
 
 const DROPS: DropItem[] = [
   {
-    id: 'drop-daraz-12',
-    storeSlug: 'daraz',
-    title_en: 'Daraz Electronics & Fashion — Up to 12% Cashback',
-    title_bn: 'দারাজ ইলেকট্রনিক্স ও ফ্যাশন — সর্বোচ্চ ১২% ক্যাশব্যাক',
-    badge_en: '12% Cashback',
-    badge_bn: '১২% ক্যাশব্যাক',
-    note_en: 'Copy link & shop via Daraz, then submit your Order ID.',
-    note_bn: 'লিংক কপি করে দারাজে শপিং করুন এবং অর্ডার আইডি জমা দিন।',
+    id: 'drop-fabrilife-10',
+    storeSlug: 'fabrilife',
+    title_en: 'FabriLife Premium Fashion — Extra 10% Off + Cashback',
+    title_bn: 'ফ্যাব্রিলাইফ প্রিমিয়াম ফ্যাশন — অতিরিক্ত ১০% ছাড় + ক্যাশব্যাক',
+    badge_en: '10% OFF · Code LINKERNX10',
+    badge_bn: '১০% ছাড় · কোড LINKERNX10',
+    note_en: 'Shop FabriLife with code LINKERNX10 for 10% off, plus cashback on delivered orders.',
+    note_bn: 'LINKERNX10 কোডে ফ্যাব্রিলাইফে ১০% ছাড় নিন, সাথে ডেলিভারি অর্ডারে ক্যাশব্যাক।',
     hoursLeft: 18
-  },
-  {
-    id: 'drop-ajkerdeal-15',
-    storeSlug: 'ajkerdeal',
-    title_en: 'AjkerDeal Lifestyle & Gadgets — Up to 15% Cashback',
-    title_bn: 'আজকেরডিল লাইফস্টাইল ও গ্যাজেট — সর্বোচ্চ ১৫% ক্যাশব্যাক',
-    badge_en: '15% Cashback',
-    badge_bn: '১৫% ক্যাশব্যাক',
-    note_en: 'Limited-window boosted rate on eligible AjkerDeal orders.',
-    note_bn: 'সীমিত সময়ের জন্য আজকেরডিলে বর্ধিত ক্যাশব্যাক রেট।',
-    hoursLeft: 9
   },
   {
     id: 'drop-foodpanda-10',
@@ -46,8 +35,8 @@ const DROPS: DropItem[] = [
     title_bn: 'ফুডপান্ডা খাবার ও পান্ডামার্ট — সর্বোচ্চ ১০% ক্যাশব্যাক',
     badge_en: '10% Cashback',
     badge_bn: '১০% ক্যাশব্যাক',
-    note_en: 'Upload your order receipt screenshot after delivery.',
-    note_bn: 'ডেলিভারির পর অর্ডারের রসিদের স্ক্রিনশট আপলোড করুন।',
+    note_en: 'Order via Foodpanda through RibhLife and keep your receipt.',
+    note_bn: 'রিবহলাইফের মাধ্যমে ফুডপান্ডায় অর্ডার করুন এবং রসিদ সংরক্ষণ করুন।',
     hoursLeft: 6
   }
 ];

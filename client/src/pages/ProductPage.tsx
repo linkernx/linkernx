@@ -92,7 +92,7 @@ export default function ProductPage() {
     window.location.href = '/go/' + p.slug;
   };
 
-  /* Copy / Share live on the detail page only (Daraz-style), not on the
+  /* Copy / Share live on the detail page only (detail-page only), not on the
      product card. Direct products share their own page; affiliate products
      share /go/<slug> — the tracked outbound link (login gate + click
      logging unchanged). */
@@ -237,7 +237,7 @@ export default function ProductPage() {
               <div className="rounded-xl border border-accent-200 bg-accent-50 p-3.5 text-[12px] leading-relaxed text-accent-800">
                 <p className="flex items-start gap-1.5 font-semibold">
                   <ExternalLink size={14} className="mt-0.5 shrink-0" />
-                  {t('p.affiliateNotice', { m: p.merchant || 'Daraz' })}
+                  {t('p.affiliateNotice', { m: p.merchant || 'FabriLife' })}
                 </p>
                 <p className="mt-1.5 text-[11px] opacity-80">{t('p.priceNote')}</p>
               </div>
@@ -249,8 +249,8 @@ export default function ProductPage() {
                   <li className="flex gap-1.5">
                     <span className="mt-[3px] h-1 w-1 shrink-0 rounded-full bg-accent-500" />
                     {lang === 'bn'
-                      ? `আপনি রিবহলাইফ ছেড়ে ${p.merchant || 'Daraz'}-এর ওয়েবসাইটে যাবেন — কেনাকাটা সেখানেই শেষ হবে।`
-                      : `You leave RibhLife and go to the ${p.merchant || 'Daraz'} website — the purchase happens there, not here.`}
+                      ? `আপনি রিবহলাইফ ছেড়ে ${p.merchant || 'FabriLife'}-এর ওয়েবসাইটে যাবেন — কেনাকাটা সেখানেই শেষ হবে।`
+                      : `You leave RibhLife and go to the ${p.merchant || 'FabriLife'} website — the purchase happens there, not here.`}
                   </li>
                   <li className="flex gap-1.5">
                     <span className="mt-[3px] h-1 w-1 shrink-0 rounded-full bg-accent-500" />
@@ -261,7 +261,7 @@ export default function ProductPage() {
                 </ul>
               </div>
 
-              {/* Daraz Sanity-Check Card */}
+              {/* Price-check card */}
               <div className="rounded-xl border border-sky-200 bg-sky-50/60 p-3.5 text-[12px]">
                 <p className="font-extrabold text-sky-900">
                   {lang === 'bn' ? '✓ RibhLife স্যানিটি-চেক' : '✓ RibhLife Sanity-Check'}
@@ -285,7 +285,7 @@ export default function ProductPage() {
 
               <button onClick={goPartner} disabled={redirecting}
                 className="flex w-full items-center justify-center gap-2 rounded-xl bg-accent-500 px-6 py-3 text-sm font-bold text-white shadow-md transition hover:bg-accent-600 disabled:opacity-60">
-                <ExternalLink size={16} /> {redirecting ? t('c.loading') : (lang === 'bn' ? `${p.merchant || 'Daraz'}-এ যান` : `Continue to ${p.merchant || 'Daraz'}`)}
+                <ExternalLink size={16} /> {redirecting ? t('c.loading') : (lang === 'bn' ? `${p.merchant || 'FabriLife'}-এ যান` : `Continue to ${p.merchant || 'FabriLife'}`)}
               </button>
               <p className="text-center text-[10.5px] font-semibold text-accent-700">
                 {lang === 'bn' ? '↗ আপনি রিবহলাইফ থেকে বেরিয়ে যাবেন' : '↗ Opens the merchant site — you are leaving RibhLife'}
@@ -299,7 +299,7 @@ export default function ProductPage() {
             </div>
           )}
 
-          {/* Copy / Share — detail page only (Daraz-style) */}
+          {/* Copy / Share — detail page only (detail-page only) */}
           <div className="mt-4 flex gap-2">
             <button
               onClick={copyLink}
@@ -431,7 +431,7 @@ export default function ProductPage() {
           currentAvailable={user?.wallet?.available || 0}
           affiliate={!isDirect}
           affiliatePct={pct}
-          merchant={p.merchant || 'Daraz'}
+          merchant={p.merchant || 'FabriLife'}
         />
         <ResellerCalculator
           productName={pick(p, 'name')}

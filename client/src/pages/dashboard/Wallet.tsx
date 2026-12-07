@@ -22,7 +22,7 @@ export default function Wallet() {
 
   const sourceLabel = (tx: any) => {
     if (tx.source_type === 'direct') return lang === 'bn' ? `অর্ডার ${tx.source?.code || ''}` : `Order ${tx.source?.code || ''}`;
-    if (tx.source_type === 'affiliate') return lang === 'bn' ? `ডারাজ অর্ডার ${tx.source?.daraz_order_id || ''}` : `Daraz order ${tx.source?.daraz_order_id || ''}`;
+    if (tx.source_type === 'affiliate') return lang === 'bn' ? `পার্টনার অর্ডার ${tx.source?.daraz_order_id || ''}` : `Partner order ${tx.source?.daraz_order_id || ''}`;
     if (tx.source_type === 'referral') return lang === 'bn' ? 'রেফারেল বোনাস' : 'Referral bonus';
     if (tx.source_type === 'withdrawal') return lang === 'bn' ? `উইথড্র → ${tx.source?.method || ''}` : `Withdrawal → ${tx.source?.method || ''}`;
     return tx.source_type;

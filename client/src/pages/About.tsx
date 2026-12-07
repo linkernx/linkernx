@@ -33,8 +33,8 @@ export default function About() {
           </h2>
           <p className="mt-1 text-[12.5px] leading-relaxed text-slate-600">
             {lang === 'bn'
-              ? 'দারাজসহ যাচাইকৃত পার্টনার স্টোরে কেনাকাটা করুন — কেনাকাটা মার্চেন্ট সাইটেই শেষ হয়, আর ক্যাশব্যাক আসে যাচাইকৃত কমিশনের একটি অংশ হিসেবে।'
-              : 'Shop at verified partner stores like Daraz — the purchase happens on the merchant site, and cashback comes as a share of the verified commission.'}
+              ? 'ফ্যাব্রিলাইফসহ যাচাইকৃত পার্টনার স্টোরে কেনাকাটা করুন — কেনাকাটা মার্চেন্ট সাইটেই শেষ হয়, আর ক্যাশব্যাক আসে যাচাইকৃত কমিশনের একটি অংশ হিসেবে।'
+              : 'Shop at verified partner stores like FabriLife — the purchase happens on the merchant site, and cashback comes as a share of the verified commission.'}
           </p>
         </div>
         <div className="rounded-2xl border border-slate-100 bg-white p-5 shadow-card">

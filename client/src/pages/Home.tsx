@@ -12,7 +12,6 @@ import ProductCard, { Product } from '../components/ProductCard';
 import HowCashbackWorks from '../components/HowCashbackWorks';
 import TrustSupport from '../components/TrustSupport';
 import LimitedDrops from '../components/LimitedDrops';
-import ReceiptUploadForm from '../components/ReceiptUploadForm';
 import ReviewsSection from '../components/ReviewsSection';
 import FaqSection from '../components/FaqSection';
 import { EmptyState, SectionHead, Spinner, ImageWithFallback } from '../components/ui';
@@ -578,9 +577,6 @@ export default function Home() {
       {byKey['howitworks'] && <HowCashbackWorks />}
       {byKey['howitworks'] && <HowItWorks />}
       <LimitedDrops />
-      <section className="container-app py-6">
-        <ReceiptUploadForm />
-      </section>
       <ReviewsSection />
       <FaqSection />
       <TrustSupport className="container-app mt-10" />

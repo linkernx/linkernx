@@ -119,7 +119,7 @@ export default function Shop({ mode, categoryFromRoute, searchMode }: { mode: Mo
           <p className="label">{t('shop.merchant')}</p>
           <select value={filters.merchant} onChange={e => set('merchant', e.target.value)} className="input py-1.5 text-[13px]">
             <option value="">{t('c.all')}</option>
-            <option value="Daraz">Daraz</option>
+            <option value="FabriLife">FabriLife</option>
           </select>
         </div>
       )}

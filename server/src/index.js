@@ -205,7 +205,7 @@ setInterval(() => { try { settle(); } catch (e) { console.error('settle error', 
 const parseImages = p => { try { return JSON.parse(p.images || '[]'); } catch { return []; } };
 /* Photo provenance label: a product counts as an "actual" (real) photo only
    when at least one image was uploaded to this site (/media/ or /uploads/).
-   Supplier illustrations and Daraz images stay labelled "supplier". */
+   Partner-store illustrations stay labelled "supplier". */
 const mediaLabel = (images) => (Array.isArray(images) && images.some(im => typeof im === 'string' && (im.startsWith('/media/') || im.startsWith('/uploads/')))) ? 'actual' : 'supplier';
 const parseVariants = p => { try { return JSON.parse(p.variants || '[]'); } catch { return []; } };
 
@@ -360,15 +360,13 @@ app.post('/api/newsletter', (req, res) => {  const email = String(req.body?.emai
 /* ---------------- /go/[slug] — tracked affiliate redirect ----------------
    Two kinds of destination share this route:
    - an affiliate PRODUCT slug -> its tracking_url, logged in daraz_clicks;
-   - a partner STORE slug (daraz, rokomari, ...) -> the store homepage,
+   - a partner STORE slug (fabrilife, rokomari, ...) -> the store homepage,
      logged in store_clicks.
    Both require sign-in (login gate for signed-out visitors) so the click
    can be linked to a customer account. */
 const PARTNER_STORE_URLS = {
-  daraz: ['Daraz', 'https://www.daraz.com.bd'],
   fabrilife: ['FabriLife', 'https://fabrilife.com/r/LINKERNX10'],
   rokomari: ['Rokomari', 'https://www.rokomari.com'],
-  ajkerdeal: ['AjkerDeal', 'https://ajkerdeal.com'],
   othoba: ['Othoba', 'https://www.othoba.com'],
   foodpanda: ['Foodpanda', 'https://www.foodpanda.com.bd'],
   chaldal: ['Chaldal', 'https://chaldal.com']
@@ -703,88 +701,6 @@ app.get('/api/wallet', requireUser, (req, res) => {
     return { ...t, source };
   });
   res.json({ summary, transactions: enriched });
-});
-
-/* ================================================================== */
-/* CUSTOMER — DARAZ CLICKS, ORDER SUBMISSIONS, TRACKING                */
-/* ================================================================== */
-app.get('/api/daraz-clicks', requireUser, (req, res) => {
-  res.json(db.prepare('SELECT * FROM daraz_clicks WHERE customer_id = ? ORDER BY clicked_at DESC LIMIT 100').all(req.user.id));
-});
-
-app.get('/api/daraz-stats', requireUser, (req, res) => {
-  const uid = req.user.id;
-  const clicks = db.prepare('SELECT COUNT(*) c FROM daraz_clicks WHERE customer_id = ?').get(uid).c;
-  const byStatus = db.prepare('SELECT status, COUNT(*) c, SUM(COALESCE(cashback_amount,0)) cb FROM daraz_order_submissions WHERE user_id = ? GROUP BY status').all(uid);
-  const get = s => byStatus.find(r => r.status === s)?.c || 0;
-  const cashbackConfirmed = db.prepare(`SELECT COALESCE(SUM(amount),0) s FROM wallet_transactions WHERE user_id=? AND source_type='affiliate' AND status IN ('confirmed','paid')`).get(uid).s;
-  const cashbackPending = db.prepare(`SELECT COALESCE(SUM(amount),0) s FROM wallet_transactions WHERE user_id=? AND source_type='affiliate' AND status='pending'`).get(uid).s;
-  res.json({
-    total_clicks: clicks,
-    submitted_orders: byStatus.reduce((s, r) => s + r.c, 0),
-    pending_verification: get('pending_verification') + get('submitted'),
-    under_review: get('under_review'),
-    confirmed_orders: get('commission_confirmed') + get('cashback_approved') + get('cashback_credited'),
-    approved_cashback: db.prepare(`SELECT COALESCE(SUM(cashback_amount),0) s FROM daraz_order_submissions WHERE user_id=? AND status IN ('cashback_approved','cashback_credited')`).get(uid).s,
-    credited_cashback: cashbackConfirmed,
-    pending_cashback: cashbackPending,
-    rejected: get('rejected') + get('cancelled') + get('unable_to_verify'),
-    status_breakdown: byStatus
-  });
-});
-
-app.post('/api/daraz-orders', requireUser, (req, res) => {
-  const { daraz_order_id, product_id, click_code, purchase_date, screenshot, customer_note } = req.body || {};
-  const orderId = String(daraz_order_id || '').trim();
-  if (!orderId || orderId.length < 5 || orderId.length > 60) return res.status(400).json({ error: 'Enter a valid Daraz Order ID' });
-  const dup = db.prepare('SELECT id FROM daraz_order_submissions WHERE UPPER(daraz_order_id) = ?').get(orderId.toUpperCase());
-  if (dup) return res.status(409).json({ error: 'This Daraz Order ID has already been submitted. Duplicate submissions are not allowed.' });
-
-  let click = null;
-  if (click_code) {
-    click = db.prepare('SELECT * FROM daraz_clicks WHERE click_code = ? AND customer_id = ?').get(String(click_code).trim(), req.user.id);
-  }
-  let screenshotPath = null;
-  if (screenshot && typeof screenshot === 'string' && screenshot.startsWith('data:image/')) {
-    const m = screenshot.match(/^data:image\/(png|jpe?g|webp);base64,(.+)$/);
-    if (!m) return res.status(400).json({ error: 'Screenshot must be PNG/JPG/WebP' });
-    const buf = Buffer.from(m[2], 'base64');
-    if (buf.length > 2 * 1024 * 1024) return res.status(400).json({ error: 'Screenshot must be under 2 MB' });
-    const name = `shot_${req.user.id}_${Date.now()}_${crypto.randomBytes(4).toString('hex')}.${m[1] === 'jpeg' ? 'jpg' : m[1]}`;
-    fs.writeFileSync(path.join(UPLOAD_DIR, name), buf);
-    screenshotPath = `uploads/${name}`;
-  }
-  let pid = num(product_id) || null;
-  if (!pid && click) pid = click.product_id;
-  const info = db.prepare(`INSERT INTO daraz_order_submissions(user_id,daraz_order_id,click_id,product_id,purchase_date,screenshot_path,customer_note)
-    VALUES(?,?,?,?,?,?,?)`).run(req.user.id, orderId, click ? click.id : null, pid,
-    purchase_date || null, screenshotPath, customer_note ? String(customer_note).slice(0, 800) : null);
-  if (click) db.prepare("UPDATE daraz_clicks SET status='converted' WHERE id=?").run(click.id);
-  notify(req.user.id, 'Daraz order submitted', 'ডারাজ অর্ডার জমা হয়েছে',
-    `Order ${orderId} received. Status: Pending Verification. Our team will verify the commission before any cashback is approved.`,
-    `অর্ডার ${orderId} পাওয়া গেছে। স্ট্যাটাস: যাচাই পেন্ডিং। ক্যাশব্যাক অনুমোদনের আগে আমাদের টিম কমিশন যাচাই করবে।`, '/dashboard/daraz-orders');
-  res.json({ ok: true, id: info.lastInsertRowid, status: 'pending_verification' });
-});
-
-app.get('/api/daraz-orders', requireUser, (req, res) => {
-  const rows = db.prepare(`SELECT s.*, c.click_code, c.clicked_at, p.slug, p.name_en, p.name_bn
-    FROM daraz_order_submissions s
-    LEFT JOIN daraz_clicks c ON c.id = s.click_id
-    LEFT JOIN products p ON p.id = s.product_id
-    WHERE s.user_id = ? ORDER BY s.submitted_at DESC`).all(req.user.id);
-  res.json(rows);
-});
-
-app.get('/api/daraz-orders/:id/screenshot', requireUser, (req, res) => {
-  const s = db.prepare('SELECT * FROM daraz_order_submissions WHERE id = ?').get(num(req.params.id));
-  if (!s) return res.status(404).send('Not found');
-  const isOwner = s.user_id === req.user.id;
-  const isAdmin = db.prepare('SELECT role FROM users WHERE id=?').get(req.user.id)?.role === 'admin';
-  if (!isOwner && !isAdmin) return res.status(403).send('Forbidden');
-  if (!s.screenshot_path) return res.status(404).send('No screenshot');
-  const fp = path.join(__dirname, '..', s.screenshot_path);
-  if (!fs.existsSync(fp)) return res.status(404).send('File missing');
-  res.sendFile(fp);
 });
 
 /* ================================================================== */
@@ -1258,146 +1174,6 @@ app.get('/api/admin/clicks', requireAdmin, (req, res) => {
   res.json(db.prepare(`SELECT c.*, u.full_name, u.email FROM daraz_clicks c JOIN users u ON u.id=c.customer_id WHERE ${where.join(' AND ')} ORDER BY c.clicked_at DESC LIMIT 300`).all(...args));
 });
 
-/* ---------- daraz submissions & verification ---------- */
-const SUB_STATUSES = ['submitted', 'pending_verification', 'under_review', 'commission_confirmed', 'cashback_approved', 'cashback_credited', 'rejected', 'cancelled', 'commission_reversed', 'unable_to_verify'];
-app.get('/api/admin/daraz-orders', requireAdmin, (req, res) => {
-  const { status, q } = req.query;
-  const where = ['1=1']; const args = [];
-  if (status) { where.push('s.status = ?'); args.push(status); }
-  if (q) { where.push('(s.daraz_order_id LIKE ? OR u.full_name LIKE ? OR u.email LIKE ? OR u.id = ?)'); const l = `%${q}%`; args.push(l, l, l, num(q, -1)); }
-  res.json(db.prepare(`SELECT s.*, u.full_name, u.email, c.click_code, p.name_en product_name
-    FROM daraz_order_submissions s JOIN users u ON u.id=s.user_id
-    LEFT JOIN daraz_clicks c ON c.id=s.click_id LEFT JOIN products p ON p.id=s.product_id
-    WHERE ${where.join(' AND ')} ORDER BY s.submitted_at DESC LIMIT 300`).all(...args));
-});
-app.get('/api/admin/daraz-orders/:id', requireAdmin, (req, res) => {
-  const s = db.prepare(`SELECT s.*, u.full_name, u.email, u.mobile, c.click_code, c.product_price click_price, c.destination_url, p.name_en product_name
-    FROM daraz_order_submissions s JOIN users u ON u.id=s.user_id
-    LEFT JOIN daraz_clicks c ON c.id=s.click_id LEFT JOIN products p ON p.id=s.product_id WHERE s.id=?`).get(num(req.params.id));
-  if (!s) return res.status(404).json({ error: 'Not found' });
-  s.logs = db.prepare(`SELECT l.*, a.full_name admin_name FROM daraz_verification_logs l JOIN users a ON a.id=l.admin_id WHERE l.submission_id=? ORDER BY l.created_at DESC`).all(s.id);
-  s.report_rows = db.prepare('SELECT * FROM daraz_conversion_reports WHERE matched_submission_id=? OR daraz_order_id=? ORDER BY id DESC').all(s.id, s.daraz_order_id);
-  res.json(s);
-});
-app.post('/api/admin/daraz-orders/:id/action', requireAdmin, (req, res) => {
-  const { action, commission, note } = req.body || {};
-  const s = db.prepare('SELECT * FROM daraz_order_submissions WHERE id=?').get(num(req.params.id));
-  if (!s) return res.status(404).json({ error: 'Not found' });
-  const pct = num(getSetting('affiliate_cashback_pct', 40), 40);
-  const map = { under_review: 'under_review', rejected: 'rejected', cancelled: 'cancelled', unable_to_verify: 'unable_to_verify', commission_reversed: 'commission_reversed' };
-  const run = db.transaction(() => {
-    let newStatus = map[action];
-    let verifiedCommission = s.verified_commission;
-    let cashbackAmount = s.cashback_amount;
-
-    if (action === 'commission_confirmed') {
-      const c = Math.round(num(commission) * 100) / 100;
-      if (!(c > 0)) throw Object.assign(new Error('Enter the verified eligible commission amount'), { http: 400 });
-      verifiedCommission = c;
-      cashbackAmount = Math.round(c * pct) / 100;
-      newStatus = 'commission_confirmed';
-    } else if (action === 'cashback_approved') {
-      if (!s.verified_commission || s.verified_commission <= 0) throw Object.assign(new Error('Confirm the eligible commission before approving cashback'), { http: 400 });
-      newStatus = 'cashback_approved';
-      walletCredit(s.user_id, 'affiliate', s.id, s.cashback_amount, 'pending', `Daraz cashback for order ${s.daraz_order_id} (approved, awaiting credit)`);
-    } else if (action === 'cashback_credited') {
-      if (s.status !== 'cashback_approved') throw Object.assign(new Error('Approve cashback before marking it credited'), { http: 400 });
-      newStatus = 'cashback_credited';
-      walletSetStatus('affiliate', s.id, s.user_id, 'confirmed');
-    } else if (!newStatus) {
-      throw Object.assign(new Error('Unknown action'), { http: 400 });
-    }
-
-    db.prepare('UPDATE daraz_order_submissions SET status=?, verified_commission=?, cashback_amount=?, admin_note=COALESCE(?,admin_note), verified_by=?, verified_at=datetime(\'now\') WHERE id=?')
-      .run(newStatus, verifiedCommission, cashbackAmount, note || null, req.user.id, s.id);
-    db.prepare('INSERT INTO daraz_verification_logs(submission_id,admin_id,previous_status,new_status,verification_note) VALUES(?,?,?,?,?)')
-      .run(s.id, req.user.id, s.status, newStatus, note || null);
-
-    if (['rejected', 'cancelled', 'unable_to_verify', 'commission_reversed'].includes(newStatus)) {
-      const existing = db.prepare("SELECT status FROM wallet_transactions WHERE source_type='affiliate' AND source_id=? AND user_id=?").get(s.id, s.user_id);
-      if (existing) walletSetStatus('affiliate', s.id, s.user_id, existing.status === 'confirmed' ? 'reversed' : 'rejected');
-    }
-    const messages = {
-      under_review: ['Under review', 'পর্যালোচনাধীন'], commission_confirmed: ['Commission confirmed', 'কমিশন নিশ্চিত'],
-      cashback_approved: ['Cashback approved', 'ক্যাশব্যাক অনুমোদিত'], cashback_credited: ['Cashback credited', 'ক্যাশব্যাক ক্রেডিট হয়েছে'],
-      rejected: ['Submission rejected', 'সাবমিশন বাতিল'], cancelled: ['Submission cancelled', 'সাবমিশন বাতিল'],
-      unable_to_verify: ['Unable to verify', 'যাচাই করা সম্ভব হয়নি'], commission_reversed: ['Commission reversed', 'কমিশন রিভার্স হয়েছে']
-    };
-    const [en, bn] = messages[newStatus] || ['Status updated', 'স্ট্যাটাস আপডেট'];
-    notify(s.user_id, en, bn, `Daraz Order ${s.daraz_order_id}: ${en}. ${note ? 'Note: ' + note : ''}`, `ডারাজ অর্ডার ${s.daraz_order_id}: ${bn}।`, '/dashboard/daraz-orders');
-  });
-  try { run(); } catch (e) { return res.status(e.http || 500).json({ error: e.message }); }
-  audit(req.user.id, 'daraz.submission.' + action, 'daraz_submission', s.id, { from: s.status, commission: commission ?? null, note: note || null });
-  const fresh = db.prepare('SELECT * FROM daraz_order_submissions WHERE id=?').get(s.id);
-  res.json({ ok: true, status: fresh.status, cashback_amount: fresh.cashback_amount });
-});
-
-/* ---------- daraz report import ---------- */
-const REPORT_FIELDS = ['daraz_order_id', 'product_id', 'product_name', 'sub_id', 'order_date', 'order_status', 'sales_amount', 'commission'];
-function classifyRow(row) {
-  const rid = String(row.daraz_order_id || '').trim();
-  if (!rid) return { match_status: 'unable_to_verify', reason: 'No Order ID in report row — cannot match a customer automatically.' };
-  const sub = db.prepare('SELECT s.* FROM daraz_order_submissions s WHERE UPPER(s.daraz_order_id) = ?').get(rid.toUpperCase());
-  if (sub) return { match_status: 'matched', submission: sub };
-  let subIdNote = null;
-  if (row.sub_id) {
-    const click = db.prepare('SELECT * FROM daraz_clicks WHERE click_code = ?').get(String(row.sub_id).trim());
-    if (click) subIdNote = 'Sub-ID matches internal Click ID, but no customer Order ID submission matches yet.';
-  }
-  return { match_status: 'unmatched', reason: subIdNote || 'No matching customer submission found for this Order ID.' };
-}
-app.post('/api/admin/daraz-reports/preview', requireAdmin, (req, res) => {
-  const rows = Array.isArray(req.body?.rows) ? req.body.rows.slice(0, 5000) : [];
-  if (!rows.length) return res.status(400).json({ error: 'No rows to preview' });
-  const out = rows.map(r => {
-    const c = classifyRow(r);
-    const dup = r.daraz_order_id && db.prepare('SELECT id FROM daraz_conversion_reports WHERE UPPER(daraz_order_id)=?').get(String(r.daraz_order_id).toUpperCase());
-    return {
-      row: r, match_status: c.match_status, reason: c.reason || null, duplicate: !!dup,
-      submission_id: c.submission?.id || null, submission_status: c.submission?.status || null,
-      current_verified_commission: c.submission?.verified_commission ?? null
-    };
-  });
-  res.json({
-    total: out.length,
-    matched: out.filter(r => r.match_status === 'matched').length,
-    unmatched: out.filter(r => r.match_status === 'unmatched').length,
-    unable_to_verify: out.filter(r => r.match_status === 'unable_to_verify').length,
-    duplicates: out.filter(r => r.duplicate).length,
-    rows: out
-  });
-});
-app.post('/api/admin/daraz-reports/commit', requireAdmin, (req, res) => {
-  const { filename, report_from, report_to, rows } = req.body || {};
-  if (!Array.isArray(rows) || !rows.length) return res.status(400).json({ error: 'No rows to import' });
-  const run = db.transaction(() => {
-    const imp = db.prepare('INSERT INTO daraz_report_imports(filename,report_from,report_to,rows_total,imported_by) VALUES(?,?,?,?,?)')
-      .run(filename || 'manual-entry', report_from || null, report_to || null, rows.length, req.user.id);
-    let matched = 0, unmatched = 0;
-    for (const r of rows.slice(0, 5000)) {
-      const c = classifyRow(r);
-      const dup = r.daraz_order_id && db.prepare('SELECT id FROM daraz_conversion_reports WHERE UPPER(daraz_order_id)=?').get(String(r.daraz_order_id).toUpperCase());
-      if (dup) continue;
-      db.prepare(`INSERT INTO daraz_conversion_reports(import_id,daraz_order_id,product_id,product_name,sub_id,order_status,sales_amount,commission,match_status,matched_submission_id,raw)
-        VALUES(?,?,?,?,?,?,?,?,?,?,?)`).run(imp.lastInsertRowid, r.daraz_order_id || null, r.product_id || null, r.product_name || null,
-        r.sub_id || null, r.order_status || null, r.sales_amount != null ? num(r.sales_amount) : null, r.commission != null ? num(r.commission) : null,
-        c.match_status, c.submission?.id || null, JSON.stringify(r));
-      if (c.match_status === 'matched') matched++; else unmatched++;
-    }
-    db.prepare('UPDATE daraz_report_imports SET matched=?, unmatched=? WHERE id=?').run(matched, unmatched, imp.lastInsertRowid);
-    return { id: imp.lastInsertRowid, matched, unmatched };
-  });
-  const result = run();
-  audit(req.user.id, 'daraz.report.import', 'daraz_report', result.id, { filename, rows: rows.length, ...result });
-  res.json({ ok: true, ...result });
-});
-app.get('/api/admin/daraz-reports', requireAdmin, (_req, res) => {
-  const imports = db.prepare(`SELECT i.*, u.full_name admin_name FROM daraz_report_imports i JOIN users u ON u.id=i.imported_by ORDER BY i.imported_at DESC LIMIT 50`).all();
-  const records = db.prepare(`SELECT r.*, s.status submission_status FROM daraz_conversion_reports r
-    LEFT JOIN daraz_order_submissions s ON s.id=r.matched_submission_id ORDER BY r.id DESC LIMIT 300`).all();
-  res.json({ imports, records });
-});
-
 /* ---------- book requests ---------- */
 app.get('/api/admin/book-requests', requireAdmin, (req, res) => {
   const { status, q } = req.query;
@@ -1813,7 +1589,7 @@ if (fs.existsSync(CLIENT_DIST)) {
         type: 'product',
         title: `${p.name_en} — ${money(p.price)} | RibhLife`,
         description: p.product_type === 'affiliate'
-          ? `${desc} Partner deal via ${p.merchant || 'Daraz'} — cashback is a share of the commission the merchant confirms, not a discount on the price.`
+          ? `${desc} Partner deal via ${p.merchant || 'FabriLife'} — cashback is a share of the commission the merchant confirms, not a discount on the price.`
           : `${desc} Cash on delivery. Delivery ${money(getSetting('delivery_dhaka', 80))} in Dhaka, ${money(getSetting('delivery_outside', 130))} outside Dhaka.`,
         image: first
       });
@@ -1824,13 +1600,13 @@ if (fs.existsSync(CLIENT_DIST)) {
     const path_ = req.path;
     const base = {
       title: 'RibhLife — Shop Smart, Earn Cashback',
-      description: 'RibhLife — Profit in Every Step. Bangladesh hybrid shopping platform: buy direct with cash on delivery, or shop Daraz partner deals and earn tracked cashback in your wallet.',
-      image: '/banners/hero-daraz-campaign.jpg',
+      description: 'RibhLife — Profit in Every Step. Bangladesh hybrid shopping platform: buy direct with cash on delivery, or shop partner deals and earn tracked cashback in your wallet.',
+      image: '/banners/hero-partner.svg',
       type: 'website'
     };
     if (path_ === '/' || path_ === '') return renderShell(req, res, base);
     if (path_.startsWith('/store')) return renderShell(req, res, { ...base, title: 'RibhLife Store — cash on delivery | RibhLife' });
-    if (path_.startsWith('/partner-deals')) return renderShell(req, res, { ...base, title: 'Daraz Partner Deals with cashback | RibhLife' });
+    if (path_.startsWith('/partner-deals')) return renderShell(req, res, { ...base, title: 'Partner Deals with cashback | RibhLife' });
     if (path_.startsWith('/vouchers')) return renderShell(req, res, { ...base, title: 'Vouchers & offers | RibhLife' });
     if (path_.startsWith('/products')) return renderShell(req, res, { ...base, title: 'All products | RibhLife' });
     return renderShell(req, res, base);

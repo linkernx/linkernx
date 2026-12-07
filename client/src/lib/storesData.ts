@@ -15,30 +15,6 @@ export interface PartnerStore {
 
 export const PARTNER_STORES: PartnerStore[] = [
   {
-    slug: 'daraz',
-    name: 'Daraz',
-    name_bn: 'দারাজ',
-    rate: 12,
-    category: 'Marketplace',
-    category_bn: 'মার্কেটপ্লেস',
-    url: 'https://www.daraz.com.bd',
-    color: 'from-orange-500 to-amber-600',
-    short: 'Electronics, fashion, home & daily essentials across Bangladesh.',
-    short_bn: 'ইলেকট্রনিক্স, ফ্যাশন, হোম ও নিত্যপ্রয়োজনীয় পণ্য।',
-    steps_en: [
-      'Sign in to your RibhLife account so your visit can be linked.',
-      'Click "Go to Shop" below to open Daraz and complete your purchase.',
-      'Submit your Daraz Order ID (or upload your cash memo) in your dashboard.',
-      'Cashback is confirmed after Daraz verifies the delivered order.'
-    ],
-    steps_bn: [
-      'আপনার RibhLife অ্যাকাউন্টে সাইন ইন করুন।',
-      'নিচের "Go to Shop" বাটনে ক্লিক করে দারাজ থেকে অর্ডার সম্পন্ন করুন।',
-      'ড্যাশবোর্ডে আপনার দারাজ অর্ডার আইডি বা ক্যাশ মেমো জমা দিন।',
-      'অর্ডার ডেলিভারি ও যাচাইয়ের পর ক্যাশব্যাক কনফার্ম হবে।'
-    ]
-  },
-  {
     slug: 'fabrilife',
     name: 'FabriLife',
     name_bn: 'ফ্যাব্রিলাইফ',
@@ -84,30 +60,6 @@ export const PARTNER_STORES: PartnerStore[] = [
       '"Go to Shop" বাটনে ক্লিক করে রকমারি থেকে অর্ডার করুন।',
       'অর্ডার কনফার্মেশন বা রসিদ সংরক্ষণ করুন এবং ড্যাশবোর্ডে জমা দিন।',
       'রিটার্ন সময় শেষ হলে ক্যাশব্যাক ওয়ালেটে যোগ হবে।'
-    ]
-  },
-  {
-    slug: 'ajkerdeal',
-    name: 'AjkerDeal',
-    name_bn: 'আজকেরডিল',
-    rate: 15,
-    category: 'Lifestyle & Deals',
-    category_bn: 'লাইফস্টাইল ও ডিল',
-    url: 'https://ajkerdeal.com',
-    color: 'from-rose-500 to-pink-600',
-    short: 'Fashion, gadgets, accessories and everyday value deals.',
-    short_bn: 'ফ্যাশন, গ্যাজেট, অ্যাক্সেসরিজ ও প্রতিদিনের ডিল।',
-    steps_en: [
-      'Sign in to RibhLife first.',
-      'Click "Go to Shop" to open AjkerDeal and complete checkout.',
-      'Upload your receipt or order ID in the cashback claim form.',
-      'Cashback is credited once the merchant confirms delivery.'
-    ],
-    steps_bn: [
-      'প্রথমে RibhLife-এ সাইন ইন করুন।',
-      '"Go to Shop" বাটনে ক্লিক করে আজকেরডিল থেকে অর্ডার করুন।',
-      'ক্যাশব্যাক ক্লেইম ফর্মে রসিদ বা অর্ডার আইডি জমা দিন।',
-      'ডেলিভারি কনফার্ম হলে ক্যাশব্যাক যোগ হবে।'
     ]
   },
   {

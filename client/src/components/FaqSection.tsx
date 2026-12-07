@@ -6,8 +6,8 @@ const FAQS = [
   {
     q_en: 'How does RibhLife cashback work?',
     q_bn: 'RibhLife ক্যাশব্যাক কীভাবে কাজ করে?',
-    a_en: 'When you buy from RibhLife Store or click through to a partner store (like Daraz, Rokomari, or Chaldal), we earn a commission and share a portion of it with you as real taka in your wallet.',
-    a_bn: 'আপনি যখন RibhLife স্টোর থেকে কেনেন বা আমাদের লিংকের মাধ্যমে পার্টনার স্টোর (যেমন দারাজ, রকমারি, চালডাল) থেকে কেনাকাটা করেন, তখন আমরা সেই কমিশনের একটি অংশ আপনার ওয়ালেটে আসল টাকা হিসেবে দিই।'
+    a_en: 'When you buy from RibhLife Store or click through to a partner store (like FabriLife, Rokomari, or Chaldal), we earn a commission and share a portion of it with you as real taka in your wallet.',
+    a_bn: 'আপনি যখন RibhLife স্টোর থেকে কেনেন বা আমাদের লিংকের মাধ্যমে পার্টনার স্টোর (যেমন ফ্যাব্রিলাইফ, রকমারি, চালডাল) থেকে কেনাকাটা করেন, তখন আমরা সেই কমিশনের একটি অংশ আপনার ওয়ালেটে আসল টাকা হিসেবে দিই।'
   },
   {
     q_en: 'Is cashback real money or points?',
@@ -18,8 +18,8 @@ const FAQS = [
   {
     q_en: 'How long does it take for cashback to confirm?',
     q_bn: 'ক্যাশব্যাক কনফার্ম হতে কত সময় লাগে?',
-    a_en: 'For RibhLife Store orders, cashback confirms after delivery and the 7-day return window. For partner stores like Daraz, confirmation depends on the merchant verifying the delivered order (usually 2–4 weeks).',
-    a_bn: 'RibhLife স্টোরের অর্ডারে ডেলিভারি এবং ৭ দিনের রিটার্ন সময় শেষে ক্যাশব্যাক কনফার্ম হয়। দারাজের মতো পার্টনার স্টোরের ক্ষেত্রে মার্চেন্ট যাচাই করার পর (সাধারণত ২–৪ সপ্তাহ) কনফার্ম হয়।'
+    a_en: 'For RibhLife Store orders, cashback confirms after delivery and the 7-day return window. For partner stores, confirmation depends on the merchant verifying the delivered order (usually 2–4 weeks).',
+    a_bn: 'RibhLife স্টোরের অর্ডারে ডেলিভারি এবং ৭ দিনের রিটার্ন সময় শেষে ক্যাশব্যাক কনফার্ম হয়। পার্টনার স্টোরের ক্ষেত্রে মার্চেন্ট যাচাই করার পর (সাধারণত ২–৪ সপ্তাহ) কনফার্ম হয়।'
   },
   {
     q_en: 'Why is my cashback showing as Pending?',
@@ -34,12 +34,6 @@ const FAQS = [
     a_bn: 'অর্ডার বাতিল বা রিটার্ন করলে কোনো কমিশন পাওয়া যায় না, তাই সেই অর্ডারের পেন্ডিং ক্যাশব্যাক বাতিল হয়ে যায়।'
   },
   {
-    q_en: 'How do I claim cashback with a receipt or Order ID?',
-    q_bn: 'রসিদ বা অর্ডার আইডি দিয়ে কীভাবে ক্যাশব্যাক ক্লেইম করব?',
-    a_en: 'Use the Receipt Upload / Order Claim form on the homepage or in your dashboard. Enter your phone number, optional Order ID, and upload a photo of your cash memo or order confirmation.',
-    a_bn: 'হোমপেজ বা ড্যাশবোর্ডের রসিদ আপলোড ফর্ম ব্যবহার করুন। আপনার ফোন নম্বর, অর্ডার আইডি (যদি থাকে) এবং ক্যাশ মেমো বা অর্ডার কনফার্মেশনের ছবি আপলোড করে সাবমিট করুন।'
-  },
-  {
     q_en: 'What is the minimum withdrawal amount?',
     q_bn: 'সর্বনিম্ন কত টাকা উইথড্র করা যায়?',
     a_en: 'You can request a withdrawal to bKash or Nagad once your Available balance reaches ৳500.',
@@ -48,8 +42,8 @@ const FAQS = [
   {
     q_en: 'Does using RibhLife increase product prices?',
     q_bn: 'RibhLife ব্যবহার করলে কি পণ্যের দাম বেড়ে যায়?',
-    a_en: 'No. You pay the exact same price on Daraz, Rokomari, or any partner store. Cashback is paid out of our affiliate commission, never added to your bill.',
-    a_bn: 'না। দারাজ, রকমারি বা যেকোনো পার্টনার স্টোরে আপনি একই দামে পণ্য কিনবেন। ক্যাশব্যাক আমাদের অ্যাফিলিয়েট কমিশন থেকে দেওয়া হয়।'
+    a_en: 'No. You pay the exact same price on FabriLife, Rokomari, or any partner store. Cashback is paid out of our affiliate commission, never added to your bill.',
+    a_bn: 'না। ফ্যাব্রিলাইফ, রকমারি বা যেকোনো পার্টনার স্টোরে আপনি একই দামে পণ্য কিনবেন। ক্যাশব্যাক আমাদের অ্যাফিলিয়েট কমিশন থেকে দেওয়া হয়।'
   },
   {
     q_en: 'How does the Referral Program work?',

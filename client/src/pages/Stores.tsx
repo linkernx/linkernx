@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, CheckCircle2, ExternalLink, Search, Store as StoreIcon, Upload } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, ExternalLink, Search, Store as StoreIcon } from 'lucide-react';
 import { useLang } from '../i18n';
 import { useAuth } from '../lib/store';
 import { PARTNER_STORES } from '../lib/storesData';
@@ -99,12 +99,6 @@ export default function Stores() {
             >
               {lang === 'bn' ? 'শপে যান ও ক্যাশব্যাক পান' : 'GO TO SHOP'} <ExternalLink size={16} />
             </button>
-            <Link
-              to="/dashboard/daraz-orders"
-              className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-5 py-3 text-sm font-bold text-slate-700 hover:bg-slate-50"
-            >
-              <Upload size={15} /> {lang === 'bn' ? 'রসিদ / অর্ডার আইডি জমা দিন' : 'Submit Receipt / Order ID'}
-            </Link>
           </div>
         </div>
 
@@ -143,8 +137,8 @@ export default function Stores() {
           </h1>
           <p className="mt-1 text-[13px] text-slate-500">
             {lang === 'bn'
-              ? 'বাংলাদেশের ৭টি যাচাইকৃত স্টোরে কেনাকাটা করে ক্যাশব্যাক পান।'
-              : 'Shop at 7 verified Bangladesh stores and earn tracked cashback.'}
+              ? `বাংলাদেশের ${PARTNER_STORES.length.toLocaleString('bn-BD')}টি যাচাইকৃত স্টোরে কেনাকাটা করে ক্যাশব্যাক পান।`
+              : `Shop at ${PARTNER_STORES.length} verified Bangladesh stores and earn tracked cashback.`}
           </p>
         </div>
       </div>

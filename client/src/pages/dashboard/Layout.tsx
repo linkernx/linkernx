@@ -1,7 +1,7 @@
 import React from 'react';
 import { NavLink, Outlet, Link } from 'react-router-dom';
 import {
-  Bell, BookOpen, Gift, HandCoins, Home, IdCard, Package, Radar, ShieldCheck, UserRound, Wallet, ArrowRightLeft, ExternalLink
+  Bell, BookOpen, Gift, HandCoins, Home, IdCard, Package, Radar, ShieldCheck, UserRound, Wallet, ArrowRightLeft
 } from 'lucide-react';
 import { useLang } from '../../i18n';
 import { useAuth } from '../../lib/store';
@@ -15,7 +15,6 @@ export default function DashboardLayout() {
     { to: '/dashboard', end: true, icon: Home, label: t('dash.overview') },
     { to: '/dashboard/orders', icon: Package, label: t('dash.orders') },
     { to: '/dashboard/book-requests', icon: BookOpen, label: t('br.myRequests') },
-    { to: '/dashboard/daraz-orders', icon: ExternalLink, label: t('dr.title') },
     { to: '/dashboard/wallet', icon: Wallet, label: t('dash.wallet') },
     { to: '/dashboard/referral', icon: Gift, label: t('dash.referral') }
   ];
@@ -27,7 +26,7 @@ export default function DashboardLayout() {
     { to: '/dashboard/security', icon: ShieldCheck, label: t('dash.security') }
   ];
 
-  /* Mobile (< lg): 3-column tile grid so all 9 options are visible at once,
+  /* Mobile (< lg): 3-column tile grid so all 8 options are visible at once,
      no sideways scrolling. Desktop (lg+): the vertical sidebar list, unchanged. */
   const tile = (isActive: boolean) =>
     `flex flex-col items-center justify-center gap-1 rounded-xl px-1 py-2.5 text-center text-[11px] font-semibold leading-tight transition lg:flex-row lg:items-center lg:justify-start lg:gap-2.5 lg:whitespace-nowrap lg:px-3 lg:text-left lg:text-[12.5px] ${

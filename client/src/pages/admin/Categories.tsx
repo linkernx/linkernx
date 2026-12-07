@@ -149,7 +149,7 @@ export default function Categories() {
           </div>
         ) : (
           <div className="space-y-3">
-            <Field label={t('c.name')}><input className="input" value={f.name || ''} onChange={e => setF({ ...f, name: e.target.value })} placeholder="e.g. Daraz" /></Field>
+            <Field label={t('c.name')}><input className="input" value={f.name || ''} onChange={e => setF({ ...f, name: e.target.value })} placeholder="e.g. FabriLife" /></Field>
             <Field label="Website"><input className="input" value={f.website || ''} onChange={e => setF({ ...f, website: e.target.value })} /></Field>
             <Field label={t('c.note')}><textarea className="input" rows={2} value={f.notes || ''} onChange={e => setF({ ...f, notes: e.target.value })} /></Field>
             <button onClick={saveMerchant} className="w-full rounded-xl bg-forest-900 py-2.5 text-[12px] font-bold text-white">{t('c.save')}</button>

@@ -22,7 +22,7 @@ export default function CashbackCalculator({
   currentAvailable = 0,
   affiliate = false,
   affiliatePct = 40,
-  merchant = 'Daraz'
+  merchant = 'FabriLife'
 }: Props) {
   const { lang, fmt } = useLang();
   const initialPayment = itemPrice + deliveryCharge;
