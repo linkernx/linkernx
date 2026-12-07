@@ -98,6 +98,7 @@ export const dict: Record<string, Entry> = {
   'c.taka': { en: '৳', bn: '৳' },
   'c.off': { en: 'OFF', bn: 'ছাড়' },
   'c.reviews': { en: 'sold', bn: 'বিক্রি' },
+  'c.noReviewsYet': { en: 'No reviews yet', bn: 'এখনো কোনো রিভিউ নেই' },
   'c.description': { en: 'Description', bn: 'বিবরণ' },
   'c.details': { en: 'Details', bn: 'বিস্তারিত' },
   'c.today': { en: 'Today', bn: 'আজ' },

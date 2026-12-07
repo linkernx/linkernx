@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { ExternalLink, Heart, Link2, Share2, ShoppingCart, Star, Store } from 'lucide-react';
+import { ExternalLink, Heart, ShoppingCart, Store } from 'lucide-react';
 import { useLang } from '../i18n';
 import { useCart, useToast, useWishlist } from '../lib/store';
 import { CashbackChip, ImageWithFallback, Price, TypeBadge } from './ui';
@@ -42,35 +42,6 @@ export default function ProductCard({ p, compact }: { p: Product; compact?: bool
     push(added ? (lang === 'bn' ? 'উইশলিস্টে যোগ হয়েছে' : 'Added to wishlist') : (lang === 'bn' ? 'উইশলিস্ট থেকে সরানো হয়েছে' : 'Removed from wishlist'), 'info');
   };
 
-  /* Shareable link for this product. Direct products link to their own page;
-     affiliate products link to /go/<slug> — the site's own tracked outbound
-     link, which logs the click server-side and then redirects to the
-     merchant. No merchant credentials are ever exposed. */
-  const shareUrl = `${window.location.origin}${isDirect ? `/product/${p.slug}` : `/go/${p.slug}`}`;
-  const copyText = async (text: string): Promise<boolean> => {
-    try { await navigator.clipboard.writeText(text); return true; } catch { /* fall through */ }
-    try {
-      const ta = document.createElement('textarea');
-      ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
-      document.body.appendChild(ta); ta.select();
-      const ok = document.execCommand('copy');
-      document.body.removeChild(ta);
-      return ok;
-    } catch { return false; }
-  };
-  const copyLink = async (e: React.MouseEvent) => {
-    e.preventDefault(); e.stopPropagation();
-    push((await copyText(shareUrl)) ? t('c.copied') : t('c.copyFailed'));
-  };
-  const shareIt = async (e: React.MouseEvent) => {
-    e.preventDefault(); e.stopPropagation();
-    const title = pick(p, 'name');
-    if (navigator.share) {
-      try { await navigator.share({ title, text: title, url: shareUrl }); return; } catch { return; }
-    }
-    push((await copyText(shareUrl)) ? t('c.copied') : t('c.copyFailed'));
-  };
-
   return (
     <div className="group relative flex h-full flex-col overflow-hidden rounded-2xl border border-slate-200/70 bg-white shadow-card transition hover:-translate-y-0.5 hover:shadow-lift">
       <Link to={`/product/${p.slug}`} className="relative block aspect-square overflow-hidden bg-slate-50">
@@ -94,11 +65,6 @@ export default function ProductCard({ p, compact }: { p: Product; compact?: bool
         <Link to={`/product/${p.slug}`} className="line-2 min-h-[38px] text-[13px] font-semibold leading-snug text-slate-800 hover:text-brand-700">
           {pick(p, 'name')}
         </Link>
-        <div className="flex items-center gap-1 text-[11px] text-slate-400">
-          <Star size={11} className="fill-amber-400 text-amber-400" />
-          <span className="font-semibold text-slate-500">{p.rating?.toFixed(1)}</span>
-          <span>· {p.sold.toLocaleString('en-US')}&nbsp;{t('c.reviews')}</span>
-        </div>
         {isDirect && !out && (
           <p className="text-[11px] text-slate-400">
             {(p.stock ?? 0) <= 5 ? t('c.onlyLeft', { n: p.stock ?? 0 }) : t('c.inStock')}
@@ -119,7 +85,7 @@ export default function ProductCard({ p, compact }: { p: Product; compact?: bool
         )}
         {isDirect ? (
           <div className="flex flex-wrap gap-1">
-            {!!p.cashback && <CashbackChip amount={p.cashback} price={p.price} />}
+            {!!p.cashback && <CashbackChip amount={p.cashback} price={p.price} pctOnly />}
           </div>
         ) : (
           <div className="flex flex-wrap items-center gap-1">
@@ -145,23 +111,6 @@ export default function ProductCard({ p, compact }: { p: Product; compact?: bool
             <ExternalLink size={13} /> {t('c.shopAtPartner')}
           </Link>
         )}
-        {/* Copy / Share: stacked full-width on phones so the full labels
-            always fit (two-across cards are ~150px of content — side by
-            side the Bengali labels clipped mid-word); side by side from sm up. */}
-        <div className="mt-1.5 flex flex-col gap-1.5 sm:flex-row">
-          <button
-            onClick={copyLink}
-            className="flex flex-1 items-center justify-center gap-1 whitespace-nowrap rounded-lg border border-slate-200 bg-white py-1.5 text-[11px] font-bold text-slate-600 transition hover:bg-slate-50 hover:text-forest-800"
-          >
-            <Link2 size={12} className="shrink-0" /> {t('c.copyLink')}
-          </button>
-          <button
-            onClick={shareIt}
-            className="flex flex-1 items-center justify-center gap-1 whitespace-nowrap rounded-lg border border-slate-200 bg-white py-1.5 text-[11px] font-bold text-slate-600 transition hover:bg-slate-50 hover:text-forest-800"
-          >
-            <Share2 size={12} className="shrink-0" /> {t('c.share')}
-          </button>
-        </div>
       </div>
     </div>
   );

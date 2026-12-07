@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
-  Clock, ExternalLink, Heart, Minus, Plus, RotateCcw, ShieldCheck, ShoppingCart, Star, Store, Truck, Wallet
+  Clock, ExternalLink, Heart, Link2, Minus, Plus, RotateCcw, Share2, ShieldCheck, ShoppingCart, Star, Store, Truck, Wallet
 } from 'lucide-react';
 import { api } from '../lib/api';
 import { useLang } from '../i18n';
@@ -92,6 +92,33 @@ export default function ProductPage() {
     window.location.href = '/go/' + p.slug;
   };
 
+  /* Copy / Share live on the detail page only (Daraz-style), not on the
+     product card. Direct products share their own page; affiliate products
+     share /go/<slug> — the tracked outbound link (login gate + click
+     logging unchanged). */
+  const shareUrl = `${window.location.origin}${isDirect ? `/product/${p.slug}` : `/go/${p.slug}`}`;
+  const copyText = async (text: string): Promise<boolean> => {
+    try { await navigator.clipboard.writeText(text); return true; } catch { /* fall through */ }
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      const ok = document.execCommand('copy');
+      document.body.removeChild(ta);
+      return ok;
+    } catch { return false; }
+  };
+  const copyLink = async () => {
+    push((await copyText(shareUrl)) ? t('c.copied') : t('c.copyFailed'));
+  };
+  const shareIt = async () => {
+    const title = pick(p, 'name');
+    if (navigator.share) {
+      try { await navigator.share({ title, text: title, url: shareUrl }); return; } catch { return; }
+    }
+    push((await copyText(shareUrl)) ? t('c.copied') : t('c.copyFailed'));
+  };
+
   return (
     <div className="container-app py-5">
       <nav className="mb-3 flex flex-wrap items-center gap-1.5 text-[12px] text-slate-400" aria-label="Breadcrumb">
@@ -141,8 +168,17 @@ export default function ProductPage() {
         <div>
           <h1 className="text-xl font-extrabold leading-snug text-slate-900 sm:text-2xl">{pick(p, 'name')}</h1>
           <div className="mt-1.5 flex flex-wrap items-center gap-3 text-[12px] text-slate-500">
-            <span className="flex items-center gap-1"><Star size={13} className="fill-amber-400 text-amber-400" /><b className="text-slate-700">{p.rating?.toFixed(1)}</b></span>
-            <span>{p.sold} {t('c.reviews')}</span>
+            {/* The schema defaults rating to 4.5, so a 0-sold product would
+                show a fake "4.5 · 0 বিক্রি". Hide the rating until the
+                product has actually sold; show "no reviews yet" instead. */}
+            {(p.sold ?? 0) > 0 ? (
+              <>
+                <span className="flex items-center gap-1"><Star size={13} className="fill-amber-400 text-amber-400" /><b className="text-slate-700">{p.rating?.toFixed(1)}</b></span>
+                <span>{p.sold} {t('c.reviews')}</span>
+              </>
+            ) : (
+              <span className="text-slate-400">{t('c.noReviewsYet')}</span>
+            )}
             {isDirect ? (
               <span className={`chip ${out ? 'bg-red-50 text-red-600' : 'bg-emerald-50 text-emerald-700'}`}>{out ? t('c.outStock') : t('c.inStock')}</span>
             ) : (
@@ -263,6 +299,22 @@ export default function ProductPage() {
               </div>
             </div>
           )}
+
+          {/* Copy / Share — detail page only (Daraz-style) */}
+          <div className="mt-4 flex gap-2">
+            <button
+              onClick={copyLink}
+              className="flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white py-2.5 text-[12px] font-bold text-slate-600 transition hover:bg-slate-50 hover:text-forest-800"
+            >
+              <Link2 size={14} className="shrink-0" /> {t('c.copyLink')}
+            </button>
+            <button
+              onClick={shareIt}
+              className="flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white py-2.5 text-[12px] font-bold text-slate-600 transition hover:bg-slate-50 hover:text-forest-800"
+            >
+              <Share2 size={14} className="shrink-0" /> {t('c.share')}
+            </button>
+          </div>
 
           {/* trust rows */}
           <div className="mt-5 space-y-2 border-t border-slate-100 pt-4 text-[12px] text-slate-600">
