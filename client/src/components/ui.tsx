@@ -36,7 +36,7 @@ export function Price({ value, old, size = 'md' }: { value: number; old?: number
   return (
     <span className="flex flex-wrap items-baseline gap-1.5">
       <span className={`${cls} font-extrabold text-accent-600`}>{fmt(value)}</span>
-      {old && old > value ? <span className="text-xs font-medium text-slate-400 line-through">{fmt(old)}</span> : null}
+      {old && old > value ? <span className="font-baloo text-sm font-semibold text-slate-500 line-through decoration-1">{fmt(old)}</span> : null}
     </span>
   );
 }
