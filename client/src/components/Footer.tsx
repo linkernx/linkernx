@@ -41,7 +41,7 @@ export default function Footer() {
   return (
     <footer className="mt-14 bg-forest-950 text-emerald-50/70">
       {/* ---- main footer: four airy columns ---- */}
-      <div className="container-app grid grid-cols-1 gap-x-10 gap-y-10 py-14 sm:grid-cols-2 lg:grid-cols-4 lg:py-16">
+      <div className="container-app grid grid-cols-1 gap-x-10 gap-y-10 py-8 sm:grid-cols-2 lg:grid-cols-4 lg:py-16">
         {/* Customer Service */}
         <div>
           <h4 className="mb-5 text-[15px] font-bold tracking-wide text-white">
@@ -58,8 +58,8 @@ export default function Footer() {
           </ul>
         </div>
 
-        {/* Popular categories */}
-        <div>
+        {/* Popular categories — desktop only, keeps the mobile footer short */}
+        <div className="hidden sm:block">
           <h4 className="mb-5 text-[15px] font-bold tracking-wide text-white">
             {t('ft.popularCategories')}
           </h4>
@@ -74,8 +74,8 @@ export default function Footer() {
           </ul>
         </div>
 
-        {/* Payment methods */}
-        <div>
+        {/* Payment methods — desktop only, keeps the mobile footer short */}
+        <div className="hidden sm:block">
           <h4 className="mb-5 text-[15px] font-bold tracking-wide text-white">
             {lang === 'bn' ? 'পেমেন্ট' : 'Payment Methods'}
           </h4>
@@ -95,8 +95,8 @@ export default function Footer() {
           </p>
         </div>
 
-        {/* Follow us */}
-        <div>
+        {/* Follow us — desktop only, keeps the mobile footer short */}
+        <div className="hidden sm:block">
           <h4 className="mb-5 text-[15px] font-bold tracking-wide text-white">
             {lang === 'bn' ? 'ফলো করুন' : 'Follow Us'}
           </h4>

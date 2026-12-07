@@ -473,8 +473,17 @@ export function voucherLabel(v) {
 
 
 export function nextCounter(name) {
-  const row = db.prepare('INSERT INTO counters(name, value) VALUES(?,1) ON CONFLICT(name) DO UPDATE SET value = value + 1 RETURNING value').get(name);
-  return row.value;
+  /*
+   * BUG FIX: the old version used `INSERT ... RETURNING value` and read the
+   * row with .get(). The libsql (Turso) sync client does not return rows for
+   * RETURNING statements, so .get() came back undefined and `row.value`
+   * threw — which surfaced as {"error":"Server error"} on /go/[slug]
+   * (makeClickCode) and would have broken order placement (makeOrderCode)
+   * the same way. Two plain statements work on both drivers.
+   */
+  db.prepare('INSERT INTO counters(name, value) VALUES(?,1) ON CONFLICT(name) DO UPDATE SET value = value + 1').run(name);
+  const row = db.prepare('SELECT value FROM counters WHERE name=?').get(name);
+  return row ? row.value : 1;
 }
 export function makeOrderCode() {
   return 'LNX-' + String(nextCounter('order')).padStart(6, '0');

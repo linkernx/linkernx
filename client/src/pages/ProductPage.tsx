@@ -102,6 +102,20 @@ export default function ProductPage() {
           <div className="relative overflow-hidden rounded-2xl border border-slate-100 bg-slate-50">
             <ImageWithFallback src={images[imgIdx]} alt={pick(p, 'name')} className="aspect-square w-full object-cover" />
             <div className="absolute left-3 top-3"><TypeBadge type={p.product_type} /></div>
+            {/* Photo provenance: real uploaded photos vs supplier images */}
+            {(() => {
+              const first = images[imgIdx] || '';
+              const isActual = p.media_source_label === 'actual' || first.startsWith('/media/') || first.startsWith('/uploads/');
+              return (
+                <div className="absolute bottom-3 left-3">
+                  <span className={`chip ${isActual ? 'bg-emerald-600 text-white' : 'bg-white/90 text-slate-600'}`}>
+                    {isActual
+                      ? (lang === 'bn' ? '📷 আসল পণ্যের ছবি' : '📷 Actual product photo')
+                      : (lang === 'bn' ? 'সাপ্লায়ারের ছবি' : 'Supplier image')}
+                  </span>
+                </div>
+              );
+            })()}
             <button onClick={() => { const added = wish.toggle(p.id); push(added ? (lang === 'bn' ? 'উইশলিস্টে যোগ' : 'Added to wishlist') : (lang === 'bn' ? 'সরানো হয়েছে' : 'Removed'), 'info'); }}
               className={`absolute right-3 top-3 grid h-9 w-9 place-items-center rounded-full bg-white shadow-card ${wish.has(p.id) ? 'text-red-500' : 'text-slate-400'}`}
               aria-label={t('nav.wishlist')}>
@@ -360,6 +374,9 @@ export default function ProductPage() {
           deliveryCharge={p.product_type === 'direct' ? 80 : 0}
           estimatedCashback={Number(p.cashback || p.est_commission || 0)}
           currentAvailable={user?.wallet?.available || 0}
+          affiliate={!isDirect}
+          affiliatePct={pct}
+          merchant={p.merchant || 'Daraz'}
         />
         <ResellerCalculator
           productName={pick(p, 'name')}

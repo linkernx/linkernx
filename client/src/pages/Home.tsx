@@ -29,6 +29,33 @@ interface Voucher {
 }
 interface Section { key: string; kind: string; title_en: string; title_bn: string; config: any; items: any[] }
 
+/* Skeleton shown while /api/home loads, so a reload never shows a blank
+   "Loading…" page — the layout is visible immediately and fills in. */
+function HomeSkeleton() {
+  return (
+    <div className="pb-4" aria-busy="true">
+      <section className="container-app mt-4">
+        <div className="h-[180px] animate-pulse rounded-2xl bg-slate-100 sm:h-[280px] sm:rounded-3xl" />
+      </section>
+      <section className="container-app mt-8">
+        <div className="mb-4 h-6 w-44 animate-pulse rounded-lg bg-slate-100" />
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+          {Array.from({ length: 8 }).map((_, i) => (
+            <div key={i} className="overflow-hidden rounded-2xl border border-slate-100 bg-white">
+              <div className="aspect-square animate-pulse bg-slate-100" />
+              <div className="space-y-2 p-3">
+                <div className="h-3 w-3/4 animate-pulse rounded bg-slate-100" />
+                <div className="h-3 w-1/3 animate-pulse rounded bg-slate-100" />
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
+      <p className="mt-6 text-center text-[12px] font-medium text-slate-400">{'Loading…'}</p>
+    </div>
+  );
+}
+
 function HeroCarousel({ banners }: { banners: Banner[] }) {
   const { pick, lang } = useLang();
   const [idx, setIdx] = useState(0);
@@ -196,9 +223,10 @@ function VoucherRow({ vouchers }: { vouchers: Voucher[] }) {
 
 function FlashSale({ items, settings }: { items: Product[]; settings: any }) {
   const { t, lang } = useLang();
-  const [left, setLeft] = useState({ h: 0, m: 0, s: 0 });
+  const [left, setLeft] = useState({ d: 0, h: 0, m: 0, s: 0 });
   useEffect(() => {
-    // Countdown target: explicit end date, otherwise the end of today (never >24h).
+    // Countdown target: the explicit end date from settings (the server
+    // normalises it to tonight 23:59:59 Dhaka time), otherwise end of today.
     const explicit = settings?.flash_sale?.end_at
       ? new Date(settings.flash_sale.end_at.replace(' ', 'T') + 'Z').getTime()
       : null;
@@ -210,9 +238,16 @@ function FlashSale({ items, settings }: { items: Product[]; settings: any }) {
     const tick = () => {
       const end = explicit && explicit > Date.now() ? explicit : endOfToday();
       const ms = Math.max(0, end - Date.now());
-      // cap at 23:59:59 so the UI never reads "64:37:34"
-      const capped = Math.min(ms, 86399999);
-      setLeft({ h: Math.floor(capped / 36e5), m: Math.floor((capped % 36e5) / 6e4), s: Math.floor((capped % 6e4) / 1000) });
+      // BUG FIX: the old code capped the countdown at 86,399,999 ms
+      // (23:59:59). Whenever the stored end was more than 24h away the
+      // capped value never changed, so the timer looked frozen at 23:59:59.
+      // Show real days instead of capping.
+      setLeft({
+        d: Math.floor(ms / 864e5),
+        h: Math.floor((ms % 864e5) / 36e5),
+        m: Math.floor((ms % 36e5) / 6e4),
+        s: Math.floor((ms % 6e4) / 1000)
+      });
     };
     tick();
     const id = setInterval(tick, 1000);
@@ -232,6 +267,7 @@ function FlashSale({ items, settings }: { items: Product[]; settings: any }) {
             <div className="flex items-center gap-1 text-white/95">
               <Clock size={13} />
               <span className="mr-1 hidden text-[11px] font-semibold sm:block">{t('home.endsIn')}</span>
+              {left.d > 0 && <span className="rounded-md bg-white/20 px-1.5 py-0.5 font-mono text-[12px] font-bold tabular-nums">{left.d}d</span>}
               {[left.h, left.m, left.s].map((n, i) => (
                 <span key={i} className="rounded-md bg-white/20 px-1.5 py-0.5 font-mono text-[12px] font-bold tabular-nums">{pad(n)}</span>
               ))}
@@ -359,7 +395,7 @@ export default function Home() {
     return m;
   }, [data]);
 
-  if (loading && !data) return <Spinner />;
+  if (loading && !data) return <HomeSkeleton />;
   if (error && !data) {
     return (
       <div className="container-app py-16">
@@ -383,7 +419,7 @@ export default function Home() {
       </div>
     );
   }
-  if (!data) return <Spinner />;
+  if (!data) return <HomeSkeleton />;
 
   const hero = byKey['hero'];
   // Deduplicate across sections: a product appears only once per page load.

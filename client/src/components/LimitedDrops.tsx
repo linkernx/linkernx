@@ -69,7 +69,23 @@ function DropCard({ d }: { d: DropItem }) {
   const { lang } = useLang();
   const { push } = useToast();
   const [copied, setCopied] = useState(false);
-  const [target] = useState(() => Date.now() + d.hoursLeft * 3600 * 1000);
+  /*
+   * BUG FIX: the deadline used to be computed at mount (now + hoursLeft),
+   * so every reload reset the timer to the full 18h/9h/6h — it was never a
+   * real deadline. Persist the deadline in localStorage per drop: on the
+   * first visit it is set once, then it survives reloads; when it expires
+   * a fresh window starts.
+   */
+  const [target] = useState(() => {
+    const key = `ribhlife-drop-${d.id}`;
+    try {
+      const saved = Number(localStorage.getItem(key));
+      if (saved && saved > Date.now()) return saved;
+      const t = Date.now() + d.hoursLeft * 3600 * 1000;
+      localStorage.setItem(key, String(t));
+      return t;
+    } catch { return Date.now() + d.hoursLeft * 3600 * 1000; }
+  });
   const timer = useCountdown(target);
 
   const copyLink = async () => {
