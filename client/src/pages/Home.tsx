@@ -115,27 +115,27 @@ function HeroCarousel({ banners }: { banners: Banner[] }) {
   const isPartner = b.link?.includes('partner');
   return (
     <section className="container-app mt-4" aria-roledescription="carousel">
-      <div className="relative overflow-hidden rounded-2xl bg-forest-950 shadow-lift sm:rounded-3xl">
+      <div className="relative overflow-hidden rounded-2xl border border-slate-100 bg-white shadow-lift sm:rounded-3xl">
         <div className="grid items-center gap-0 md:grid-cols-2">
           <div className="relative z-10 p-6 sm:p-10">
-            <span className={`chip mb-3 ${isPartner ? 'bg-accent-500 text-white' : 'bg-brand-500/15 text-brand-200 ring-1 ring-inset ring-brand-300/20'}`}>
+            <span className={`chip mb-3 ${isPartner ? 'bg-accent-500 text-white' : 'bg-emerald-50 text-emerald-700 ring-1 ring-inset ring-emerald-200'}`}>
               {isPartner ? <Flame size={12} /> : <Sparkles size={12} />}
               {isPartner ? (lang === 'bn' ? 'পার্টনার ডিল' : 'PARTNER DEALS') : (lang === 'bn' ? 'রিবহলাইফ স্টোর' : 'RIBHLIFE STORE')}
             </span>
-            <h1 className="text-2xl font-extrabold leading-tight tracking-tight text-white sm:text-4xl">{pick(b, 'title')}</h1>
-            <p className="mt-2 max-w-md text-[13px] leading-relaxed text-emerald-100/85 sm:text-sm">{pick(b, 'subtitle')}</p>
+            <h1 className="text-2xl font-extrabold leading-tight tracking-tight text-forest-900 sm:text-4xl">{pick(b, 'title')}</h1>
+            <p className="mt-2 max-w-md text-[13px] leading-relaxed text-slate-600 sm:text-sm">{pick(b, 'subtitle')}</p>
             <div className="mt-5 flex flex-wrap gap-2">
-              <Link to={b.link || '/store'} className="inline-flex items-center gap-1.5 rounded-xl bg-white px-5 py-2.5 text-[13px] font-bold text-forest-900 shadow-md transition hover:bg-brand-50">
+              <Link to={b.link || '/store'} className="inline-flex items-center gap-1.5 rounded-xl bg-forest-900 px-5 py-2.5 text-[13px] font-bold text-white shadow-md transition hover:bg-forest-800">
                 {pick(b, 'cta') || (lang === 'bn' ? 'কেনাকাটা করুন' : 'Shop now')} <ArrowRight size={15} />
               </Link>
-              <Link to="/cashback" className="inline-flex items-center gap-1.5 rounded-xl border border-white/20 px-5 py-2.5 text-[13px] font-bold text-white transition hover:bg-white/10">
+              <Link to="/cashback" className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 px-5 py-2.5 text-[13px] font-bold text-forest-900 transition hover:bg-slate-50">
                 {lang === 'bn' ? 'ক্যাশব্যাক কীভাবে কাজ করে' : 'How cashback works'}
               </Link>
             </div>
           </div>
           <div className="relative hidden h-[280px] md:block">
             <ImageWithFallback src={b.image} alt={pick(b, 'title')} className="absolute inset-0 h-full w-full object-cover" />
-            <div className="absolute inset-0 bg-gradient-to-r from-forest-950 via-forest-950/40 to-transparent" />
+            <div className="absolute inset-0 bg-gradient-to-r from-white via-white/30 to-transparent" />
           </div>
         </div>
         {arrows}
@@ -277,18 +277,18 @@ function FlashSale({ items, settings }: { items: Product[]; settings: any }) {
   return (
     <section className="mt-8">
       <div className="container-app">
-        <div className="overflow-hidden rounded-2xl bg-gradient-to-r from-red-600 via-rose-600 to-orange-500">
+        <div className="overflow-hidden rounded-2xl border border-rose-200 bg-rose-50">
           <div className="flex items-center justify-between gap-2 px-4 py-3">
-            <div className="flex items-center gap-2 text-white">
+            <div className="flex items-center gap-2 text-rose-700">
               <Flame size={19} className="animate-pulse" />
               <h2 className="text-base font-extrabold sm:text-lg">{t('home.flashSale')}</h2>
             </div>
-            <div className="flex items-center gap-1 text-white/95">
+            <div className="flex items-center gap-1 text-rose-700">
               <Clock size={13} />
               <span className="mr-1 hidden text-[11px] font-semibold sm:block">{t('home.endsIn')}</span>
-              {left.d > 0 && <span className="rounded-md bg-white/20 px-1.5 py-0.5 font-mono text-[12px] font-bold tabular-nums">{left.d}d</span>}
+              {left.d > 0 && <span className="rounded-md bg-white px-1.5 py-0.5 font-mono text-[12px] font-bold tabular-nums ring-1 ring-rose-200">{left.d}d</span>}
               {[left.h, left.m, left.s].map((n, i) => (
-                <span key={i} className="rounded-md bg-white/20 px-1.5 py-0.5 font-mono text-[12px] font-bold tabular-nums">{pad(n)}</span>
+                <span key={i} className="rounded-md bg-white px-1.5 py-0.5 font-mono text-[12px] font-bold tabular-nums ring-1 ring-rose-200">{pad(n)}</span>
               ))}
             </div>
           </div>
@@ -319,43 +319,43 @@ function HowItWorks() {
   ];
   return (
     <section className="container-app mt-10">
-      <div className="rounded-2xl bg-forest-950 p-6 text-white sm:p-8">
+      <div className="rounded-2xl border border-emerald-100 bg-emerald-50/60 p-6 text-forest-900 sm:p-8">
         <div className="mb-6 text-center">
           <h2 className="text-xl font-extrabold sm:text-2xl">{t('home.howWorks')}</h2>
-          <p className="mx-auto mt-1 max-w-xl text-[13px] text-emerald-100/70">{t('home.cashbackExplain.d')}</p>
+          <p className="mx-auto mt-1 max-w-xl text-[13px] text-slate-600">{t('home.cashbackExplain.d')}</p>
         </div>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {steps.map((s, i) => (
-            <div key={s.t} className="rounded-xl bg-white/5 p-4 ring-1 ring-white/10 transition hover:bg-white/10">
+            <div key={s.t} className="rounded-xl bg-white p-4 ring-1 ring-slate-200 transition hover:bg-emerald-50/50">
               <div className="mb-2 flex items-center justify-between">
                 <span className="text-2xl">{s.icon}</span>
-                <span className="grid h-6 w-6 place-items-center rounded-full bg-brand-500/20 text-[11px] font-extrabold text-brand-300">{i + 1}</span>
+                <span className="grid h-6 w-6 place-items-center rounded-full bg-emerald-100 text-[11px] font-extrabold text-emerald-700">{i + 1}</span>
               </div>
               <p className="text-[13px] font-bold">{t(s.t)}</p>
-              <p className="mt-1 text-[11px] leading-relaxed text-emerald-100/70">{t(s.d)}</p>
+              <p className="mt-1 text-[11px] leading-relaxed text-slate-600">{t(s.d)}</p>
             </div>
           ))}
         </div>
 
         {/* Honest cashback timing + exclusions (competitor pattern) */}
         <div className="mt-4 grid gap-2 sm:grid-cols-3">
-          <div className="rounded-xl bg-white/5 p-3 ring-1 ring-white/10">
-            <p className="text-[10px] font-extrabold uppercase tracking-wide text-brand-300">
+          <div className="rounded-xl bg-white p-3 ring-1 ring-slate-200">
+            <p className="text-[10px] font-extrabold uppercase tracking-wide text-emerald-700">
               {lang === 'bn' ? 'ট্র্যাক হয়' : 'Tracks in'}
             </p>
-            <p className="mt-0.5 text-[12px] font-bold text-white">{lang === 'bn' ? '১–৩ কর্মদিবস' : '1–3 working days'}</p>
+            <p className="mt-0.5 text-[12px] font-bold text-forest-900">{lang === 'bn' ? '১–৩ কর্মদিবস' : '1–3 working days'}</p>
           </div>
-          <div className="rounded-xl bg-white/5 p-3 ring-1 ring-white/10">
-            <p className="text-[10px] font-extrabold uppercase tracking-wide text-brand-300">
+          <div className="rounded-xl bg-white p-3 ring-1 ring-slate-200">
+            <p className="text-[10px] font-extrabold uppercase tracking-wide text-emerald-700">
               {lang === 'bn' ? 'নিশ্চিত হয়' : 'Confirms in'}
             </p>
-            <p className="mt-0.5 text-[12px] font-bold text-white">{lang === 'bn' ? 'রিটার্ন পিরিয়ড শেষে' : 'After the return period'}</p>
+            <p className="mt-0.5 text-[12px] font-bold text-forest-900">{lang === 'bn' ? 'রিটার্ন পিরিয়ড শেষে' : 'After the return period'}</p>
           </div>
-          <div className="rounded-xl bg-white/5 p-3 ring-1 ring-white/10">
-            <p className="text-[10px] font-extrabold uppercase tracking-wide text-brand-300">
+          <div className="rounded-xl bg-white p-3 ring-1 ring-slate-200">
+            <p className="text-[10px] font-extrabold uppercase tracking-wide text-emerald-700">
               {lang === 'bn' ? 'প্রযোজ্য নয়' : 'Excludes'}
             </p>
-            <p className="mt-0.5 text-[11px] font-bold leading-snug text-white">
+            <p className="mt-0.5 text-[11px] font-bold leading-snug text-forest-900">
               {lang === 'bn' ? 'ডেলিভারি চার্জ, বাতিল অর্ডার, গিফট কার্ড' : 'Delivery fees, cancelled orders, gift cards'}
             </p>
           </div>

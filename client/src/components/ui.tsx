@@ -9,7 +9,7 @@ export function Logo({ size = 'md', light = false }: { size?: 'sm' | 'md' | 'lg'
   const h = size === 'lg' ? 'h-12' : size === 'sm' ? 'h-8' : 'h-10';
   const text = size === 'lg' ? 'text-2xl' : size === 'sm' ? 'text-lg' : 'text-xl';
   if (light) {
-    // Dark backgrounds (footer, auth side panel): transparent RL mark + wordmark text.
+    // Dark backgrounds (admin sidebar only): transparent RL mark + wordmark text.
     return (
       <Link to="/" className="flex shrink-0 items-center gap-2" aria-label="RibhLife home">
         <img src="/ribhlife-mark.webp" alt="" className={`${h} w-auto`} aria-hidden="true" />
@@ -202,7 +202,7 @@ export function ImageWithFallback({ src, alt, className }: { src: string; alt: s
   if (err || !src) {
     return (
       <div className={`grid place-items-center bg-gradient-to-br from-brand-50 to-emerald-50 ${className}`}>
-        <svg viewBox="0 0 24 24" className="h-8 w-8 text-brand-300" fill="none" stroke="currentColor" strokeWidth="1.6">
+        <svg viewBox="0 0 24 24" className="h-8 w-8 text-brand-500" fill="none" stroke="currentColor" strokeWidth="1.6">
           <rect x="3" y="3" width="18" height="18" rx="3" /><circle cx="9" cy="9" r="2" /><path d="m21 15-5-5L5 21" />
         </svg>
       </div>

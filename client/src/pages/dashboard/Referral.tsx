@@ -22,14 +22,14 @@ export default function Referral() {
     <div className="space-y-4">
       <h1 className="flex items-center gap-2 text-xl font-extrabold text-forest-900"><Gift size={20} className="text-brand-600" /> {t('dash.referral')}</h1>
 
-      <div className="rounded-2xl bg-gradient-to-br from-forest-950 to-brand-800 p-5 text-white">
-        <p className="text-[11px] font-bold uppercase tracking-wide text-emerald-100/70">{t('r.yourCode')}</p>
+      <div className="rounded-2xl border border-emerald-100 bg-emerald-50/60 p-5 text-forest-900">
+        <p className="text-[11px] font-bold uppercase tracking-wide text-slate-500">{t('r.yourCode')}</p>
         <div className="mt-1 flex flex-wrap items-center gap-2">
           <p className="font-mono text-2xl font-extrabold tracking-[.25em]">{user?.referral_code}</p>
-          <button onClick={() => copy(user?.referral_code || '')} className="rounded-lg bg-white/15 px-2.5 py-1.5 text-[11px] font-bold hover:bg-white/25"><Copy size={12} className="mr-1 inline" />{t('c.copy')}</button>
+          <button onClick={() => copy(user?.referral_code || '')} className="rounded-lg bg-forest-900 px-2.5 py-1.5 text-[11px] font-bold text-white hover:bg-forest-800"><Copy size={12} className="mr-1 inline" />{t('c.copy')}</button>
         </div>
-        <p className="mt-2 text-[12px] text-emerald-100/80">{data ? t('r.bonus', { n: data.bonus }) : ''}</p>
-        <button onClick={() => copy(link)} className="mt-3 flex items-center gap-1.5 rounded-xl bg-white px-4 py-2 text-[12px] font-bold text-forest-900">
+        <p className="mt-2 text-[12px] text-slate-600">{data ? t('r.bonus', { n: data.bonus }) : ''}</p>
+        <button onClick={() => copy(link)} className="mt-3 flex items-center gap-1.5 rounded-xl bg-forest-900 px-4 py-2 text-[12px] font-bold text-white">
           <Share2 size={13} /> {lang === 'bn' ? 'রেফারেল লিংক কপি করুন' : 'Copy referral link'}
         </button>
       </div>

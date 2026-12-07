@@ -26,15 +26,15 @@ export default function Overview() {
 
   return (
     <div className="space-y-4">
-      <div className="rounded-2xl bg-gradient-to-r from-forest-950 via-forest-900 to-brand-800 p-5 text-white sm:p-6">
+      <div className="rounded-2xl border border-emerald-100 bg-emerald-50/60 p-5 text-forest-900 sm:p-6">
         <h1 className="text-xl font-extrabold sm:text-2xl">{t('dash.welcome', { name: user?.full_name?.split(' ')[0] || '' })}</h1>
-        <p className="mt-1 text-[12.5px] text-emerald-100/80">
+        <p className="mt-1 text-[12.5px] text-slate-600">
           {lang === 'bn' ? 'সদস্য হয়েছেন' : 'Member since'} {fmtDate(user?.created_at || '', lang)}
         </p>
         {!user?.email_verified && (
-          <div className="mt-3 flex flex-wrap items-center gap-2 rounded-xl bg-amber-400/15 p-3 text-[12px] font-semibold text-amber-100 ring-1 ring-inset ring-amber-300/30">
+          <div className="mt-3 flex flex-wrap items-center gap-2 rounded-xl bg-amber-50 p-3 text-[12px] font-semibold text-amber-800 ring-1 ring-inset ring-amber-200">
             <MailWarning size={15} /> {t('dash.verifyNeeded')}
-            <Link to="/dashboard/security" className="ml-auto rounded-lg bg-white/15 px-3 py-1.5 text-[11px] font-bold text-white hover:bg-white/25">{t('auth.verify')} →</Link>
+            <Link to="/dashboard/security" className="ml-auto rounded-lg bg-forest-900 px-3 py-1.5 text-[11px] font-bold text-white hover:bg-forest-800">{t('auth.verify')} →</Link>
           </div>
         )}
       </div>

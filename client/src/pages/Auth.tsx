@@ -102,13 +102,13 @@ export default function Auth({ mode }: { mode: 'login' | 'register' }) {
   return (
     <div className="flex min-h-[80vh] items-center justify-center px-4 py-8">
       <div className="grid w-full max-w-4xl overflow-hidden rounded-3xl border border-slate-100 bg-white shadow-lift md:grid-cols-2">
-        <div className="hidden flex-col justify-between bg-forest-950 p-8 text-white md:flex">
-          <Logo light />
+        <div className="hidden flex-col justify-between bg-emerald-50 p-8 text-forest-900 md:flex">
+          <Logo />
           <div>
             <h2 className="text-2xl font-extrabold leading-tight">
               {lang === 'bn' ? 'এক অ্যাকাউন্টে কেনাকাটা, ট্র্যাকিং ও ক্যাশব্যাক' : 'One account for shopping, tracking and cashback'}
             </h2>
-            <ul className="mt-5 space-y-3 text-[13px] text-emerald-100/80">
+            <ul className="mt-5 space-y-3 text-[13px] text-slate-600">
               {[
                 lang === 'bn' ? '✓ রিবহলাইফ স্টোর ও পার্টনার ডিল' : '✓ RibhLife Store & Partner Deals',
                 lang === 'bn' ? '✓ প্রতিটি ক্যাশব্যাক লেনদেন অডিটযোগ্য' : '✓ Every cashback transaction auditable',
@@ -117,7 +117,7 @@ export default function Auth({ mode }: { mode: 'login' | 'register' }) {
               ].map(x => <li key={x}>{x}</li>)}
             </ul>
           </div>
-          <p className="text-[11px] text-emerald-100/50">{lang === 'bn' ? 'পাসওয়ার্ড সবসময় হ্যাশড অবস্থায় সংরক্ষিত হয়।' : 'Passwords are always stored hashed.'}</p>
+          <p className="text-[11px] text-slate-400">{lang === 'bn' ? 'পাসওয়ার্ড সবসময় হ্যাশড অবস্থায় সংরক্ষিত হয়।' : 'Passwords are always stored hashed.'}</p>
         </div>
 
         <div className="p-6 sm:p-8">

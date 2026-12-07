@@ -7,8 +7,8 @@ import { telHref, waHref, supportDisplay } from '../lib/phone';
 import { Logo } from './ui';
 
 /*
- * Footer styled after Daraz: a short, airy dark panel with four columns of
- * small links, then a light bottom bar holding the copyright and social icons.
+ * Footer: one consistent light theme — white panel, dark text, brand green
+ * headings. Same content as before (links, support, copyright); only colours changed.
  * Long-form legal copy lives on the /legal/* pages instead of here.
  */
 export default function Footer() {
@@ -41,18 +41,18 @@ export default function Footer() {
   ];
 
   return (
-    <footer className="mt-14 bg-forest-950 text-emerald-50/70">
+    <footer className="mt-14 border-t border-slate-200 bg-white text-slate-600">
       {/* ---- main footer: four airy columns ---- */}
       <div className="container-app grid grid-cols-1 gap-x-10 gap-y-10 py-8 sm:grid-cols-2 lg:grid-cols-4 lg:py-16">
         {/* Customer Service */}
         <div>
-          <h4 className="mb-5 text-[15px] font-bold tracking-wide text-white">
+          <h4 className="mb-5 text-[15px] font-bold tracking-wide text-forest-900">
             {t('ft.customerService')}
           </h4>
           <ul className="space-y-3.5 text-[12px] leading-none">
             {serviceLinks.map(l => (
               <li key={l.to}>
-                <Link to={l.to} className="text-emerald-50/65 transition hover:text-white">
+                <Link to={l.to} className="text-slate-600 transition hover:text-forest-900">
                   {l.label}
                 </Link>
               </li>
@@ -62,13 +62,13 @@ export default function Footer() {
 
         {/* Popular categories — desktop only, keeps the mobile footer short */}
         <div className="hidden sm:block">
-          <h4 className="mb-5 text-[15px] font-bold tracking-wide text-white">
+          <h4 className="mb-5 text-[15px] font-bold tracking-wide text-forest-900">
             {t('ft.popularCategories')}
           </h4>
           <ul className="space-y-3.5 text-[12px] leading-none">
             {cats.map(c => (
               <li key={c.slug}>
-                <Link to={`/category/${c.slug}`} className="text-emerald-50/65 transition hover:text-white">
+                <Link to={`/category/${c.slug}`} className="text-slate-600 transition hover:text-forest-900">
                   {pick(c, 'name')}
                 </Link>
               </li>
@@ -78,7 +78,7 @@ export default function Footer() {
 
         {/* Payment methods — desktop only, keeps the mobile footer short */}
         <div className="hidden sm:block">
-          <h4 className="mb-5 text-[15px] font-bold tracking-wide text-white">
+          <h4 className="mb-5 text-[15px] font-bold tracking-wide text-forest-900">
             {lang === 'bn' ? 'পেমেন্ট' : 'Payment Methods'}
           </h4>
           <div className="flex flex-col items-start gap-3">
@@ -92,14 +92,14 @@ export default function Footer() {
               </span>
             ))}
           </div>
-          <p className="mt-4 text-[11px] leading-relaxed text-emerald-50/45">
+          <p className="mt-4 text-[11px] leading-relaxed text-slate-400">
             {lang === 'bn' ? 'সব পেমেন্ট ম্যানুয়ালি যাচাই করা হয়।' : 'All payments are verified manually.'}
           </p>
         </div>
 
         {/* Follow us — desktop only, keeps the mobile footer short */}
         <div className="hidden sm:block">
-          <h4 className="mb-5 text-[15px] font-bold tracking-wide text-white">
+          <h4 className="mb-5 text-[15px] font-bold tracking-wide text-forest-900">
             {lang === 'bn' ? 'ফলো করুন' : 'Follow Us'}
           </h4>
           <div className="flex items-center gap-3">
@@ -110,13 +110,13 @@ export default function Footer() {
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label={label}
-                className="grid h-9 w-9 place-items-center rounded-full bg-white/10 text-emerald-50/80 ring-1 ring-white/10 transition hover:bg-white/20 hover:text-white"
+                className="grid h-9 w-9 place-items-center rounded-full bg-slate-100 text-slate-500 ring-1 ring-slate-200 transition hover:bg-emerald-50 hover:text-forest-800"
               >
                 <Icon size={15} />
               </a>
             ))}
           </div>
-          <p className="mt-4 max-w-[190px] text-[11px] leading-relaxed text-emerald-50/45">
+          <p className="mt-4 max-w-[190px] text-[11px] leading-relaxed text-slate-400">
             {lang === 'bn'
               ? 'নতুন অফার ও ক্যাশব্যাক আপডেট পেতে ফলো করুন।'
               : 'Follow for new offers and cashback updates.'}
@@ -125,9 +125,9 @@ export default function Footer() {
       </div>
 
       {/* ---- support strip: real numbers only if the admin set them ---- */}
-      <div className="container-app border-t border-white/10 py-5">
-        <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-[11.5px] text-emerald-50/60">
-          <span className="font-bold text-emerald-50/85">{lang === 'bn' ? 'সাপোর্ট' : 'Support'}</span>
+      <div className="container-app border-t border-slate-100 py-5">
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-[11.5px] text-slate-500">
+          <span className="font-bold text-forest-900">{lang === 'bn' ? 'সাপোর্ট' : 'Support'}</span>
           {(() => {
             const c: any = site?.settings?.contact || {};
             const num = supportDisplay(c);
@@ -135,29 +135,29 @@ export default function Footer() {
             const wa = c.whatsapp || c.phone || num;
             return (
               <>
-                <a href={telHref(c.phone || num)} className="font-semibold text-emerald-50/85 hover:text-white">☎ {num}</a>
-                <a href={waHref(wa)} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 font-semibold text-emerald-50/85 hover:text-white">
+                <a href={telHref(c.phone || num)} className="font-semibold text-forest-900 hover:text-forest-700">☎ {num}</a>
+                <a href={waHref(wa)} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 font-semibold text-forest-900 hover:text-forest-700">
                   <MessageCircle size={11} /> WhatsApp
                 </a>
               </>
             );
           })()}
-          <span className="text-emerald-50/45">
+          <span className="text-slate-400">
             {lang === 'bn'
               ? (site?.settings?.contact?.hours_bn || 'শনি–বৃহস্পতি, সকাল ১০টা – রাত ৮টা')
               : (site?.settings?.contact?.hours_en || 'Sat–Thu, 10:00 AM – 8:00 PM')}
           </span>
-          <Link to="/legal/terms" className="hover:text-white">{lang === 'bn' ? 'শর্তাবলী' : 'Terms'}</Link>
-          <Link to="/legal/privacy" className="hover:text-white">{lang === 'bn' ? 'গোপনীয়তা' : 'Privacy'}</Link>
+          <Link to="/legal/terms" className="hover:text-forest-900">{lang === 'bn' ? 'শর্তাবলী' : 'Terms'}</Link>
+          <Link to="/legal/privacy" className="hover:text-forest-900">{lang === 'bn' ? 'গোপনীয়তা' : 'Privacy'}</Link>
         </div>
       </div>
 
       {/* ---- one-line brand line (replaces the long About paragraph) ---- */}
-      <div className="container-app border-t border-white/10">
+      <div className="container-app border-t border-slate-100">
         <div className="flex flex-col items-start gap-3 py-5 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-3">
-            <Logo light size="sm" />
-            <p className="max-w-md text-[11.5px] leading-relaxed text-emerald-50/50">
+            <Logo size="sm" />
+            <p className="max-w-md text-[11.5px] leading-relaxed text-slate-500">
               {lang === 'bn'
                 ? 'Profit in Every Step — বাংলাদেশের হাইব্রিড শপিং প্ল্যাটফর্ম, সরাসরি কিনুন ও ট্র্যাকড ক্যাশব্যাক নিন।'
                 : 'Profit in Every Step — Bangladesh\u2019s hybrid shopping platform \u2014 buy direct, earn tracked cashback.'}
@@ -165,7 +165,7 @@ export default function Footer() {
           </div>
           <Link
             to="/legal/privacy"
-            className="text-[11.5px] font-semibold text-emerald-50/60 transition hover:text-white"
+            className="text-[11.5px] font-semibold text-slate-500 transition hover:text-forest-900"
           >
             {t('ft.privacy')}
           </Link>
@@ -173,7 +173,7 @@ export default function Footer() {
       </div>
 
       {/* ---- bottom bar: white, hairline divider ---- */}
-      <div className="border-t border-white/10 bg-white">
+      <div className="border-t border-slate-100 bg-white">
         <div className="container-app flex flex-col items-center justify-between gap-3 py-4 sm:flex-row">
           <p className="text-[11.5px] font-semibold text-slate-500">
             {`© RibhLife ${new Date().getFullYear()}`}

@@ -125,7 +125,7 @@ export default function Header() {
   return (
     <>
       {/* top promo strip */}
-      <div className="bg-forest-950 text-white">
+      <div className="border-b border-emerald-100 bg-emerald-50 text-forest-900">
         <div className="container-app flex h-8 items-center justify-between gap-2 text-[11px] font-medium">
           <p className="min-w-0 flex-1 truncate opacity-90">
             {/* Mobile gets the short version so nothing is cut off mid-word */}
@@ -137,9 +137,9 @@ export default function Header() {
             </span>
           </p>
           <div className="flex shrink-0 items-center gap-1" role="group" aria-label={t('nav.language')}>
-            <button onClick={() => setLang('en')} className={`rounded px-1.5 py-0.5 transition ${lang === 'en' ? 'bg-white/15 font-bold' : 'opacity-75 hover:opacity-100'}`}>English</button>
+            <button onClick={() => setLang('en')} className={`rounded px-1.5 py-0.5 transition ${lang === 'en' ? 'bg-forest-900 font-bold text-white' : 'opacity-75 hover:opacity-100'}`}>English</button>
             <span className="opacity-40">|</span>
-            <button onClick={() => setLang('bn')} className={`rounded px-1.5 py-0.5 font-bangla transition ${lang === 'bn' ? 'bg-white/15 font-bold' : 'opacity-75 hover:opacity-100'}`}>বাংলা</button>
+            <button onClick={() => setLang('bn')} className={`rounded px-1.5 py-0.5 font-bangla transition ${lang === 'bn' ? 'bg-forest-900 font-bold text-white' : 'opacity-75 hover:opacity-100'}`}>বাংলা</button>
           </div>
         </div>
       </div>
