@@ -133,16 +133,15 @@ export default function ProductPage() {
           <div className="relative overflow-hidden rounded-2xl border border-slate-100 bg-slate-50">
             <ImageWithFallback src={images[imgIdx]} alt={pick(p, 'name')} className="aspect-square w-full object-cover" />
             <div className="absolute left-3 top-3"><TypeBadge type={p.product_type} /></div>
-            {/* Photo provenance: real uploaded photos vs supplier images */}
+            {/* Photo provenance: badge only for real uploaded photos; no badge otherwise */}
             {(() => {
               const first = images[imgIdx] || '';
               const isActual = p.media_source_label === 'actual' || first.startsWith('/media/') || first.startsWith('/uploads/');
+              if (!isActual) return null;
               return (
                 <div className="absolute bottom-3 left-3">
-                  <span className={`chip ${isActual ? 'bg-emerald-600 text-white' : 'bg-white/90 text-slate-600'}`}>
-                    {isActual
-                      ? (lang === 'bn' ? '📷 আসল পণ্যের ছবি' : '📷 Actual product photo')
-                      : (lang === 'bn' ? 'সাপ্লায়ারের ছবি' : 'Supplier image')}
+                  <span className="chip bg-emerald-600 text-white">
+                    {lang === 'bn' ? '📷 আসল পণ্যের ছবি' : '📷 Actual product photo'}
                   </span>
                 </div>
               );
