@@ -524,6 +524,20 @@ app.put('/api/auth/password', requireUser, (req, res) => {
   res.json({ ok: true });
 });
 
+/* TEMPORARY admin password reset (2026-12-08): the admin forgot the
+   current password, so the normal change-password flow above (which
+   requires the current password) cannot be used. The admin session IS
+   the authorization here. REMOVE this endpoint and its Security-page
+   form once the admin has set a new password. */
+app.put('/api/admin/set-own-password', requireAdmin, (req, res) => {
+  const { next, confirm } = req.body || {};
+  if (!next || String(next).length < 8) return res.status(400).json({ error: 'New password must be at least 8 characters' });
+  if (next !== confirm) return res.status(400).json({ error: 'Passwords do not match' });
+  db.prepare('UPDATE users SET password_hash = ? WHERE id = ?').run(hashPassword(next), req.user.id);
+  audit(req.user.id, 'admin.set-own-password', 'user', req.user.id, null);
+  res.json({ ok: true });
+});
+
 /* ================================================================== */
 /* CUSTOMER — CHECKOUT & ORDERS                                        */
 /* ================================================================== */

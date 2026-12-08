@@ -11,7 +11,6 @@ import ProductCard, { Product } from '../components/ProductCard';
 import { useSite } from '../lib/site';
 import { specForSlug } from '../lib/specs';
 import CashbackCalculator from '../components/CashbackCalculator';
-import ResellerCalculator from '../components/ResellerCalculator';
 import WinterFitGuide from '../components/WinterFitGuide';
 
 export interface ProductDetail extends Product {
@@ -422,8 +421,8 @@ export default function ProductPage() {
         )}
       </div>
 
-      {/* Calculators & Winter Fit Guide */}
-      <div className="mt-8 grid gap-5 lg:grid-cols-2">
+      {/* Cashback calculator & Winter Fit Guide */}
+      <div className="mt-8">
         <CashbackCalculator
           itemPrice={Number(p.price || 0)}
           deliveryCharge={p.product_type === 'direct' ? 80 : 0}
@@ -432,12 +431,6 @@ export default function ProductPage() {
           affiliate={!isDirect}
           affiliatePct={pct}
           merchant={p.merchant || 'FabriLife'}
-        />
-        <ResellerCalculator
-          productName={pick(p, 'name')}
-          linkernxPrice={Number(p.price || 0)}
-          productDesc={pick(p, 'desc')}
-          productUrl={typeof window !== 'undefined' ? window.location.href : ''}
         />
       </div>
       {isClothing && (
