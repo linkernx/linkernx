@@ -86,13 +86,20 @@ export default function Content({ initialTab = 'sections' }: { initialTab?: 'sec
       }
       if (modal === 'section') {
         const config = f.category ? { category: f.category } : {};
-        await api.post('/api/admin/sections', { title_en: f.title_en, title_bn: f.title_bn, kind: f.kind || 'category', config, enabled: true, sort_order: Number(f.sort_order || 50) });
+        if (f.id) await api.put(`/api/admin/sections/${f.id}`, { title_en: f.title_en, title_bn: f.title_bn, config, enabled: f.enabled !== false, sort_order: Number(f.sort_order ?? 50) });
+        else await api.post('/api/admin/sections', { title_en: f.title_en, title_bn: f.title_bn, kind: f.kind || 'category', config, enabled: true, sort_order: Number(f.sort_order || 50) });
       }
       push(t('c.saved')); setModal(null); setF({}); load();
     } catch (e: any) { setErr(e instanceof ApiError ? e.data?.error : t('c.error')); }
   };
 
   const editBanner = (b: any) => { setErr(''); setF({ ...b, enabled: !!b.enabled }); setModal('banner'); };
+  const editSection = (s: any) => {
+    setErr('');
+    let cfg: any = {};
+    try { cfg = typeof s.config === 'string' ? JSON.parse(s.config || '{}') : (s.config || {}); } catch { cfg = {}; }
+    setF({ ...s, category: cfg.category || '', enabled: !!s.enabled }); setModal('section');
+  };
   const toggleBanner = async (b: any) => { await api.put(`/api/admin/banners/${b.id}`, { enabled: !b.enabled }); load(); };
   const delBanner = async (b: any) => { const ok = await confirm({ title: t('c.delete'), message: `${b.title_en}?`, confirmLabel: t('c.delete'), danger: true }); if (!ok) return; await api.del(`/api/admin/banners/${b.id}`); load(); };
   const toggleVoucher = async (v: any) => { await api.put(`/api/admin/vouchers/${v.id}`, { active: !v.active }); load(); };
@@ -143,7 +150,12 @@ export default function Content({ initialTab = 'sections' }: { initialTab?: 'sec
                       <span className={`absolute top-0.5 h-4 w-4 rounded-full bg-white transition ${s.enabled ? 'left-[18px]' : 'left-0.5'}`} />
                     </button>
                   </td>
-                  <td><button onClick={() => delSection(s)} className="flex items-center gap-1 rounded-lg px-2 py-1.5 text-[11px] font-bold text-red-500 hover:bg-red-50 hover:text-red-700"><Trash2 size={12} /> {t('c.delete')}</button></td>
+                  <td>
+                    <div className="flex items-center gap-1">
+                      <button onClick={() => editSection(s)} className="rounded-lg bg-sky-50 px-2 py-1.5 text-[11px] font-bold text-sky-700">{lang === 'bn' ? 'সম্পাদনা' : 'Edit'}</button>
+                      <button onClick={() => delSection(s)} className="flex items-center gap-1 rounded-lg px-2 py-1.5 text-[11px] font-bold text-red-500 hover:bg-red-50 hover:text-red-700"><Trash2 size={12} /> {t('c.delete')}</button>
+                    </div>
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -207,7 +219,7 @@ export default function Content({ initialTab = 'sections' }: { initialTab?: 'sec
         </div>
       )}
 
-      <Modal open={!!modal} onClose={() => setModal(null)} title={modal === 'section' ? t('a.homepage') : modal === 'banner' ? (f.id ? (lang === 'bn' ? 'ব্যানার সম্পাদনা' : 'Edit banner') : (lang === 'bn' ? 'নতুন ব্যানার' : 'New banner')) : t('a.vouchers')}>
+      <Modal open={!!modal} onClose={() => setModal(null)} title={modal === 'section' ? (f.id ? (lang === 'bn' ? 'সেকশন সম্পাদনা' : 'Edit section') : t('a.homepage')) : modal === 'banner' ? (f.id ? (lang === 'bn' ? 'ব্যানার সম্পাদনা' : 'Edit banner') : (lang === 'bn' ? 'নতুন ব্যানার' : 'New banner')) : t('a.vouchers')}>
         {modal === 'section' && (
           <div className="space-y-3">
             <Field label={t('a.nameEn')}><input className="input" value={f.title_en || ''} onChange={e => setF({ ...f, title_en: e.target.value })} /></Field>
