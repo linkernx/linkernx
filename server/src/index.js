@@ -1066,8 +1066,8 @@ app.post('/api/admin/products', requireAdmin, (req, res) => {
   if (!['direct', 'affiliate'].includes(b.product_type)) return res.status(400).json({ error: 'Invalid product type' });
   const slug = String(b.slug || b.name_en).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') + '-' + crypto.randomBytes(2).toString('hex');
   const images = Array.isArray(b.images) ? b.images : (b.images ? [b.images] : []);
-  const info = db.prepare(`INSERT INTO products(slug,product_type,name_en,name_bn,desc_en,desc_bn,category_id,images,supplier_id,supplier_cost,price,old_price,stock,cashback,variants,delivery_info_en,delivery_info_bn,status,merchant,original_url,tracking_url,subid_param,est_commission,cashback_eligible,featured,media_source_label)
-    VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(
+  const info = db.prepare(`INSERT INTO products(slug,product_type,name_en,name_bn,desc_en,desc_bn,category_id,images,supplier_id,supplier_cost,price,old_price,stock,cashback,variants,delivery_info_en,delivery_info_bn,status,merchant,original_url,tracking_url,subid_param,est_commission,cashback_eligible,featured,media_source_label,supplier_url)
+    VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(
     slug, b.product_type, b.name_en, b.name_bn, b.desc_en || '', b.desc_bn || '', num(b.category_id) || null, JSON.stringify(images),
     num(b.supplier_id) || null, b.supplier_cost != null ? num(b.supplier_cost) : null,
     num(b.price), b.old_price != null ? num(b.old_price) : null, num(b.stock), num(b.cashback),
@@ -1077,7 +1077,7 @@ app.post('/api/admin/products', requireAdmin, (req, res) => {
     b.merchant || null, b.original_url || null, b.tracking_url || null, b.subid_param || null,
     b.est_commission != null ? num(b.est_commission) : null,
     b.cashback_eligible === 'eligible' ? 'eligible' : 'manual_verification',
-    b.featured ? 1 : 0, mediaLabel(images));
+    b.featured ? 1 : 0, mediaLabel(images), String(b.supplier_url || '').trim() || null);
   audit(req.user.id, 'product.create', 'product', info.lastInsertRowid, { name: b.name_en, type: b.product_type });
   res.json({ ok: true, id: info.lastInsertRowid, slug });
 });
@@ -1085,7 +1085,7 @@ app.put('/api/admin/products/:id', requireAdmin, (req, res) => {
   const b = req.body || {};
   const p = db.prepare('SELECT * FROM products WHERE id=?').get(num(req.params.id));
   if (!p) return res.status(404).json({ error: 'Not found' });
-  db.prepare(`UPDATE products SET name_en=?,name_bn=?,desc_en=?,desc_bn=?,category_id=?,images=?,supplier_id=?,supplier_cost=?,price=?,old_price=?,stock=?,cashback=?,variants=?,delivery_info_en=?,delivery_info_bn=?,status=?,merchant=?,original_url=?,tracking_url=?,subid_param=?,est_commission=?,cashback_eligible=?,featured=?,media_source_label=? WHERE id=?`).run(
+  db.prepare(`UPDATE products SET name_en=?,name_bn=?,desc_en=?,desc_bn=?,category_id=?,images=?,supplier_id=?,supplier_cost=?,price=?,old_price=?,stock=?,cashback=?,variants=?,delivery_info_en=?,delivery_info_bn=?,status=?,merchant=?,original_url=?,tracking_url=?,subid_param=?,est_commission=?,cashback_eligible=?,featured=?,media_source_label=?,supplier_url=? WHERE id=?`).run(
     b.name_en ?? p.name_en, b.name_bn ?? p.name_bn, b.desc_en ?? p.desc_en, b.desc_bn ?? p.desc_bn,
     b.category_id === undefined ? p.category_id : (num(b.category_id) || null),
     JSON.stringify(Array.isArray(b.images) ? b.images : parseImages(p)),
@@ -1103,7 +1103,8 @@ app.put('/api/admin/products/:id', requireAdmin, (req, res) => {
     b.est_commission === undefined ? p.est_commission : (b.est_commission === null ? null : num(b.est_commission)),
     b.cashback_eligible === undefined ? p.cashback_eligible : (b.cashback_eligible === 'eligible' ? 'eligible' : 'manual_verification'),
     b.featured === undefined ? p.featured : (b.featured ? 1 : 0),
-    Array.isArray(b.images) ? mediaLabel(b.images) : (p.media_source_label || 'supplier'), p.id);
+    Array.isArray(b.images) ? mediaLabel(b.images) : (p.media_source_label || 'supplier'),
+    b.supplier_url === undefined ? p.supplier_url : (String(b.supplier_url || '').trim() || null), p.id);
   audit(req.user.id, 'product.update', 'product', p.id, { name: b.name_en || p.name_en });
   res.json({ ok: true });
 });
@@ -1160,7 +1161,7 @@ app.get('/api/admin/orders', requireAdmin, (req, res) => {
 app.get('/api/admin/orders/:id', requireAdmin, (req, res) => {
   const o = db.prepare('SELECT o.*, u.full_name, u.email, u.mobile FROM orders o JOIN users u ON u.id=o.user_id WHERE o.id=?').get(num(req.params.id));
   if (!o) return res.status(404).json({ error: 'Not found' });
-  o.items = db.prepare('SELECT oi.*, p.supplier_cost, p.slug FROM order_items oi JOIN products p ON p.id=oi.product_id WHERE oi.order_id=?').all(o.id);
+  o.items = db.prepare('SELECT oi.*, p.supplier_cost, p.slug, p.supplier_url FROM order_items oi JOIN products p ON p.id=oi.product_id WHERE oi.order_id=?').all(o.id);
   o.payments = db.prepare('SELECT * FROM payments WHERE order_id=?').all(o.id);
   o.wallet = db.prepare("SELECT amount,status FROM wallet_transactions WHERE source_type='direct' AND source_id=? AND user_id=?").get(o.id, o.user_id) || null;
   res.json(o);

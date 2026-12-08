@@ -17,14 +17,15 @@ interface P {
   variants: { name: string; options: string[] }[]; delivery_info_en: string; delivery_info_bn: string;
   status: string; merchant: string | null; original_url: string | null; tracking_url: string | null;
   subid_param: string | null; est_commission: number | null; cashback_eligible: string; featured: number;
-  cat_name?: string;
+  supplier_url: string | null; cat_name?: string;
 }
 
 const empty = {
   name_en: '', name_bn: '', desc_en: '', desc_bn: '', product_type: 'direct', category_id: '',
   images: '', supplier_id: '', supplier_cost: '', price: '', old_price: '', stock: '0', cashback: '0',
   variantsText: '', delivery_info_en: '', delivery_info_bn: '', status: 'active', merchant: 'FabriLife',
-  original_url: '', tracking_url: '', subid_param: '', est_commission: '', cashback_eligible: 'manual_verification', featured: false
+  original_url: '', tracking_url: '', subid_param: '', est_commission: '', cashback_eligible: 'manual_verification', featured: false,
+  supplier_url: ''
 };
 
 export default function Products() {
@@ -95,7 +96,7 @@ export default function Products() {
       delivery_info_en: p.delivery_info_en || '', delivery_info_bn: p.delivery_info_bn || '', status: p.status,
       merchant: p.merchant || 'FabriLife', original_url: p.original_url || '', tracking_url: p.tracking_url || '',
       subid_param: p.subid_param || '', est_commission: p.est_commission ?? '', cashback_eligible: p.cashback_eligible,
-      featured: !!p.featured
+      featured: !!p.featured, supplier_url: p.supplier_url || ''
     });
     setErr(''); setModal(true);
   };
@@ -115,7 +116,8 @@ export default function Products() {
       price: Number(form.price), old_price: form.old_price === '' ? null : Number(form.old_price),
       stock: Number(form.stock), cashback: Number(form.cashback), variants: parseVariants(form.variantsText),
       delivery_info_en: form.delivery_info_en, delivery_info_bn: form.delivery_info_bn, status: form.status,
-      featured: form.featured
+      featured: form.featured,
+      supplier_url: String(form.supplier_url || '').trim() || null
     };
     if (form.product_type === 'affiliate') {
       Object.assign(body, { merchant: form.merchant, original_url: form.original_url, tracking_url: form.tracking_url, subid_param: form.subid_param || null, est_commission: form.est_commission === '' ? null : Number(form.est_commission), cashback_eligible: form.cashback_eligible });
@@ -292,6 +294,11 @@ export default function Products() {
               </Field>
             </>
           )}
+
+          <Field label={lang === 'bn' ? 'সাপ্লায়ার লিংক (শুধু অ্যাডমিন দেখবে)' : 'Supplier link (admin only)'}
+            hint={lang === 'bn' ? 'ShopBase প্রোডাক্ট পেজের লিংক — কাস্টমার কখনো দেখবে না, অর্ডার কনফার্ম করার সময় শুধু অ্যাডমিনের কাজে লাগবে।' : 'ShopBase product page link — customers never see it; only the admin uses it when confirming an order.'}>
+            <input className="input font-mono text-[11px]" value={form.supplier_url} onChange={e => setForm((f: any) => ({ ...f, supplier_url: e.target.value }))} placeholder="https://shopbasebd.com/store/products/details/..." />
+          </Field>
 
           <Field label={t('c.status')}>
             <select className="input" value={form.status} onChange={e => setForm((f: any) => ({ ...f, status: e.target.value }))}>

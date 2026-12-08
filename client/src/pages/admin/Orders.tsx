@@ -103,7 +103,13 @@ export default function Orders() {
                 <tbody>
                   {detail.items.map((it: any) => (
                     <tr key={it.id}>
-                      <td className="text-[11.5px]">{lang === 'bn' ? it.name_bn : it.name_en}{it.variant && <span className="block text-[10px] text-slate-400">{Object.entries(JSON.parse(it.variant || '{}')).map(([k, v]) => `${k}: ${v}`).join(', ')}</span>}</td>
+                      <td className="text-[11.5px]">{lang === 'bn' ? it.name_bn : it.name_en}{it.variant && <span className="block text-[10px] text-slate-400">{Object.entries(JSON.parse(it.variant || '{}')).map(([k, v]) => `${k}: ${v}`).join(', ')}</span>}
+                        {it.supplier_url && (
+                          <a href={it.supplier_url} target="_blank" rel="noreferrer" className="mt-1 inline-flex items-center gap-1 rounded-lg bg-sky-50 px-2 py-1 text-[10.5px] font-bold text-sky-700 hover:bg-sky-100">
+                            {lang === 'bn' ? 'সাপ্লায়ারের পেজ খুলুন ↗' : 'Open supplier page ↗'}
+                          </a>
+                        )}
+                      </td>
                       <td className="text-[12px]">{it.qty}</td>
                       <td className="text-[12px]"><Money n={it.price} /></td>
                       <td className="text-[11.5px] text-amber-700"><Money n={it.supplier_cost} /></td>

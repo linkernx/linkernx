@@ -974,7 +974,21 @@ export function seed() {
   return { seeded: true };
 }
 
-export const bootstrapDb = () => { seed(); migrateBrand(); migrateFabriLife(); migrateEmailVerified(); migrateMensFashionVisible(); migrateSupportEmail(); migrateRemoveDaraz(); migrateRemoveSupportPhone(); };
+export const bootstrapDb = () => { seed(); migrateBrand(); migrateFabriLife(); migrateEmailVerified(); migrateMensFashionVisible(); migrateSupportEmail(); migrateRemoveDaraz(); migrateRemoveSupportPhone(); migrateSupplierUrl(); };
+
+/* ------------------------------------------------------------------ */
+/* SUPPLIER LINK (2026-12-08, Huzaif) — when a ShopBase product is    */
+/* added to RibhLife, its ShopBase product URL is stored here so the   */
+/* admin can jump to the supplier page from an order card and confirm  */
+/* the order there. Admin-only: public endpoints never return it (the  */
+/* publicProduct mapper builds an explicit field list). Idempotent:    */
+/* adds the column only if missing. No backfill — existing products    */
+/* keep NULL. Runs on EVERY boot.                                     */
+/* ------------------------------------------------------------------ */
+export function migrateSupplierUrl() {
+  try { addColumn('products', 'supplier_url', 'TEXT'); }
+  catch (e) { console.error('migrateSupplierUrl error', e.message); }
+}
 
 /* ------------------------------------------------------------------ */
 /* REMOVE SUPPORT PHONE (2026-12-08, Huzaif: website theke phone      */
