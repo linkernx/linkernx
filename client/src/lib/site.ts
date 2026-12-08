@@ -51,10 +51,9 @@ export function useSite() {
  *    checkout and how a fake payment number could reach a customer.
  *  - the server is the single source of truth; this object must never invent a
  *    payment number or a mode.
- * The one exception is the SUPPORT phone below: 01942172123 is the owner's
- * real, confirmed support number (also stored in the live site settings), so
- * showing it before bootstrap answers cannot mislead anyone — it only stops
- * the footer / help page flashing "support via dashboard" on cold loads.
+ * The one exception was the SUPPORT phone: it used to be the owner's real
+ * number, but on 2026-12-08 Huzaif asked to remove the phone from the
+ * website and keep only the email, so phone/whatsapp are empty here too.
  */
 export const DEFAULT_SETTINGS: SiteSettings = {
   site_name: 'RibhLife', delivery_dhaka: 80, delivery_outside: 130, affiliate_cashback_pct: 40,
@@ -62,7 +61,7 @@ export const DEFAULT_SETTINGS: SiteSettings = {
   payment_numbers: { bkash: { number: '', label: 'bKash' }, nagad: { number: '', label: 'Nagad' } },
   contact: {
     support_note_en: '', support_note_bn: '',
-    phone: '01942172123', whatsapp: '01942172123', email: 'ribhlife@gmail.com',
+    phone: '', whatsapp: '', email: 'ribhlife@gmail.com',
     hours_en: 'Sat–Thu, 10:00 AM – 8:00 PM', hours_bn: 'শনি–বৃহস্পতি, সকাল ১০টা – রাত ৮টা'
   },
   return_period_days: 7

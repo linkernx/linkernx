@@ -801,10 +801,10 @@ export function seed() {
       nagad: { number: '', label: 'Nagad' }
     });
     setSetting('contact', {
-      phone: '01942172123', whatsapp: '01942172123', email: 'ribhlife@gmail.com',
+      phone: '', whatsapp: '', email: 'ribhlife@gmail.com',
       hours_en: 'Sat–Thu, 10:00 AM – 8:00 PM', hours_bn: 'শনি–বৃহস্পতি, সকাল ১০টা – রাত ৮টা',
-      support_note_en: 'Call, WhatsApp or email us — we reply during support hours.',
-      support_note_bn: 'কল, হোয়াটসঅ্যাপ বা ইমেইল করুন — সাপোর্ট সময়ের মধ্যে উত্তর দেবো।'
+      support_note_en: 'Email us — we reply during support hours.',
+      support_note_bn: 'ইমেইল করুন — সাপোর্ট সময়ের মধ্যে উত্তর দেবো।'
     });
     setSetting('flash_sale', { title_en: 'Flash Sale', title_bn: 'ফ্ল্যাশ সেল', start_at: nowISO(), end_at: nextFlashSaleEndISO(), enabled: true });
     setSetting('affiliate_disclosure_en', 'Partner Deals are completed on the merchant\u2019s own website. RibhLife may earn a commission. Cashback depends on the merchant\u2019s verified commission and is never guaranteed before confirmation.');
@@ -967,7 +967,29 @@ export function seed() {
   return { seeded: true };
 }
 
-export const bootstrapDb = () => { seed(); migrateBrand(); migrateFabriLife(); migrateEmailVerified(); migrateMensFashionVisible(); migrateSupportEmail(); migrateRemoveDaraz(); };
+export const bootstrapDb = () => { seed(); migrateBrand(); migrateFabriLife(); migrateEmailVerified(); migrateMensFashionVisible(); migrateSupportEmail(); migrateRemoveDaraz(); migrateRemoveSupportPhone(); };
+
+/* ------------------------------------------------------------------ */
+/* REMOVE SUPPORT PHONE (2026-12-08, Huzaif: website theke phone      */
+/* number remove koro, shudhu Gmail thakbe) — only the email stays as */
+/* the contact method. Idempotent: only clears the exact removed      */
+/* number, so a different number set later by the admin is untouched. */
+/* ------------------------------------------------------------------ */
+export function migrateRemoveSupportPhone() {
+  try {
+    const c = getSetting('contact', null) || {};
+    let changed = false;
+    if (String(c.phone || '').trim() === '01942172123') { c.phone = ''; changed = true; }
+    if (String(c.whatsapp || '').trim() === '01942172123') { c.whatsapp = ''; changed = true; }
+    if (typeof c.support_note_en === 'string' && /call|whatsapp/i.test(c.support_note_en)) {
+      c.support_note_en = 'Email us — we reply during support hours.'; changed = true;
+    }
+    if (typeof c.support_note_bn === 'string' && /কল|হোয়াটসঅ্যাপ/.test(c.support_note_bn)) {
+      c.support_note_bn = 'ইমেইল করুন — সাপোর্ট সময়ের মধ্যে উত্তর দেবো।'; changed = true;
+    }
+    if (changed) setSetting('contact', c);
+  } catch (e) { console.error('migrateRemoveSupportPhone error', e.message); }
+}
 
 /* ------------------------------------------------------------------ */
 /* MEN'S FASHION VISIBILITY — the category was hidden (visible=0) when  */

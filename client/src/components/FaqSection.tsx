@@ -54,8 +54,8 @@ const FAQS = [
   {
     q_en: 'Who do I contact if my cashback is missing?',
     q_bn: 'ক্যাশব্যাক না পেলে কার সাথে যোগাযোগ করব?',
-    a_en: 'Call or WhatsApp our support team at 01942172123, or email ribhlife@gmail.com (Sat–Thu, 10:00 AM – 8:00 PM) with your Order ID and receipt.',
-    a_bn: 'আপনার অর্ডার আইডি ও রসিদসহ আমাদের সাপোর্ট টিমে কল বা হোয়াটসঅ্যাপ করুন: 01942172123, অথবা ইমেইল করুন: ribhlife@gmail.com (শনি–বৃহস্পতি, সকাল ১০টা – রাত ৮টা)।'
+    a_en: 'Email our support team at ribhlife@gmail.com (Sat–Thu, 10:00 AM – 8:00 PM) with your Order ID and receipt.',
+    a_bn: 'আপনার অর্ডার আইডি ও রসিদসহ আমাদের সাপোর্ট টিমকে ইমেইল করুন: ribhlife@gmail.com (শনি–বৃহস্পতি, সকাল ১০টা – রাত ৮টা)।'
   }
 ];
 
