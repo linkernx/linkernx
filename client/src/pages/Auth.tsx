@@ -30,6 +30,12 @@ export default function Auth({ mode }: { mode: 'login' | 'register' }) {
   const [forgotSent, setForgotSent] = useState(false);
   const [forgotErr, setForgotErr] = useState('');
   const [forgotBusy, setForgotBusy] = useState(false);
+  const [forgotCode, setForgotCode] = useState('');
+  const [forgotNext, setForgotNext] = useState('');
+  const [forgotConfirm, setForgotConfirm] = useState('');
+  const [forgotDone, setForgotDone] = useState(false);
+  const [forgotResetErr, setForgotResetErr] = useState('');
+  const [forgotResetBusy, setForgotResetBusy] = useState(false);
 
   const sendForgot = async () => {
     setForgotErr(''); setForgotBusy(true);
@@ -40,6 +46,16 @@ export default function Auth({ mode }: { mode: 'login' | 'register' }) {
       const msg = e instanceof ApiError ? (e.data?.error || '') : '';
       setForgotErr(msg === 'email_not_configured' || msg === 'email_failed' ? t('auth.forgotNote') : (msg || t('c.error')));
     } finally { setForgotBusy(false); }
+  };
+
+  const submitForgotReset = async () => {
+    setForgotResetErr(''); setForgotResetBusy(true);
+    try {
+      await api.post('/api/auth/reset-password', { email: forgotEmail, code: forgotCode, next: forgotNext, confirm: forgotConfirm });
+      setForgotDone(true);
+    } catch (e: any) {
+      setForgotResetErr(e instanceof ApiError ? (e.data?.error || t('c.error')) : t('c.error'));
+    } finally { setForgotResetBusy(false); }
   };
 
   useEffect(() => {
@@ -152,8 +168,20 @@ export default function Auth({ mode }: { mode: 'login' | 'register' }) {
             forgot ? (
               <div className="mt-5 space-y-2 rounded-xl border border-slate-100 bg-slate-50/60 p-3">
                 <h2 className="text-[15px] font-extrabold text-forest-900">{t('auth.forgot')}</h2>
-                {forgotSent ? (
-                  <p className="text-[12px] font-semibold leading-relaxed text-emerald-700">{t('auth.forgotSent')}</p>
+                {forgotDone ? (
+                  <p className="text-[12px] font-semibold leading-relaxed text-emerald-700">{t('auth.resetDone')}</p>
+                ) : forgotSent ? (
+                  <>
+                    <p className="text-[12px] font-semibold leading-relaxed text-emerald-700">{t('auth.forgotSent')}</p>
+                    <Field label={t('auth.resetCode')}><input className="input text-center font-mono text-lg tracking-[.4em]" inputMode="numeric" maxLength={6} value={forgotCode} onChange={e => setForgotCode(e.target.value.replace(/\D/g, ''))} /></Field>
+                    <Field label={t('c.password')}><input className="input" type="password" minLength={8} required autoComplete="new-password" value={forgotNext} onChange={e => setForgotNext(e.target.value)} /></Field>
+                    <Field label={t('c.confirmPassword')}><input className="input" type="password" minLength={8} required autoComplete="new-password" value={forgotConfirm} onChange={e => setForgotConfirm(e.target.value)} /></Field>
+                    {forgotResetErr && <p className="text-[11.5px] font-semibold leading-relaxed text-red-600">{forgotResetErr}</p>}
+                    <div className="flex items-center gap-3">
+                      <button type="button" onClick={submitForgotReset} disabled={forgotResetBusy || forgotCode.length !== 6 || !forgotNext} className="rounded-xl bg-forest-900 px-4 py-2 text-[12px] font-bold text-white disabled:opacity-60">{forgotResetBusy ? t('c.loading') : t('auth.resetSave')}</button>
+                      <button type="button" onClick={sendForgot} disabled={forgotBusy} className="text-[12px] font-semibold text-slate-500 hover:underline disabled:opacity-60">{t('auth.resend')}</button>
+                    </div>
+                  </>
                 ) : (
                   <>
                     <Field label={t('auth.email')}><input className="input" type="email" required value={forgotEmail} onChange={e => setForgotEmail(e.target.value)} /></Field>
@@ -164,9 +192,7 @@ export default function Auth({ mode }: { mode: 'login' | 'register' }) {
                     </div>
                   </>
                 )}
-                {forgotSent && (
-                  <button type="button" onClick={() => setForgot(false)} className="text-[12px] font-semibold text-slate-500 hover:underline">{t('auth.forgotBack')}</button>
-                )}
+                <button type="button" onClick={() => setForgot(false)} className="text-[12px] font-semibold text-slate-500 hover:underline">{t('auth.forgotBack')}</button>
               </div>
             ) : (
             <form onSubmit={doLogin} className="mt-5 space-y-3">
@@ -177,7 +203,7 @@ export default function Auth({ mode }: { mode: 'login' | 'register' }) {
                   <button type="button" onClick={() => setShowPw(s => !s)} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400" aria-label="Toggle password">{showPw ? <EyeOff size={16} /> : <Eye size={16} />}</button>
                 </div>
               </Field>
-              <button type="button" onClick={() => { setForgotEmail(form.email); setForgotSent(false); setForgotErr(''); setForgot(v => !v); }} className="text-[12px] font-semibold text-brand-700 hover:underline">{t('auth.forgot')}</button>
+              <button type="button" onClick={() => { setForgotEmail(form.email); setForgotSent(false); setForgotErr(''); setForgotCode(''); setForgotNext(''); setForgotConfirm(''); setForgotDone(false); setForgotResetErr(''); setForgot(v => !v); }} className="text-[12px] font-semibold text-brand-700 hover:underline">{t('auth.forgot')}</button>
               {err && <p className="rounded-lg bg-red-50 px-3 py-2 text-[12px] font-semibold text-red-600">{err}</p>}
               <button disabled={busy} className="w-full rounded-xl bg-forest-900 py-3 text-sm font-bold text-white transition hover:bg-forest-800 disabled:opacity-60">
                 {busy ? t('c.loading') : t('nav.login')}

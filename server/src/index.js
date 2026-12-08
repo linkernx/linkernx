@@ -549,9 +549,11 @@ app.put('/api/admin/set-own-password', requireAdmin, (req, res) => {
   res.json({ ok: true });
 });
 
-/* Forgot password via email — token is single-use, 30-minute expiry,
-   only its sha256 hash is stored. Always answers ok:true so the
-   endpoint never reveals whether an email is registered. */
+/* Forgot password via email — a 6-digit code is emailed, no link
+   (2026-12-08: customers distrust a bare reset link, it looks like
+   hacking). Only the code's sha256 hash is stored, single-use,
+   30-minute expiry, 5 wrong tries void the code. Always answers
+   ok:true so the endpoint never reveals whether an email is registered. */
 app.post('/api/auth/forgot-password', async (req, res) => {
   const email = String(req.body?.email || '').trim().toLowerCase();
   if (!email) return res.status(400).json({ error: 'Email is required' });
@@ -559,30 +561,42 @@ app.post('/api/auth/forgot-password', async (req, res) => {
   const u = db.prepare('SELECT id, email, full_name FROM users WHERE lower(email)=?').get(email);
   if (!u) return res.json({ ok: true });
   db.prepare('DELETE FROM password_resets WHERE user_id=?').run(u.id);
-  const token = crypto.randomBytes(32).toString('hex');
-  const tokenHash = crypto.createHash('sha256').update(token).digest('hex');
-  db.prepare("INSERT INTO password_resets(user_id, token_hash, expires_at) VALUES(?, ?, datetime('now', '+30 minutes'))").run(u.id, tokenHash);
-  const link = `${SITE_URL}/reset-password?token=${token}`;
+  const code = String(crypto.randomInt(100000, 1000000));
+  const codeHash = crypto.createHash('sha256').update(code).digest('hex');
+  db.prepare("INSERT INTO password_resets(user_id, token_hash, expires_at) VALUES(?, ?, datetime('now', '+30 minutes'))").run(u.id, codeHash);
   try {
     await mailer.sendMail({
       from: `"RibhLife" <${process.env.SMTP_USER}>`,
       to: u.email,
       subject: 'RibhLife — পাসওয়ার্ড রিসেট করুন / Reset your password',
-      text: `Assalamu Alaikum ${u.full_name || ''},\n\nUse this link to reset your RibhLife password (valid for 30 minutes, one-time use):\n${link}\n\nIf you did not ask for this, ignore this email.\n— RibhLife`,
-      html: `<p>Assalamu Alaikum ${u.full_name || ''},</p><p>Use this link to reset your RibhLife password (valid for 30 minutes, one-time use):</p><p><a href="${link}">${link}</a></p><p>If you did not ask for this, ignore this email.</p><p>— RibhLife</p>`
+      text: `Assalamu Alaikum ${u.full_name || ''},\n\nYour RibhLife password reset code is: ${code}\n\nValid for 30 minutes, one-time use. Enter it on the RibhLife login page.\n\nIf you did not ask for this, ignore this email.\n— RibhLife`,
+      html: `<p>Assalamu Alaikum ${u.full_name || ''},</p><p>Your RibhLife password reset code is: <b style="font-size:20px;letter-spacing:4px">${code}</b></p><p>Valid for 30 minutes, one-time use. Enter it on the RibhLife login page.</p><p>If you did not ask for this, ignore this email.</p><p>— RibhLife</p>`
     });
   } catch { return res.status(503).json({ error: 'email_failed' }); }
   res.json({ ok: true });
 });
 
+/* Reset password with the emailed 6-digit code. Errors are generic so
+   they never reveal whether the email is registered. */
 app.post('/api/auth/reset-password', (req, res) => {
-  const { token, next, confirm } = req.body || {};
-  if (!token) return res.status(400).json({ error: 'Invalid or expired reset link' });
+  const { email, code } = req.body || {};
+  const next = req.body?.next ?? req.body?.newPassword;
+  const confirm = req.body?.confirm ?? req.body?.confirmPassword;
+  const generic = 'Invalid or expired reset code';
+  if (!email || !code) return res.status(400).json({ error: generic });
+  const u = db.prepare('SELECT id FROM users WHERE lower(email)=?').get(String(email).trim().toLowerCase());
+  if (!u) return res.status(400).json({ error: generic });
+  const row = db.prepare("SELECT * FROM password_resets WHERE user_id=? AND used_at IS NULL AND expires_at > datetime('now') ORDER BY id DESC LIMIT 1").get(u.id);
+  if (!row) return res.status(400).json({ error: generic });
+  const codeHash = crypto.createHash('sha256').update(String(code).trim()).digest('hex');
+  if (codeHash !== row.token_hash) {
+    const attempts = (row.attempts || 0) + 1;
+    if (attempts >= 5) db.prepare("UPDATE password_resets SET attempts=?, used_at = datetime('now') WHERE id = ?").run(attempts, row.id);
+    else db.prepare('UPDATE password_resets SET attempts=? WHERE id = ?').run(attempts, row.id);
+    return res.status(400).json({ error: generic });
+  }
   if (!next || String(next).length < 8) return res.status(400).json({ error: 'New password must be at least 8 characters' });
   if (next !== confirm) return res.status(400).json({ error: 'Passwords do not match' });
-  const tokenHash = crypto.createHash('sha256').update(String(token)).digest('hex');
-  const row = db.prepare("SELECT * FROM password_resets WHERE token_hash=? AND used_at IS NULL AND expires_at > datetime('now')").get(tokenHash);
-  if (!row) return res.status(400).json({ error: 'Invalid or expired reset link' });
   db.prepare('UPDATE users SET password_hash = ? WHERE id = ?').run(hashPassword(next), row.user_id);
   db.prepare("UPDATE password_resets SET used_at = datetime('now') WHERE id = ?").run(row.id);
   res.json({ ok: true });

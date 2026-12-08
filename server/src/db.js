@@ -73,8 +73,10 @@ CREATE TABLE IF NOT EXISTS sessions (
   expires_at TEXT NOT NULL
 );
 
-/* Email password reset (2026-12-08): one active token per user, single
-   use, 30-minute expiry. Only the sha256 hash is stored, never the token. */
+/* Email password reset (2026-12-08): one active 6-digit code per user,
+   single use, 30-minute expiry. Only the sha256 hash of the code is
+   stored, never the code itself. (Before 2026-12-08 this table held a
+   reset-link token hash; the code flow reuses the same column.) */
 CREATE TABLE IF NOT EXISTS password_resets (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -497,6 +499,9 @@ addColumn('orders', 'payment_status', "TEXT NOT NULL DEFAULT 'pending_verificati
 
 // Price sanity-check, budget collections, and real photo/video gallery fields on products
 addColumn('products', 'checked_price_bdt', 'REAL');
+
+// Reset-code wrong attempts (2026-12-08): 5 wrong tries void the code.
+addColumn('password_resets', 'attempts', 'INTEGER NOT NULL DEFAULT 0');
 addColumn('products', 'checked_date', 'TEXT');
 addColumn('products', 'deal_note', 'TEXT');
 addColumn('products', 'collection_tag', 'TEXT');
