@@ -810,9 +810,16 @@ export function seed() {
     setSetting('affiliate_disclosure_en', 'Partner Deals are completed on the merchant\u2019s own website. RibhLife may earn a commission. Cashback depends on the merchant\u2019s verified commission and is never guaranteed before confirmation.');
     setSetting('affiliate_disclosure_bn', 'পার্টনার ডিল কেনাকাটা মার্চেন্টের নিজস্ব ওয়েবসাইটে সম্পন্ন হয়। রিবহলাইফ কমিশন পেতে পারে। ক্যাশব্যাক মার্চেন্টের যাচাইকৃত কমিশনের উপর নির্ভর করে এবং নিশ্চিত হওয়ার আগে কখনো গ্যারান্টি দেওয়া হয় না।');
 
-    /* admin only — real customers register themselves. No seed accounts. */
-    db.prepare(`INSERT INTO users(full_name,email,mobile,password_hash,referral_code,role,email_verified)
-      VALUES(?,?,?,?,?, 'admin',1)`).run('Huzaif (Admin)', 'abuhuzaifasnote@gmail.com', null, hashPassword('@Link-7x@'), 'LNXADMIN');
+    /* admin only — real customers register themselves. No seed accounts.
+       The admin account is seeded ONLY when ADMIN_SEED_PASSWORD is set in the
+       environment (min 8 chars). No password is ever written in this code. */
+    const adminSeedPw = process.env.ADMIN_SEED_PASSWORD;
+    if (adminSeedPw && adminSeedPw.length >= 8) {
+      db.prepare(`INSERT INTO users(full_name,email,mobile,password_hash,referral_code,role,email_verified)
+        VALUES(?,?,?,?,?, 'admin',1)`).run('Huzaif (Admin)', 'abuhuzaifasnote@gmail.com', null, hashPassword(adminSeedPw), 'LNXADMIN');
+    } else {
+      console.warn('[seed] ADMIN_SEED_PASSWORD not set — skipping admin seed');
+    }
 
     /* categories */
     const cats = [
