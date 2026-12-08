@@ -475,6 +475,14 @@ export const dict: Record<string, Entry> = {
   'a.nameBn': { en: 'Name (বাংলা)', bn: 'নাম (বাংলা)' },
   'a.descEn': { en: 'Description (English)', bn: 'বিবরণ (ইংরেজি)' },
   'a.descBn': { en: 'Description (বাংলা)', bn: 'বিবরণ (বাংলা)' },
+  /* One-language admin entry (2026-12-08): type in one language, the
+     other fills in by free auto-translation; the admin can edit it. */
+  'a.oneLangHint': { en: 'Type in English or Bangla — the other language fills in automatically.', bn: 'ইংরেজি বা বাংলায় লিখুন — অন্য ভাষাটা নিজে থেকেই বসে যাবে।' },
+  'a.translate': { en: 'Translate', bn: 'অনুবাদ করুন' },
+  'a.translating': { en: 'Translating…', bn: 'অনুবাদ হচ্ছে…' },
+  'a.autoTranslated': { en: 'Auto-translated — please check and fix if needed.', bn: 'অটো অনুবাদ — যাচাই করে প্রয়োজনে ঠিক করুন।' },
+  'a.translateFailed': { en: 'Translation did not work — please type the other language yourself.', bn: 'অনুবাদ হয়নি — অন্য ভাষাটা নিজে লিখুন।' },
+  'a.deliveryInfoBn': { en: 'Delivery info (বাংলা)', bn: 'ডেলিভারি তথ্য (বাংলা)' },
   'a.imageUrl': { en: 'Image URL', bn: 'ছবির URL' },
   'a.oldPrice': { en: 'Old price', bn: 'পুরনো দাম' },
   'a.stockQty': { en: 'Available stock', bn: 'উপলব্ধ স্টক' },

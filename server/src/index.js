@@ -220,6 +220,75 @@ const parseImages = p => { try { return JSON.parse(p.images || '[]'); } catch { 
 const mediaLabel = (images) => (Array.isArray(images) && images.some(im => typeof im === 'string' && (im.startsWith('/media/') || im.startsWith('/uploads/')))) ? 'actual' : 'supplier';
 const parseVariants = p => { try { return JSON.parse(p.variants || '[]'); } catch { return []; } };
 
+/* ================================================================== */
+/* FREE TRANSLATION (no keys) — one-language admin entry (2026-12-08) */
+/* The admin types a product name/description in ONE language (EN or   */
+/* BN); the other side is filled in by translation — in the form first, */
+/* and as a safety net on save. Free providers, tried in order:        */
+/* Google's unofficial endpoint (best Bengali), the LibreTranslate     */
+/* public instance, then MyMemory. Datacenter IPs are sometimes blocked */
+/* by Google, so a failure here is NOT fatal: the caller leaves the    */
+/* field empty and tells the admin to type it. Never invents text.     */
+/* ================================================================== */
+const hasBengali = s => /[\u0980-\u09FF]/.test(s || '');
+const detectLang = s => (hasBengali(s) ? 'bn' : 'en');
+
+async function fetchTimeout(url, opts = {}, ms = 8000) {
+  const c = new AbortController();
+  const t = setTimeout(() => c.abort(), ms);
+  try { return await fetch(url, { ...opts, signal: c.signal }); }
+  finally { clearTimeout(t); }
+}
+async function translateGoogle(text, from, to) {
+  const u = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=${from}&tl=${to}&dt=t&q=${encodeURIComponent(text)}`;
+  const r = await fetchTimeout(u, {}, 8000);
+  if (!r.ok) throw new Error(`google ${r.status}`);
+  const j = await r.json();
+  const out = (j?.[0] || []).map(seg => seg?.[0] || '').join('').trim();
+  if (!out) throw new Error('google empty');
+  return out;
+}
+async function translateLibre(text, from, to) {
+  const r = await fetchTimeout('https://translate.argosopentech.com/translate', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ q: text, source: from, target: to, format: 'text' })
+  }, 8000);
+  if (!r.ok) throw new Error(`libre ${r.status}`);
+  const out = ((await r.json())?.translatedText || '').trim();
+  if (!out) throw new Error('libre empty');
+  return out;
+}
+async function translateMyMemory(text, from, to) {
+  const u = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(text)}&langpair=${from}|${to}&de=ribhlife@gmail.com`;
+  const r = await fetchTimeout(u, {}, 8000);
+  if (!r.ok) throw new Error(`mymemory ${r.status}`);
+  const j = await r.json();
+  const out = (j?.responseData?.translatedText || '').trim();
+  if (!out || /MYMEMORY WARNING/i.test(out) || j?.responseStatus === 429) throw new Error('mymemory quota');
+  return out;
+}
+async function translateText(text, from, to) {
+  const clean = String(text || '').trim();
+  if (!clean) throw new Error('empty text');
+  if (from === to) return { text: clean, provider: 'none' };
+  const providers = [['google', translateGoogle], ['libretranslate', translateLibre], ['mymemory', translateMyMemory]];
+  let lastErr = null;
+  for (const [name, fn] of providers) {
+    try { return { text: await fn(clean, from, to), provider: name }; }
+    catch (e) { lastErr = e; }
+  }
+  throw lastErr || new Error('translation failed');
+}
+/* Fill the missing side of an EN/BN pair from the filled side. Returns
+   the translated text, or '' when there is nothing to translate from or
+   every provider failed. Never returns invented text. */
+async function fillMissingTranslation(value, otherValue, from, to) {
+  if (value && String(value).trim()) return String(value);
+  if (!otherValue || !String(otherValue).trim()) return '';
+  try { return (await translateText(String(otherValue), from, to)).text; }
+  catch { return ''; }
+}
+
 function publicProduct(p, opts = {}) {
   const cat = p.category_id ? db.prepare('SELECT slug, name_en, name_bn FROM categories WHERE id = ?').get(p.category_id) : null;
   const base = {
@@ -1069,38 +1138,101 @@ app.delete('/api/admin/categories/:id', requireAdmin, (req, res) => {
   res.json({ ok: true });
 });
 
+/* Translate one short text EN<->BN for the admin form (admin only).
+   Body: { text, from?: 'en'|'bn'|'auto', to: 'en'|'bn' }. Free providers,
+   no keys. 502 when every provider fails — the form then leaves the
+   field empty and tells the admin to type it. */
+app.post('/api/admin/translate', requireAdmin, async (req, res) => {
+  const b = req.body || {};
+  const text = String(b.text || '').trim();
+  if (!text) return res.status(400).json({ error: 'Text is required' });
+  if (text.length > 2000) return res.status(400).json({ error: 'Text is too long (max 2000 characters)' });
+  const to = b.to === 'bn' ? 'bn' : b.to === 'en' ? 'en' : null;
+  if (!to) return res.status(400).json({ error: 'Target language must be en or bn' });
+  const from = b.from === 'en' || b.from === 'bn' ? b.from : detectLang(text);
+  if (from === to) return res.json({ text, from, to, provider: 'none' });
+  try {
+    const r = await translateText(text, from, to);
+    res.json({ text: r.text, from, to, provider: r.provider });
+  } catch (e) {
+    res.status(502).json({ error: 'Translation is unavailable right now — please type the other language yourself.' });
+  }
+});
+
 /* ---------- products CRUD (admin view includes private fields) ---------- */
 function adminProduct(p) { return { ...p, images: parseImages(p), variants: parseVariants(p) }; }
 app.get('/api/admin/products', requireAdmin, (_req, res) => {
   res.json(db.prepare(`SELECT p.*, c.name_en cat_name FROM products p LEFT JOIN categories c ON c.id=p.category_id ORDER BY p.id DESC`).all().map(adminProduct));
 });
-app.post('/api/admin/products', requireAdmin, (req, res) => {
+app.post('/api/admin/products', requireAdmin, async (req, res) => {
   const b = req.body || {};
-  if (!b.name_en || !b.name_bn || !b.product_type) return res.status(400).json({ error: 'Product name (EN & BN) and type are required' });
+  if (!b.product_type) return res.status(400).json({ error: 'Product name and type are required' });
   if (!['direct', 'affiliate'].includes(b.product_type)) return res.status(400).json({ error: 'Invalid product type' });
-  const slug = String(b.slug || b.name_en).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') + '-' + crypto.randomBytes(2).toString('hex');
+  /* One-language entry (2026-12-08): the admin may type the name in EN
+     or BN only. The form translates first; this is the safety net. A name
+     is still required — if translation fails, say so instead of saving a
+     blank or invented name. Descriptions/delivery info fall back to ''
+     (the storefront shows the other language when one side is empty). */
+  let name_en = String(b.name_en || '').trim();
+  let name_bn = String(b.name_bn || '').trim();
+  if (!name_en && !name_bn) return res.status(400).json({ error: 'Product name is required (English or Bangla)' });
+  if (!name_en) name_en = await fillMissingTranslation('', name_bn, 'bn', 'en');
+  if (!name_bn) name_bn = await fillMissingTranslation('', name_en, 'en', 'bn');
+  if (!name_en || !name_bn) {
+    const missing = !name_en ? 'English' : 'Bangla';
+    return res.status(400).json({ error: `Could not translate the product name automatically — please type the ${missing} name yourself and save again.` });
+  }
+  const desc_en = await fillMissingTranslation(b.desc_en, b.desc_bn, 'bn', 'en');
+  const desc_bn = await fillMissingTranslation(b.desc_bn, b.desc_en, 'en', 'bn');
+  const delivery_info_en = b.delivery_info_en ? String(b.delivery_info_en)
+    : (b.delivery_info_bn ? await fillMissingTranslation('', b.delivery_info_bn, 'bn', 'en') : null);
+  const delivery_info_bn = b.delivery_info_bn ? String(b.delivery_info_bn)
+    : (b.delivery_info_en ? await fillMissingTranslation('', b.delivery_info_en, 'en', 'bn') : null);
+  const slugBase = String(b.slug || name_en).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'product';
+  const slug = slugBase + '-' + crypto.randomBytes(2).toString('hex');
   const images = Array.isArray(b.images) ? b.images : (b.images ? [b.images] : []);
   const info = db.prepare(`INSERT INTO products(slug,product_type,name_en,name_bn,desc_en,desc_bn,category_id,images,supplier_id,supplier_cost,price,old_price,stock,cashback,variants,delivery_info_en,delivery_info_bn,status,merchant,original_url,tracking_url,subid_param,est_commission,cashback_eligible,featured,media_source_label,supplier_url)
     VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(
-    slug, b.product_type, b.name_en, b.name_bn, b.desc_en || '', b.desc_bn || '', num(b.category_id) || null, JSON.stringify(images),
+    slug, b.product_type, name_en, name_bn, desc_en, desc_bn, num(b.category_id) || null, JSON.stringify(images),
     num(b.supplier_id) || null, b.supplier_cost != null ? num(b.supplier_cost) : null,
     num(b.price), b.old_price != null ? num(b.old_price) : null, num(b.stock), num(b.cashback),
     JSON.stringify(Array.isArray(b.variants) ? b.variants : []),
-    b.delivery_info_en || null, b.delivery_info_bn || null,
+    delivery_info_en, delivery_info_bn,
     ['active', 'hidden', 'archived'].includes(b.status) ? b.status : 'active',
     b.merchant || null, b.original_url || null, b.tracking_url || null, b.subid_param || null,
     b.est_commission != null ? num(b.est_commission) : null,
     b.cashback_eligible === 'eligible' ? 'eligible' : 'manual_verification',
     b.featured ? 1 : 0, mediaLabel(images), String(b.supplier_url || '').trim() || null);
-  audit(req.user.id, 'product.create', 'product', info.lastInsertRowid, { name: b.name_en, type: b.product_type });
+  audit(req.user.id, 'product.create', 'product', info.lastInsertRowid, { name: name_en, type: b.product_type });
   res.json({ ok: true, id: info.lastInsertRowid, slug });
 });
-app.put('/api/admin/products/:id', requireAdmin, (req, res) => {
+app.put('/api/admin/products/:id', requireAdmin, async (req, res) => {
   const b = req.body || {};
   const p = db.prepare('SELECT * FROM products WHERE id=?').get(num(req.params.id));
   if (!p) return res.status(404).json({ error: 'Not found' });
+  /* One-language entry (same as create): an emptied side is re-filled by
+     translation from the other side; a name must survive the round-trip. */
+  let name_en = b.name_en !== undefined ? String(b.name_en || '').trim() : String(p.name_en || '').trim();
+  let name_bn = b.name_bn !== undefined ? String(b.name_bn || '').trim() : String(p.name_bn || '').trim();
+  if (!name_en && !name_bn) return res.status(400).json({ error: 'Product name is required (English or Bangla)' });
+  if (!name_en) name_en = await fillMissingTranslation('', name_bn, 'bn', 'en');
+  if (!name_bn) name_bn = await fillMissingTranslation('', name_en, 'en', 'bn');
+  if (!name_en || !name_bn) {
+    const missing = !name_en ? 'English' : 'Bangla';
+    return res.status(400).json({ error: `Could not translate the product name automatically — please type the ${missing} name yourself and save again.` });
+  }
+  const effDescEn = b.desc_en !== undefined ? b.desc_en : p.desc_en;
+  const effDescBn = b.desc_bn !== undefined ? b.desc_bn : p.desc_bn;
+  const desc_en = await fillMissingTranslation(effDescEn, effDescBn, 'bn', 'en');
+  const desc_bn = await fillMissingTranslation(effDescBn, effDescEn, 'en', 'bn');
+  const effDelEn = b.delivery_info_en !== undefined ? b.delivery_info_en : p.delivery_info_en;
+  const effDelBn = b.delivery_info_bn !== undefined ? b.delivery_info_bn : p.delivery_info_bn;
+  const delivery_info_en = effDelEn ? String(effDelEn)
+    : (effDelBn ? await fillMissingTranslation('', effDelBn, 'bn', 'en') : null);
+  const delivery_info_bn = effDelBn ? String(effDelBn)
+    : (effDelEn ? await fillMissingTranslation('', effDelEn, 'en', 'bn') : null);
   db.prepare(`UPDATE products SET name_en=?,name_bn=?,desc_en=?,desc_bn=?,category_id=?,images=?,supplier_id=?,supplier_cost=?,price=?,old_price=?,stock=?,cashback=?,variants=?,delivery_info_en=?,delivery_info_bn=?,status=?,merchant=?,original_url=?,tracking_url=?,subid_param=?,est_commission=?,cashback_eligible=?,featured=?,media_source_label=?,supplier_url=? WHERE id=?`).run(
-    b.name_en ?? p.name_en, b.name_bn ?? p.name_bn, b.desc_en ?? p.desc_en, b.desc_bn ?? p.desc_bn,
+    name_en, name_bn, desc_en, desc_bn,
     b.category_id === undefined ? p.category_id : (num(b.category_id) || null),
     JSON.stringify(Array.isArray(b.images) ? b.images : parseImages(p)),
     b.supplier_id === undefined ? p.supplier_id : (num(b.supplier_id) || null),
@@ -1110,7 +1242,7 @@ app.put('/api/admin/products/:id', requireAdmin, (req, res) => {
     b.stock === undefined ? p.stock : num(b.stock),
     b.cashback === undefined ? p.cashback : num(b.cashback),
     JSON.stringify(Array.isArray(b.variants) ? b.variants : parseVariants(p)),
-    b.delivery_info_en ?? p.delivery_info_en, b.delivery_info_bn ?? p.delivery_info_bn,
+    delivery_info_en, delivery_info_bn,
     ['active', 'hidden', 'archived'].includes(b.status) ? b.status : p.status,
     b.merchant ?? p.merchant, b.original_url ?? p.original_url, b.tracking_url ?? p.tracking_url,
     b.subid_param === undefined ? p.subid_param : (b.subid_param || null),

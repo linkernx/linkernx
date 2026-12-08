@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { Pencil, Plus, Trash2, Upload, X } from 'lucide-react';
+import { Languages, Pencil, Plus, Trash2, Upload, X } from 'lucide-react';
 import { api, ApiError } from '../../lib/api';
 import { useLang } from '../../i18n';
 import { useToast } from '../../lib/store';
@@ -65,6 +65,12 @@ export default function Products() {
   const [form, setForm] = useState<any>(empty);
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
+  /* One-language entry (2026-12-08): which fields were auto-translated
+     (editable — the note under them says so), per-field busy flags, and
+     the last translation failure note. */
+  const [autoMark, setAutoMark] = useState<Record<string, boolean>>({});
+  const [trBusy, setTrBusy] = useState<Record<string, boolean>>({});
+  const [trErr, setTrErr] = useState('');
 
   useEffect(() => {
     api.get('/api/admin/categories').then(setCats).catch(() => {});
@@ -84,7 +90,7 @@ export default function Products() {
     (!q || `${p.name_en} ${p.name_bn} ${p.slug}`.toLowerCase().includes(q.toLowerCase()))
   ), [list, q, typeFilter]);
 
-  const openNew = () => { setEditing(null); setForm(empty); setErr(''); setModal(true); };
+  const openNew = () => { setEditing(null); setForm(empty); setErr(''); setAutoMark({}); setTrErr(''); setModal(true); };
   const openEdit = (p: P) => {
     setEditing(p);
     setForm({
@@ -98,13 +104,67 @@ export default function Products() {
       subid_param: p.subid_param || '', est_commission: p.est_commission ?? '', cashback_eligible: p.cashback_eligible,
       featured: !!p.featured, supplier_url: p.supplier_url || ''
     });
-    setErr(''); setModal(true);
+    setErr(''); setAutoMark({}); setTrErr(''); setModal(true);
   };
 
   const parseVariants = (txt: string) => txt.split('\n').filter(Boolean).map(line => {
     const [name, opts] = line.split(':');
     return { name: (name || '').trim(), options: (opts || '').split(',').map(o => o.trim()).filter(Boolean) };
   }).filter(v => v.name && v.options.length);
+
+  /* ---------- one-language entry: auto-translation ---------- */
+  const setField = (key: string, value: string) => {
+    setForm((f: any) => ({ ...f, [key]: value }));
+    setAutoMark(m => (m[key] ? { ...m, [key]: false } : m));
+  };
+  /* Translate in the admin's own browser first: Google's free endpoint
+     works from a normal phone/browser IP. Falls back to the server
+     endpoint (which tries Google, LibreTranslate, then MyMemory). */
+  const translateText = async (text: string, from: 'en' | 'bn', to: 'en' | 'bn'): Promise<string> => {
+    try {
+      const u = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=${from}&tl=${to}&dt=t&q=${encodeURIComponent(text)}`;
+      const r = await fetch(u);
+      if (!r.ok) throw new Error('google ' + r.status);
+      const j = await r.json();
+      const out = (j?.[0] || []).map((s: any) => s?.[0] || '').join('').trim();
+      if (!out) throw new Error('google empty');
+      return out;
+    } catch {
+      const r = await api.post<{ text: string }>('/api/admin/translate', { text, from, to });
+      if (!r.text) throw new Error('empty');
+      return r.text;
+    }
+  };
+  /* Fill the other language of a pair by translation. Auto mode (blur)
+     only fills an empty target and never overwrites text the admin typed.
+     The button (force) re-fills even an auto-filled target. */
+  const translateInto = async (fromKey: string, toKey: string, fromLang: 'en' | 'bn', toLang: 'en' | 'bn', force = false) => {
+    const src = String(form[fromKey] || '').trim();
+    if (!src) return;
+    if (String(form[toKey] || '').trim() && !force) return;
+    setTrBusy(b => ({ ...b, [toKey]: true }));
+    setTrErr('');
+    try {
+      const out = await translateText(src, fromLang, toLang);
+      setForm((f: any) => {
+        const now = String(f[toKey] || '').trim();
+        if (now && !force) return f; // the admin typed something meanwhile — keep it
+        return { ...f, [toKey]: out };
+      });
+      setAutoMark(m => ({ ...m, [toKey]: true }));
+    } catch {
+      setTrErr(t('a.translateFailed'));
+    } finally {
+      setTrBusy(b => ({ ...b, [toKey]: false }));
+    }
+  };
+  const trBtn = (fromKey: string, toKey: string, fromLang: 'en' | 'bn', toLang: 'en' | 'bn') => (
+    <button type="button" disabled={trBusy[toKey] || !String(form[fromKey] || '').trim()}
+      onClick={() => translateInto(fromKey, toKey, fromLang, toLang, true)}
+      className="mt-1.5 flex items-center gap-1 rounded-lg bg-sky-50 px-2 py-1 text-[11px] font-bold text-sky-700 hover:bg-sky-100 disabled:opacity-50">
+      <Languages size={12} /> {trBusy[toKey] ? t('a.translating') : `${t('a.translate')} → ${toLang === 'bn' ? 'বাংলা' : 'English'}`}
+    </button>
+  );
 
   const save = async () => {
     setErr(''); setBusy(true);
@@ -210,6 +270,7 @@ export default function Products() {
       )}
 
       <Modal open={modal} onClose={() => setModal(false)} title={editing ? t('a.editProduct') : t('a.addProduct')} wide>
+        <p className="mb-3 rounded-lg bg-emerald-50 px-3 py-2 text-[11.5px] font-semibold text-emerald-800">{t('a.oneLangHint')}</p>
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label={t('shop.productType')}>
             <select className="input" disabled={!!editing} value={form.product_type} onChange={e => setForm((f: any) => ({ ...f, product_type: e.target.value }))}>
@@ -223,10 +284,22 @@ export default function Products() {
               {cats.map(c => <option key={c.id} value={c.id}>{c.name_en}</option>)}
             </select>
           </Field>
-          <Field label={t('a.nameEn')}><input className="input" value={form.name_en} onChange={e => setForm((f: any) => ({ ...f, name_en: e.target.value }))} /></Field>
-          <Field label={t('a.nameBn')}><input className="input font-bangla" value={form.name_bn} onChange={e => setForm((f: any) => ({ ...f, name_bn: e.target.value }))} /></Field>
-          <Field label={t('a.descEn')}><textarea className="input" rows={3} value={form.desc_en} onChange={e => setForm((f: any) => ({ ...f, desc_en: e.target.value }))} /></Field>
-          <Field label={t('a.descBn')}><textarea className="input font-bangla" rows={3} value={form.desc_bn} onChange={e => setForm((f: any) => ({ ...f, desc_bn: e.target.value }))} /></Field>
+          <Field label={t('a.nameEn')} hint={autoMark.name_en ? t('a.autoTranslated') : undefined}>
+            <input className="input" value={form.name_en} onChange={e => setField('name_en', e.target.value)} onBlur={() => translateInto('name_en', 'name_bn', 'en', 'bn')} />
+            {trBtn('name_en', 'name_bn', 'en', 'bn')}
+          </Field>
+          <Field label={t('a.nameBn')} hint={autoMark.name_bn ? t('a.autoTranslated') : undefined}>
+            <input className="input font-bangla" value={form.name_bn} onChange={e => setField('name_bn', e.target.value)} onBlur={() => translateInto('name_bn', 'name_en', 'bn', 'en')} />
+            {trBtn('name_bn', 'name_en', 'bn', 'en')}
+          </Field>
+          <Field label={t('a.descEn')} hint={autoMark.desc_en ? t('a.autoTranslated') : undefined}>
+            <textarea className="input" rows={3} value={form.desc_en} onChange={e => setField('desc_en', e.target.value)} onBlur={() => translateInto('desc_en', 'desc_bn', 'en', 'bn')} />
+            {trBtn('desc_en', 'desc_bn', 'en', 'bn')}
+          </Field>
+          <Field label={t('a.descBn')} hint={autoMark.desc_bn ? t('a.autoTranslated') : undefined}>
+            <textarea className="input font-bangla" rows={3} value={form.desc_bn} onChange={e => setField('desc_bn', e.target.value)} onBlur={() => translateInto('desc_bn', 'desc_en', 'bn', 'en')} />
+            {trBtn('desc_bn', 'desc_en', 'bn', 'en')}
+          </Field>
           <Field label={lang === 'bn' ? 'প্রোডাক্ট ছবি' : 'Product images'}>
             <div className="space-y-2">
               <div className="flex flex-wrap items-center gap-2">
@@ -273,7 +346,14 @@ export default function Products() {
               <Field label="Variants" hint={lang === 'bn' ? 'প্রতি লাইনে: Size: M, L, XL' : 'One per line: Size: M, L, XL'}>
                 <textarea className="input font-mono text-[11px]" rows={2} value={form.variantsText} onChange={e => setForm((f: any) => ({ ...f, variantsText: e.target.value }))} />
               </Field>
-              <Field label={t('p.deliveryInfo')}><input className="input" value={form.delivery_info_en} onChange={e => setForm((f: any) => ({ ...f, delivery_info_en: e.target.value }))} /></Field>
+              <Field label={t('p.deliveryInfo')} hint={autoMark.delivery_info_en ? t('a.autoTranslated') : undefined}>
+                <input className="input" value={form.delivery_info_en} onChange={e => setField('delivery_info_en', e.target.value)} onBlur={() => translateInto('delivery_info_en', 'delivery_info_bn', 'en', 'bn')} />
+                {trBtn('delivery_info_en', 'delivery_info_bn', 'en', 'bn')}
+              </Field>
+              <Field label={t('a.deliveryInfoBn')} hint={autoMark.delivery_info_bn ? t('a.autoTranslated') : undefined}>
+                <input className="input font-bangla" value={form.delivery_info_bn} onChange={e => setField('delivery_info_bn', e.target.value)} onBlur={() => translateInto('delivery_info_bn', 'delivery_info_en', 'bn', 'en')} />
+                {trBtn('delivery_info_bn', 'delivery_info_en', 'bn', 'en')}
+              </Field>
             </>
           ) : (
             <>
@@ -313,6 +393,7 @@ export default function Products() {
           </label>
         </div>
         {err && <p className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-[12px] font-semibold text-red-600">{err}</p>}
+        {trErr && <p className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-[12px] font-semibold text-amber-700">{trErr}</p>}
         <div className="mt-4 flex justify-end gap-2">
           <button onClick={() => setModal(false)} className="rounded-xl border border-slate-200 px-4 py-2.5 text-[12px] font-bold text-slate-500">{t('c.cancel')}</button>
           <button onClick={save} disabled={busy} className="rounded-xl bg-forest-900 px-5 py-2.5 text-[12px] font-bold text-white disabled:opacity-60">{busy ? t('c.saving') : t('c.save')}</button>
