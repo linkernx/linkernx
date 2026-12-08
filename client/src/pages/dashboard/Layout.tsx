@@ -1,7 +1,7 @@
 import React from 'react';
 import { NavLink, Outlet, Link } from 'react-router-dom';
 import {
-  Bell, BookOpen, Gift, HandCoins, Home, IdCard, Package, Radar, ShieldCheck, UserRound, Wallet, ArrowRightLeft
+  Bell, BookOpen, Gift, HandCoins, Home, IdCard, LayoutDashboard, Package, Radar, ShieldCheck, UserRound, Wallet, ArrowRightLeft
 } from 'lucide-react';
 import { useLang } from '../../i18n';
 import { useAuth } from '../../lib/store';
@@ -9,9 +9,15 @@ import { useAuth } from '../../lib/store';
 export default function DashboardLayout() {
   const { t, lang, fmt } = useLang();
   const { user } = useAuth();
+  const isAdmin = user?.role === 'admin';
 
+  /* Admins don't shop here — they get a link to the admin panel plus the
+     account pages they still need (profile, security). No orders, wallet,
+     referral or notifications tiles for admin. */
   /* The customer's actual tasks — nothing else in the main list. */
-  const links = [
+  const links = isAdmin ? [
+    { to: '/admin', icon: LayoutDashboard, label: t('nav.admin') }
+  ] : [
     { to: '/dashboard', end: true, icon: Home, label: t('dash.overview') },
     { to: '/dashboard/orders', icon: Package, label: t('dash.orders') },
     { to: '/dashboard/book-requests', icon: BookOpen, label: t('br.myRequests') },
@@ -20,7 +26,10 @@ export default function DashboardLayout() {
   ];
 
   /* Account management lives below the divider — needed, but not daily tasks. */
-  const accountLinks = [
+  const accountLinks = isAdmin ? [
+    { to: '/dashboard/profile', icon: UserRound, label: t('dash.profile') },
+    { to: '/dashboard/security', icon: ShieldCheck, label: t('dash.security') }
+  ] : [
     { to: '/dashboard/notifications', icon: Bell, label: t('dash.notifications') },
     { to: '/dashboard/profile', icon: UserRound, label: t('dash.profile') },
     { to: '/dashboard/security', icon: ShieldCheck, label: t('dash.security') }
@@ -47,6 +56,7 @@ export default function DashboardLayout() {
                 <p className="truncate text-[11px] text-slate-400">{user?.email}</p>
               </div>
             </div>
+            {!isAdmin && (
             <div className="mb-3 grid grid-cols-2 gap-2">
               <div className="rounded-xl bg-emerald-50 p-2.5">
                 <p className="text-[9px] font-bold uppercase tracking-wide text-emerald-600">{lang === 'bn' ? 'উপলব্ধ' : 'Available'}</p>
@@ -57,6 +67,7 @@ export default function DashboardLayout() {
                 <p className="text-[13px] font-extrabold text-amber-800">{fmt(user?.wallet?.pending ?? 0)}</p>
               </div>
             </div>
+            )}
             <nav className="no-scrollbar -mx-1 grid grid-cols-3 gap-1.5 px-1 pb-1 lg:block lg:space-y-0.5 lg:overflow-visible">
               {links.map(({ to, end, icon: Icon, label }) => (
                 <NavLink key={to} to={to} end={end}
@@ -77,12 +88,14 @@ export default function DashboardLayout() {
               ))}
             </nav>
           </div>
+          {!isAdmin && (
           <div className="mt-3 hidden rounded-2xl border border-emerald-100 bg-emerald-50/60 p-3.5 text-[11.5px] leading-relaxed text-emerald-800 lg:block">
             <HandCoins size={16} className="mb-1.5" />
             {lang === 'bn'
               ? 'পেন্ডিং ক্যাশব্যাক উইথড্র করা যায় না — যোগ্যতা পূরণ হলে নিশ্চিত হয়।'
               : 'Pending cashback is not withdrawable — it confirms when eligibility is met.'}
           </div>
+          )}
         </aside>
         <div className="min-w-0 overflow-hidden"><Outlet /></div>
       </div>

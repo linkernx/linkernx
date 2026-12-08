@@ -12,8 +12,28 @@ export default function Overview() {
   const [orders, setOrders] = useState<any[] | null>(null);
 
   useEffect(() => {
+    if (user?.role === 'admin') { setOrders([]); return; }
     api.get('/api/orders').then(setOrders).catch(() => setOrders([]));
-  }, []);
+  }, [user?.role]);
+
+  /* Admins don't shop here — show a short admin card instead of the
+     customer's Welcome / balance / My Orders view. */
+  if (user?.role === 'admin') {
+    return (
+      <div className="space-y-4">
+        <div className="rounded-2xl border border-emerald-100 bg-emerald-50/60 p-5 text-forest-900 sm:p-6">
+          <h1 className="text-xl font-extrabold sm:text-2xl">{lang === 'bn' ? 'অ্যাডমিন প্যানেল' : 'Admin Panel'}</h1>
+          <p className="mt-1 text-[12.5px] text-slate-600">
+            {lang === 'bn' ? 'তুমি অ্যাডমিন হিসেবে লগইন করেছো। অর্ডার, কাস্টমার, ক্যাশব্যাক — সব অ্যাডমিন প্যানেলে।' : 'You are signed in as admin. Orders, customers and cashback are all in the admin panel.'}
+          </p>
+          <div className="mt-4 flex flex-wrap gap-2">
+            <Link to="/admin" className="rounded-xl bg-forest-900 px-4 py-2.5 text-[12px] font-bold text-white">{lang === 'bn' ? 'অ্যাডমিন প্যানেলে যান' : 'Go to Admin Panel'} →</Link>
+            <Link to="/dashboard/security" className="rounded-xl bg-white px-4 py-2.5 text-[12px] font-bold text-slate-700 ring-1 ring-slate-200">{t('dash.security')}</Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   const cards = [
     { label: t('dash.available'), value: fmt(user?.wallet?.available ?? 0), icon: Wallet, cls: 'from-emerald-500 to-teal-600', to: '/dashboard/wallet' },
