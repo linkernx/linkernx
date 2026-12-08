@@ -317,6 +317,13 @@ export const dict: Record<string, Entry> = {
   'auth.demoCode': { en: 'Demo Mode — your code is {code}. No email provider is connected yet.', bn: 'ডেমো মোড — আপনার কোড {code}। ইমেইল প্রোভাইডার এখনো সংযুক্ত হয়নি।' },
   'auth.forgot': { en: 'Forgot password?', bn: 'পাসওয়ার্ড ভুলে গেছেন?' },
   'auth.forgotNote': { en: 'Email password reset is not available yet — message support on WhatsApp and the admin will reset your password for you.', bn: 'ইমেইলে পাসওয়ার্ড রিসেট এখনো চালু হয়নি — WhatsApp-এ সাপোর্টকে মেসেজ করুন, অ্যাডমিন আপনার পাসওয়ার্ড রিসেট করে দেবে।' },
+  'auth.forgotSend': { en: 'Send reset link', bn: 'রিসেট লিংক পাঠান' },
+  'auth.forgotSent': { en: 'If an account exists with this email, a reset link was sent. Check your inbox (and spam). The link works for 30 minutes.', bn: 'এই ইমেইলে অ্যাকাউন্ট থাকলে রিসেট লিংক পাঠানো হয়েছে। ইনবক্স (আর স্প্যাম) দেখুন। লিংক ৩০ মিনিট কাজ করবে।' },
+  'auth.forgotBack': { en: 'Back to login', bn: 'লগইনে ফিরুন' },
+  'auth.resetTitle': { en: 'Set a new password', bn: 'নতুন পাসওয়ার্ড দিন' },
+  'auth.resetSub': { en: 'Choose a new password for your RibhLife account.', bn: 'RibhLife অ্যাকাউন্টের জন্য নতুন পাসওয়ার্ড দিন।' },
+  'auth.resetDone': { en: 'Password changed. You can log in with your new password now.', bn: 'পাসওয়ার্ড বদলে গেছে। নতুন পাসওয়ার্ড দিয়ে এখন লগইন করতে পারবেন।' },
+  'auth.resetInvalid': { en: 'This reset link is invalid or expired. Ask for a new one from the login page.', bn: 'এই রিসেট লিংকটি ভুল বা মেয়াদ শেষ। লগইন পেজ থেকে নতুন লিংক চান।' },
   'auth.loginRequired': { en: 'Please log in first', bn: 'অনুগ্রহ করে আগে লগ ইন করুন' },
   'auth.affiliateLoginReason': { en: 'Log in so this Partner Deal click is tracked to your account. After login you will go straight to the merchant.', bn: 'লগ ইন করুন যাতে এই পার্টনার ডিল ক্লিক আপনার অ্যাকাউন্টে ট্র্যাক হয়। লগ ইন শেষে সরাসরি মার্চেন্টে যাবেন।' },
 

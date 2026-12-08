@@ -14,6 +14,7 @@ import ProductPage from './pages/ProductPage';
 import CartPage from './pages/CartPage';
 import Checkout from './pages/Checkout';
 import Auth from './pages/Auth';
+import ResetPassword from './pages/ResetPassword';
 import Wishlist from './pages/Wishlist';
 import Legal from './pages/Legal';
 import Vouchers from './pages/Vouchers';
@@ -111,6 +112,7 @@ export default function App() {
           <Route path="/wishlist" element={<Wishlist />} />
           <Route path="/login" element={<Auth mode="login" />} />
           <Route path="/register" element={<Auth mode="register" />} />
+          <Route path="/reset-password" element={<ResetPassword />} />
           {/* /signup is an alias for /register — the address people expect. */}
           <Route path="/signup" element={<Auth mode="register" />} />
           <Route path="/legal/:doc" element={<Legal />} />

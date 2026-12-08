@@ -1,5 +1,6 @@
 import express from 'express';
 import crypto from 'node:crypto';
+import nodemailer from 'nodemailer';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -15,6 +16,16 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const UPLOAD_DIR = path.join(__dirname, '..', 'uploads');
 const CLIENT_DIST = path.join(__dirname, '..', '..', 'client', 'dist');
 const PORT = process.env.PORT || 3001;
+
+/* Email sending via Gmail SMTP (2026-12-08): configured with the
+   SMTP_USER + SMTP_PASS (Gmail app password) env vars. Null when
+   unconfigured — the forgot-password endpoint then answers 503 and the
+   login page falls back to the WhatsApp/admin-reset note. */
+const mailer = (process.env.SMTP_USER && process.env.SMTP_PASS) ? nodemailer.createTransport({
+  host: 'smtp.gmail.com', port: 465, secure: true,
+  auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS }
+}) : null;
+const SITE_URL = (process.env.PUBLIC_URL || 'https://ribhlife.onrender.com').replace(/\/$/, '');
 
 const app = express();
 app.disable('x-powered-by');
@@ -535,6 +546,45 @@ app.put('/api/admin/set-own-password', requireAdmin, (req, res) => {
   if (next !== confirm) return res.status(400).json({ error: 'Passwords do not match' });
   db.prepare('UPDATE users SET password_hash = ? WHERE id = ?').run(hashPassword(next), req.user.id);
   audit(req.user.id, 'admin.set-own-password', 'user', req.user.id, null);
+  res.json({ ok: true });
+});
+
+/* Forgot password via email — token is single-use, 30-minute expiry,
+   only its sha256 hash is stored. Always answers ok:true so the
+   endpoint never reveals whether an email is registered. */
+app.post('/api/auth/forgot-password', async (req, res) => {
+  const email = String(req.body?.email || '').trim().toLowerCase();
+  if (!email) return res.status(400).json({ error: 'Email is required' });
+  if (!mailer) return res.status(503).json({ error: 'email_not_configured' });
+  const u = db.prepare('SELECT id, email, full_name FROM users WHERE lower(email)=?').get(email);
+  if (!u) return res.json({ ok: true });
+  db.prepare('DELETE FROM password_resets WHERE user_id=?').run(u.id);
+  const token = crypto.randomBytes(32).toString('hex');
+  const tokenHash = crypto.createHash('sha256').update(token).digest('hex');
+  db.prepare("INSERT INTO password_resets(user_id, token_hash, expires_at) VALUES(?, ?, datetime('now', '+30 minutes'))").run(u.id, tokenHash);
+  const link = `${SITE_URL}/reset-password?token=${token}`;
+  try {
+    await mailer.sendMail({
+      from: `"RibhLife" <${process.env.SMTP_USER}>`,
+      to: u.email,
+      subject: 'RibhLife — পাসওয়ার্ড রিসেট করুন / Reset your password',
+      text: `Assalamu Alaikum ${u.full_name || ''},\n\nUse this link to reset your RibhLife password (valid for 30 minutes, one-time use):\n${link}\n\nIf you did not ask for this, ignore this email.\n— RibhLife`,
+      html: `<p>Assalamu Alaikum ${u.full_name || ''},</p><p>Use this link to reset your RibhLife password (valid for 30 minutes, one-time use):</p><p><a href="${link}">${link}</a></p><p>If you did not ask for this, ignore this email.</p><p>— RibhLife</p>`
+    });
+  } catch { return res.status(503).json({ error: 'email_failed' }); }
+  res.json({ ok: true });
+});
+
+app.post('/api/auth/reset-password', (req, res) => {
+  const { token, next, confirm } = req.body || {};
+  if (!token) return res.status(400).json({ error: 'Invalid or expired reset link' });
+  if (!next || String(next).length < 8) return res.status(400).json({ error: 'New password must be at least 8 characters' });
+  if (next !== confirm) return res.status(400).json({ error: 'Passwords do not match' });
+  const tokenHash = crypto.createHash('sha256').update(String(token)).digest('hex');
+  const row = db.prepare("SELECT * FROM password_resets WHERE token_hash=? AND used_at IS NULL AND expires_at > datetime('now')").get(tokenHash);
+  if (!row) return res.status(400).json({ error: 'Invalid or expired reset link' });
+  db.prepare('UPDATE users SET password_hash = ? WHERE id = ?').run(hashPassword(next), row.user_id);
+  db.prepare("UPDATE password_resets SET used_at = datetime('now') WHERE id = ?").run(row.id);
   res.json({ ok: true });
 });
 

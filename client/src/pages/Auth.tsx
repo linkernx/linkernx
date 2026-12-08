@@ -26,6 +26,21 @@ export default function Auth({ mode }: { mode: 'login' | 'register' }) {
   const [verify, setVerify] = useState<{ demo: boolean; code?: string; required?: boolean } | null>(null);
   const [vcode, setVcode] = useState('');
   const [forgot, setForgot] = useState(false);
+  const [forgotEmail, setForgotEmail] = useState('');
+  const [forgotSent, setForgotSent] = useState(false);
+  const [forgotErr, setForgotErr] = useState('');
+  const [forgotBusy, setForgotBusy] = useState(false);
+
+  const sendForgot = async () => {
+    setForgotErr(''); setForgotBusy(true);
+    try {
+      await api.post('/api/auth/forgot-password', { email: forgotEmail });
+      setForgotSent(true);
+    } catch (e: any) {
+      const msg = e instanceof ApiError ? (e.data?.error || '') : '';
+      setForgotErr(msg === 'email_not_configured' || msg === 'email_failed' ? t('auth.forgotNote') : (msg || t('c.error')));
+    } finally { setForgotBusy(false); }
+  };
 
   useEffect(() => {
     if (user && !verify) {
@@ -134,6 +149,7 @@ export default function Auth({ mode }: { mode: 'login' | 'register' }) {
           <p className="mt-0.5 text-[13px] text-slate-500">{mode === 'login' ? t('auth.loginSub') : t('auth.registerSub')}</p>
 
           {mode === 'login' ? (
+            <>
             <form onSubmit={doLogin} className="mt-5 space-y-3">
               <Field label={t('auth.email')}><input className="input" type="email" required autoComplete="email" value={form.email} onChange={e => set('email', e.target.value)} /></Field>
               <Field label={t('c.password')}>
@@ -142,13 +158,29 @@ export default function Auth({ mode }: { mode: 'login' | 'register' }) {
                   <button type="button" onClick={() => setShowPw(s => !s)} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400" aria-label="Toggle password">{showPw ? <EyeOff size={16} /> : <Eye size={16} />}</button>
                 </div>
               </Field>
-              <button type="button" onClick={() => setForgot(true)} className="text-[12px] font-semibold text-brand-700 hover:underline">{t('auth.forgot')}</button>
-              {forgot && <p className="rounded-lg bg-slate-50 p-2.5 text-[11.5px] leading-relaxed text-slate-500">{t('auth.forgotNote')}</p>}
+              <button type="button" onClick={() => { setForgotEmail(form.email); setForgotSent(false); setForgotErr(''); setForgot(v => !v); }} className="text-[12px] font-semibold text-brand-700 hover:underline">{t('auth.forgot')}</button>
               {err && <p className="rounded-lg bg-red-50 px-3 py-2 text-[12px] font-semibold text-red-600">{err}</p>}
               <button disabled={busy} className="w-full rounded-xl bg-forest-900 py-3 text-sm font-bold text-white transition hover:bg-forest-800 disabled:opacity-60">
                 {busy ? t('c.loading') : t('nav.login')}
               </button>
             </form>
+            {forgot && (
+              <div className="mt-3 space-y-2 rounded-xl border border-slate-100 bg-slate-50/60 p-3">
+                {forgotSent ? (
+                  <p className="text-[12px] font-semibold leading-relaxed text-emerald-700">{t('auth.forgotSent')}</p>
+                ) : (
+                  <>
+                    <Field label={t('auth.email')}><input className="input" type="email" required value={forgotEmail} onChange={e => setForgotEmail(e.target.value)} /></Field>
+                    {forgotErr && <p className="text-[11.5px] font-semibold leading-relaxed text-red-600">{forgotErr}</p>}
+                    <div className="flex items-center gap-3">
+                      <button type="button" onClick={sendForgot} disabled={forgotBusy || !forgotEmail} className="rounded-xl bg-forest-900 px-4 py-2 text-[12px] font-bold text-white disabled:opacity-60">{forgotBusy ? t('c.loading') : t('auth.forgotSend')}</button>
+                      <button type="button" onClick={() => setForgot(false)} className="text-[12px] font-semibold text-slate-500 hover:underline">{t('auth.forgotBack')}</button>
+                    </div>
+                  </>
+                )}
+              </div>
+            )}
+            </>
           ) : (
             <form onSubmit={doRegister} className="mt-5 space-y-3">
               <Field label={t('auth.fullName')} error={errs.full_name}><input className={`input ${errs.full_name ? 'input-err' : ''}`} required value={form.full_name} onChange={e => set('full_name', e.target.value)} /></Field>
