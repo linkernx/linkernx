@@ -979,7 +979,21 @@ export function seed() {
   return { seeded: true };
 }
 
-export const bootstrapDb = () => { seed(); migrateBrand(); migrateFabriLife(); migrateEmailVerified(); migrateMensFashionVisible(); migrateSupportEmail(); migrateRemoveDaraz(); migrateRemoveSupportPhone(); migrateSupplierUrl(); };
+export const bootstrapDb = () => { seed(); migrateBrand(); migrateFabriLife(); migrateEmailVerified(); migrateMensFashionVisible(); migrateSupportEmail(); migrateRemoveDaraz(); migrateRemoveSupportPhone(); migrateSupplierUrl(); migrateRenameSupplierShopBase(); };
+
+/* ------------------------------------------------------------------ */
+/* RENAME SUPPLIER (2026-12-08, Huzaif) — the seed supplier was named */
+/* "Dhaka Winter Suppliers" (demo name from the original build); the  */
+/* real supplier is ShopBase. Idempotent: only renames rows still     */
+/* carrying the old demo name, so later renames are untouched. Runs   */
+/* on EVERY boot. Products reference suppliers by id, so the rename   */
+/* does not change any product's supplier assignment.                 */
+/* ------------------------------------------------------------------ */
+export function migrateRenameSupplierShopBase() {
+  try {
+    db.prepare("UPDATE suppliers SET name='ShopBase', note='ShopBase reselling supplier' WHERE name='Dhaka Winter Suppliers'").run();
+  } catch (e) { console.error('migrateRenameSupplierShopBase error', e.message); }
+}
 
 /* ------------------------------------------------------------------ */
 /* SUPPLIER LINK (2026-12-08, Huzaif) — when a ShopBase product is    */
