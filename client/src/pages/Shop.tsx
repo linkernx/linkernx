@@ -18,6 +18,10 @@ export default function Shop({ mode, categoryFromRoute, searchMode }: { mode: Mo
   const q = sp.get('q') || '';
 
   const [products, setProducts] = useState<Product[] | null>(null);
+  const [page, setPage] = useState(0);
+  const [hasMore, setHasMore] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const PAGE = 60;
   const [filterOpen, setFilterOpen] = useState(false);
   const [filters, setFilters] = useState({
     category: categoryFromRoute ? params.slug || '' : sp.get('category') || '',
@@ -34,22 +38,42 @@ export default function Shop({ mode, categoryFromRoute, searchMode }: { mode: Mo
     setFilters(f => ({ ...f, category: categoryFromRoute ? params.slug || '' : f.category }));
   }, [params.slug, categoryFromRoute]);
 
+  // One query builder for the first page and every "Load more" page, so the
+  // filters can never drift between pages.
+  const buildQuery = (offset: number): Record<string, any> => ({
+    q: q || undefined,
+    type: mode === 'all' ? filters.type || undefined : mode,
+    category: filters.category || undefined,
+    min: filters.min || undefined,
+    max: filters.max || undefined,
+    merchant: filters.merchant || undefined,
+    avail: filters.avail || undefined,
+    cashback: filters.cashback || undefined,
+    sort: filters.sort,
+    limit: PAGE,
+    offset
+  });
+
   useEffect(() => {
     setProducts(null);
-    const query: Record<string, any> = {
-      q: q || undefined,
-      type: mode === 'all' ? filters.type || undefined : mode,
-      category: filters.category || undefined,
-      min: filters.min || undefined,
-      max: filters.max || undefined,
-      merchant: filters.merchant || undefined,
-      avail: filters.avail || undefined,
-      cashback: filters.cashback || undefined,
-      sort: filters.sort,
-      limit: 60
-    };
-    api.get<Product[]>(`/api/products${qs(query)}`).then(setProducts).catch(() => setProducts([]));
+    setPage(0);
+    setHasMore(true);
+    api.get<Product[]>(`/api/products${qs(buildQuery(0))}`)
+      .then(list => { setProducts(list); setHasMore(list.length === PAGE); })
+      .catch(() => setProducts([]));
   }, [q, mode, filters]);
+
+  const loadMore = async () => {
+    if (!products || loadingMore || !hasMore) return;
+    setLoadingMore(true);
+    try {
+      const next = await api.get<Product[]>(`/api/products${qs(buildQuery((page + 1) * PAGE))}`);
+      setProducts(prev => [...(prev || []), ...next]);
+      setPage(p => p + 1);
+      setHasMore(next.length === PAGE);
+    } catch { /* keep what is already shown */ }
+    finally { setLoadingMore(false); }
+  };
 
   const title = searchMode ? t('shop.searchResults', { q }) :
     mode === 'direct' ? t('shop.title.store') :
@@ -193,9 +217,18 @@ export default function Shop({ mode, categoryFromRoute, searchMode }: { mode: Mo
               </div>
             } />
           ) : (
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
-              {products.map(p => <ProductCard key={p.id} p={p} compact />)}
-            </div>
+            <>
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
+                {products.map(p => <ProductCard key={p.id} p={p} compact />)}
+              </div>
+              {hasMore && (
+                <div className="mt-6 text-center">
+                  <button onClick={loadMore} disabled={loadingMore} className="rounded-xl bg-forest-900 px-8 py-3 text-[13px] font-bold text-white transition hover:bg-forest-800 disabled:opacity-60">
+                    {loadingMore ? t('c.loading') : t('c.loadMore')}
+                  </button>
+                </div>
+              )}
+            </>
           )}
         </div>
       </div>

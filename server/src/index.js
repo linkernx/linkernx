@@ -313,7 +313,7 @@ function publicProduct(p, opts = {}) {
 }
 
 function listProducts(query) {
-  const { type, category, q, sort, min, max, merchant, avail, cashback, featured, limit } = query;
+  const { type, category, q, sort, min, max, merchant, avail, cashback, featured, limit, offset } = query;
   const where = ["p.status = 'active'"];
   const args = [];
   if (type === 'direct' || type === 'affiliate') { where.push('p.product_type = ?'); args.push(type); }
@@ -334,8 +334,11 @@ function listProducts(query) {
     newest: 'p.created_at DESC', price_asc: 'p.price ASC', price_desc: 'p.price DESC',
     popular: 'p.sold DESC', cashback: 'p.cashback DESC', featured: 'p.featured DESC, p.sold DESC'
   }[sort] || 'p.sold DESC';
+  // Paged browsing: `limit` caps at 120 per call, `offset` pages through the
+  // full catalogue. Without an offset the homepage/shop can only ever show
+  // the first 60 products, so new stock stays invisible as the catalogue grows.
   const rows = db.prepare(`SELECT p.* FROM products p LEFT JOIN categories c ON c.id = p.category_id
-    WHERE ${where.join(' AND ')} ORDER BY ${orderBy} LIMIT ?`).all(...args, Math.min(num(limit, 60), 120));
+    WHERE ${where.join(' AND ')} ORDER BY ${orderBy}, p.id DESC LIMIT ? OFFSET ?`).all(...args, Math.min(num(limit, 60), 120), Math.max(0, num(offset, 0)));
   return rows.map(r => publicProduct(r));
 }
 

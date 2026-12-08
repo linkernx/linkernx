@@ -56,6 +56,7 @@ export const dict: Record<string, Entry> = {
   'c.buyNow': { en: 'Buy Now', bn: 'এখনই কিনুন' },
   'c.shopAtPartner': { en: 'Shop at Partner', bn: 'পার্টনারে কিনুন' },
   'c.viewAll': { en: 'View all', bn: 'সব দেখুন' },
+  'c.loadMore': { en: 'Load more', bn: 'আরো দেখুন' },
   'c.all': { en: 'All', bn: 'সব' },
   'c.none': { en: 'None', bn: 'কোনোটিই না' },
   'c.optional': { en: 'optional', bn: 'ঐচ্ছিক' },
@@ -128,6 +129,8 @@ export const dict: Record<string, Entry> = {
   'home.partnerSub': { en: 'Shop on the merchant site — verified commission gives you cashback', bn: 'মার্চেন্ট সাইটে কিনুন — যাচাইকৃত কমিশন থেকে ক্যাশব্যাক' },
   'home.recommended': { en: 'Recommended For You', bn: 'আপনার জন্য রেকমেন্ডেড' },
   'home.recentlyViewed': { en: 'Recently Viewed', bn: 'সম্প্রতি দেখা' },
+  'home.allProducts': { en: 'All Products', bn: 'সব পণ্য' },
+  'home.allProductsSub': { en: 'Every product in the store — newest first', bn: 'স্টোরের সব পণ্য — নতুনগুলো আগে' },
 
   /* ---------- smart collections & books ---------- */
   'col.under200': { en: 'Under ৳200', bn: '৳২০০-এর নিচে' },

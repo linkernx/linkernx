@@ -401,6 +401,57 @@ function SmartCollections() {
   );
 }
 
+/* Daraz-style "see everything" grid: every product in the store, newest
+   first, with a Load more button paging through the full catalogue — so
+   new stock is never hidden behind the 60-row default. */
+function AllProducts() {
+  const { t } = useLang();
+  const [items, setItems] = useState<Product[]>([]);
+  const [loaded, setLoaded] = useState(false);
+  const [hasMore, setHasMore] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const PAGE = 60;
+
+  useEffect(() => {
+    api.get(`/api/products?sort=newest&limit=${PAGE}&offset=0`)
+      .then(d => {
+        const list = ((d.products || d || []) as Product[]);
+        setItems(list);
+        setHasMore(list.length === PAGE);
+      })
+      .catch(() => setItems([]))
+      .finally(() => setLoaded(true));
+  }, []);
+
+  if (!loaded || !items.length) return null;
+
+  const more = async () => {
+    setLoadingMore(true);
+    try {
+      const d = await api.get(`/api/products?sort=newest&limit=${PAGE}&offset=${items.length}`);
+      const list = ((d.products || d || []) as Product[]);
+      setItems(prev => [...prev, ...list]);
+      setHasMore(list.length === PAGE);
+    } catch { /* keep what is already shown */ }
+    finally { setLoadingMore(false); }
+  };
+
+  return (
+    <section className="container-app mt-10">
+      <SectionHead title={t('home.allProducts')} sub={t('home.allProductsSub')} link="/products?sort=newest" />
+      <HomeGrid items={items} />
+      {hasMore && (
+        <div className="mt-5 text-center">
+          <button onClick={more} disabled={loadingMore} className="rounded-xl bg-forest-900 px-8 py-3 text-[13px] font-bold text-white transition hover:bg-forest-800 disabled:opacity-60">
+            {loadingMore ? t('c.loading') : t('c.loadMore')}
+          </button>
+          <p className="mt-2 text-[12px] font-semibold text-slate-500">{items.length} {t('shop.products')}</p>
+        </div>
+      )}
+    </section>
+  );
+}
+
 function Newsletter() {
   const { t, lang } = useLang();
   const [email, setEmail] = useState('');
@@ -565,6 +616,8 @@ export default function Home() {
           <HomeGrid items={recommendedRail} />
         </section>
       )}
+
+      <AllProducts />
 
       {recent.length > 0 && (
         <section className="container-app mt-10">
