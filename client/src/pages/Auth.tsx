@@ -143,7 +143,7 @@ export default function Auth({ mode }: { mode: 'login' | 'register' }) {
               {[
                 lang === 'bn' ? '✓ রিবহলাইফ স্টোর ও পার্টনার ডিল' : '✓ RibhLife Store & Partner Deals',
                 lang === 'bn' ? '✓ প্রতিটি ক্যাশব্যাক লেনদেন অডিটযোগ্য' : '✓ Every cashback transaction auditable',
-                lang === 'bn' ? '✓ নিশ্চিত ক্যাশব্যাক বিকাশ/নগদে উইথড্র' : '✓ Withdraw confirmed cashback to bKash/Nagad',
+                lang === 'bn' ? '✓ নিশ্চিত ক্যাশব্যাক বিকাশ/রকেটে উইথড্র' : '✓ Withdraw confirmed cashback to bKash/Rocket',
                 lang === 'bn' ? '✓ পার্টনার ডিলে ক্যাশব্যাক' : '✓ Cashback on partner deals'
               ].map(x => <li key={x}>{x}</li>)}
             </ul>
@@ -232,7 +232,7 @@ export default function Auth({ mode }: { mode: 'login' | 'register' }) {
                   <Field label={t('auth.confirmPay')} error={errs.confirm_pay_number}><input className={`input ${errs.confirm_pay_number ? 'input-err' : ''}`} inputMode="tel" placeholder="01XXXXXXXXX" required value={form.confirm_pay_number} onChange={e => set('confirm_pay_number', e.target.value)} /></Field>
                 </div>
                 <div className="mt-2 flex gap-2">
-                  {(['bkash', 'nagad'] as const).map(v => (
+                  {(['bkash', 'rocket'] as const).map(v => (
                     <button type="button" key={v} onClick={() => set('pay_type', v)}
                       className={`rounded-lg border px-3 py-1.5 text-[12px] font-bold capitalize ${form.pay_type === v ? 'border-forest-900 bg-white text-forest-900' : 'border-slate-200 text-slate-500'}`}>{v}</button>
                   ))}

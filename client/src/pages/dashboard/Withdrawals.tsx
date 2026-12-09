@@ -47,7 +47,7 @@ export default function Withdrawals() {
           <Field label={t('w.method')}>
             <select className="input" value={form.method} onChange={e => setForm(f => ({ ...f, method: e.target.value as any }))}>
               <option value="bkash">bKash</option>
-              <option value="nagad">Nagad</option>
+              <option value="rocket">Rocket</option>
             </select>
           </Field>
           <Field label={t('w.number')}>

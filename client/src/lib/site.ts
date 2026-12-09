@@ -5,7 +5,7 @@ export interface Category { slug: string; name_en: string; name_bn: string; icon
 export interface SiteSettings {
   site_name: string; delivery_dhaka: number; delivery_outside: number; affiliate_cashback_pct: number;
   min_withdrawal: number; referral_bonus: number; demo_mode: boolean;
-  payment_numbers: { bkash: { number: string; label: string }; nagad: { number: string; label: string } };
+  payment_numbers: { bkash: { number: string; label: string }; rocket: { number: string; label: string } };
   contact: {
     support_note_en: string; support_note_bn: string;
     phone?: string; whatsapp?: string; email?: string; hours_en?: string; hours_bn?: string;
@@ -58,7 +58,7 @@ export function useSite() {
 export const DEFAULT_SETTINGS: SiteSettings = {
   site_name: 'RibhLife', delivery_dhaka: 80, delivery_outside: 130, affiliate_cashback_pct: 40,
   min_withdrawal: 500, referral_bonus: 30, demo_mode: false,
-  payment_numbers: { bkash: { number: '', label: 'bKash' }, nagad: { number: '', label: 'Nagad' } },
+  payment_numbers: { bkash: { number: '', label: 'bKash' }, rocket: { number: '', label: 'Rocket' } },
   contact: {
     support_note_en: '', support_note_bn: '',
     phone: '', whatsapp: '', email: 'ribhlife@gmail.com',

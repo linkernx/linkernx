@@ -16,7 +16,7 @@ export default function Checkout() {
   const nav = useNavigate();
 
   const [ship, setShip] = useState({ name: user?.full_name || '', phone: user?.mobile || '', address: '', area: 'dhaka' });
-  const [payMethod, setPayMethod] = useState<'bkash' | 'nagad' | 'cod'>('bkash');
+  const [payMethod, setPayMethod] = useState<'bkash' | 'rocket' | 'cod'>('bkash');
   const [trxId, setTrxId] = useState('');
   const [payNumber, setPayNumber] = useState(user?.pay_number || '');
   const [voucher, setVoucher] = useState('');
@@ -155,7 +155,7 @@ export default function Checkout() {
             <div className="grid gap-2 sm:grid-cols-3">
               {([
                 ['bkash', '🟪 ' + t('co.bkash')],
-                ['nagad', '🟧 ' + t('co.nagad')],
+                ['rocket', '🟣 ' + t('co.rocket')],
                 ['cod', '💵 ' + t('co.cod')]
               ] as const).map(([v, l]) => (
                 <button key={v} onClick={() => setPayMethod(v)}
@@ -169,12 +169,12 @@ export default function Checkout() {
                   <div className="rounded-xl bg-sky-50 p-3 text-[12px] leading-relaxed text-sky-800">
                     <p className="mb-1.5 flex flex-wrap items-baseline gap-1.5">
                       <span className="text-[10.5px] font-extrabold uppercase tracking-wide text-sky-700">
-                        {payMethod === 'bkash' ? t('co.bkash') : t('co.nagad')} {lang === 'bn' ? 'নম্বর' : 'number'}
+                        {payMethod === 'bkash' ? t('co.bkash') : t('co.rocket')} {lang === 'bn' ? 'নম্বর' : 'number'}
                       </span>
                       <span className="font-mono text-[15px] font-extrabold tracking-wide text-sky-900">{payNum}</span>
                     </p>
                     <p className="flex items-start gap-1.5"><Info size={14} className="mt-0.5 shrink-0" />
-                      {t('co.payInstruction', { n: advance, num: payNum, method: payMethod === 'bkash' ? t('co.bkash') : t('co.nagad') })}
+                      {t('co.payInstruction', { n: advance, num: payNum, method: payMethod === 'bkash' ? t('co.bkash') : t('co.rocket') })}
                     </p>
                   </div>
                 ) : (

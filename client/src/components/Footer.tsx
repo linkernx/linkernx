@@ -30,7 +30,7 @@ export default function Footer() {
   const payBadges = [
     { key: 'cod', labelBn: 'ক্যাশ অন ডেলিভারি', labelEn: 'Cash on Delivery', color: 'bg-forest-600' },
     { key: 'bkash', label: 'bKash', color: 'bg-[#e2136e]' },
-    { key: 'nagad', label: 'Nagad', color: 'bg-[#ee1c25]' }
+    { key: 'rocket', label: 'Rocket', color: 'bg-[#8c3494]' }
   ];
 
   // Only link to social accounts that actually exist. Facebook is the real

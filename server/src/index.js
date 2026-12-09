@@ -492,9 +492,9 @@ app.post('/api/auth/register', (req, res) => {
   if (!validPhone(mobile)) errs.mobile = 'Enter a valid BD mobile number (01XXXXXXXXX)';
   if (!password || String(password).length < 8) errs.password = 'Password must be at least 8 characters';
   if (password !== confirm_password) errs.confirm_password = 'Passwords do not match';
-  if (!validPhone(pay_number)) errs.pay_number = 'Enter a valid bKash/Nagad number';
+  if (!validPhone(pay_number)) errs.pay_number = 'Enter a valid bKash/Rocket number';
   if (pay_number !== confirm_pay_number) errs.confirm_pay_number = 'Payment numbers do not match';
-  if (!['bkash', 'nagad'].includes(pay_type)) errs.pay_type = 'Select bKash or Nagad';
+  if (!['bkash', 'rocket'].includes(pay_type)) errs.pay_type = 'Select bKash or Rocket';
   if (Object.keys(errs).length) return res.status(400).json({ errors: errs });
 
   const dupEmail = db.prepare('SELECT id FROM users WHERE email = ?').get(email);
@@ -587,9 +587,9 @@ app.put('/api/auth/profile', requireUser, (req, res) => {
 
 app.put('/api/auth/pay-number', requireUser, (req, res) => {
   const { pay_number, confirm_pay_number, pay_type } = req.body || {};
-  if (!validPhone(pay_number)) return res.status(400).json({ error: 'Enter a valid bKash/Nagad number' });
+  if (!validPhone(pay_number)) return res.status(400).json({ error: 'Enter a valid bKash/Rocket number' });
   if (pay_number !== confirm_pay_number) return res.status(400).json({ error: 'Payment numbers do not match' });
-  if (!['bkash', 'nagad'].includes(pay_type)) return res.status(400).json({ error: 'Select bKash or Nagad' });
+  if (!['bkash', 'rocket'].includes(pay_type)) return res.status(400).json({ error: 'Select bKash or Rocket' });
   if (req.user.pay_number !== pay_number) {
     db.prepare('INSERT INTO payment_number_changes(user_id,old_number,new_number) VALUES(?,?,?)').run(req.user.id, req.user.pay_number, pay_number);
   }
@@ -683,8 +683,8 @@ app.post('/api/checkout', requireUser, (req, res) => {
   if (!ship || !ship.name || !ship.phone || !ship.address) return res.status(400).json({ error: 'Delivery information is required' });
   if (!validPhone(ship.phone)) return res.status(400).json({ error: 'Invalid delivery phone number' });
   if (!['dhaka', 'outside'].includes(ship.area)) return res.status(400).json({ error: 'Select delivery area' });
-  if (!['bkash', 'nagad', 'cod'].includes(pay_method)) return res.status(400).json({ error: 'Select a payment method' });
-  if ((pay_method === 'bkash' || pay_method === 'nagad') && !trx_id) return res.status(400).json({ error: 'Enter the advance payment transaction ID' });
+  if (!['bkash', 'rocket', 'cod'].includes(pay_method)) return res.status(400).json({ error: 'Select a payment method' });
+  if ((pay_method === 'bkash' || pay_method === 'rocket') && !trx_id) return res.status(400).json({ error: 'Enter the advance payment transaction ID' });
 
   const resolved = [];
   for (const it of items) {
@@ -881,7 +881,7 @@ function publicBookRequest(r) {
 
 /* Create a normal direct order from a CONFIRMED book request.
    Mirrors /api/checkout exactly: delivery charge from settings by area,
-   advance delivery charge for bkash/nagad, COD confirmed immediately.
+   advance delivery charge for bkash/rocket, COD confirmed immediately.
    The book is not a catalogue product, so a hidden direct product is
    created for it. Its cashback is the amount computed at quote time:
    40% of (quoted price − buy cost), rounded to whole taka — so the order
@@ -894,8 +894,8 @@ function createOrderFromBookRequest(r, actorUser, ship, pay_method, trx_id, pay_
   if (!ship || !ship.name || !ship.phone || !ship.address) throw Object.assign(new Error('Delivery information is required'), { http: 400 });
   if (!validPhone(ship.phone)) throw Object.assign(new Error('Invalid delivery phone number'), { http: 400 });
   if (!['dhaka', 'outside'].includes(ship.area)) throw Object.assign(new Error('Select delivery area'), { http: 400 });
-  if (!['bkash', 'nagad', 'cod'].includes(pay_method)) throw Object.assign(new Error('Select a payment method'), { http: 400 });
-  if ((pay_method === 'bkash' || pay_method === 'nagad') && !trx_id) throw Object.assign(new Error('Enter the advance payment transaction ID'), { http: 400 });
+  if (!['bkash', 'rocket', 'cod'].includes(pay_method)) throw Object.assign(new Error('Select a payment method'), { http: 400 });
+  if ((pay_method === 'bkash' || pay_method === 'rocket') && !trx_id) throw Object.assign(new Error('Enter the advance payment transaction ID'), { http: 400 });
   const price = num(r.quoted_price, 0);
   if (!(price > 0)) throw Object.assign(new Error('This request has no quoted price yet'), { http: 400 });
 
@@ -1025,8 +1025,8 @@ app.post('/api/withdrawals', requireUser, (req, res) => {
   const { amount, method, pay_number } = req.body || {};
   const min = num(getSetting('min_withdrawal', 500), 500);
   const amt = Math.round(num(amount) * 100) / 100;
-  if (!validPhone(pay_number)) return res.status(400).json({ error: 'Enter a valid bKash/Nagad number' });
-  if (!['bkash', 'nagad'].includes(method)) return res.status(400).json({ error: 'Select bKash or Nagad' });
+  if (!validPhone(pay_number)) return res.status(400).json({ error: 'Enter a valid bKash/Rocket number' });
+  if (!['bkash', 'rocket'].includes(method)) return res.status(400).json({ error: 'Select bKash or Rocket' });
   if (amt < min) return res.status(400).json({ error: `Minimum withdrawal is ৳${min}` });
   const summary = walletSummary(req.user.id);
   if (amt > summary.available) return res.status(400).json({ error: 'Insufficient confirmed cashback. Pending cashback cannot be withdrawn.' });

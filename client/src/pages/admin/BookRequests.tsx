@@ -28,7 +28,7 @@ export default function BookRequests() {
 
   /* create-order form (same fields as checkout; prefilled from the request) */
   const [ship, setShip] = useState({ name: '', phone: '', address: '', area: 'dhaka' });
-  const [payMethod, setPayMethod] = useState<'bkash' | 'nagad' | 'cod'>('cod');
+  const [payMethod, setPayMethod] = useState<'bkash' | 'rocket' | 'cod'>('cod');
   const [trxId, setTrxId] = useState('');
   const [orderBusy, setOrderBusy] = useState(false);
 
@@ -233,7 +233,7 @@ export default function BookRequests() {
                     <select className="input" value={payMethod} onChange={e => setPayMethod(e.target.value as any)}>
                       <option value="cod">{t('co.cod')}</option>
                       <option value="bkash">{t('co.bkash')}</option>
-                      <option value="nagad">{t('co.nagad')}</option>
+                      <option value="rocket">{t('co.rocket')}</option>
                     </select>
                   </div>
                 </div>

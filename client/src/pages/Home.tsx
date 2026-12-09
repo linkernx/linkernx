@@ -10,6 +10,7 @@ import { api, voucherValue } from '../lib/api';
 import { useFetch } from '../lib/useFetch';
 import ProductCard, { Product } from '../components/ProductCard';
 import HowCashbackWorks from '../components/HowCashbackWorks';
+import PartnerBoxes from '../components/PartnerBoxes';
 import TrustSupport from '../components/TrustSupport';
 import LimitedDrops from '../components/LimitedDrops';
 import ReviewsSection from '../components/ReviewsSection';
@@ -600,6 +601,8 @@ export default function Home() {
           <HomeGrid items={partnerRail} />
         </section>
       )}
+
+      <PartnerBoxes />
 
       <SmartCollections />
 

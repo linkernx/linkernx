@@ -18,7 +18,7 @@ export default function BookRequests() {
   /* place-order modal state (same fields as checkout) */
   const [ordering, setOrdering] = useState<any | null>(null);
   const [ship, setShip] = useState({ name: '', phone: '', address: '', area: 'dhaka' });
-  const [payMethod, setPayMethod] = useState<'bkash' | 'nagad' | 'cod'>('cod');
+  const [payMethod, setPayMethod] = useState<'bkash' | 'rocket' | 'cod'>('cod');
   const [trxId, setTrxId] = useState('');
   const [payNumber, setPayNumber] = useState('');
   const [orderErr, setOrderErr] = useState('');
@@ -186,7 +186,7 @@ export default function BookRequests() {
             <div>
               <p className="label">{t('co.payment')}</p>
               <div className="grid gap-2 sm:grid-cols-3">
-                {([['bkash', '🟪 ' + t('co.bkash')], ['nagad', '🟧 ' + t('co.nagad')], ['cod', '💵 ' + t('co.cod')]] as const).map(([v, l]) => (
+                {([['bkash', '🟪 ' + t('co.bkash')], ['rocket', '🟣 ' + t('co.rocket')], ['cod', '💵 ' + t('co.cod')]] as const).map(([v, l]) => (
                   <button key={v} onClick={() => setPayMethod(v)}
                     className={`rounded-xl border px-3 py-2.5 text-[12.5px] font-semibold transition ${payMethod === v ? 'border-forest-900 bg-forest-50 text-forest-900' : 'border-slate-200 text-slate-600'}`}>{l}</button>
                 ))}
@@ -197,7 +197,7 @@ export default function BookRequests() {
                 {payNum ? (
                   <div className="rounded-xl bg-sky-50 p-3 text-[12px] leading-relaxed text-sky-800">
                     <p className="flex items-start gap-1.5"><Info size={14} className="mt-0.5 shrink-0" />
-                      {t('co.payInstruction', { n: delivery, num: payNum, method: payMethod === 'bkash' ? t('co.bkash') : t('co.nagad') })}
+                      {t('co.payInstruction', { n: delivery, num: payNum, method: payMethod === 'bkash' ? t('co.bkash') : t('co.rocket') })}
                     </p>
                   </div>
                 ) : (

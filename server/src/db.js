@@ -56,7 +56,7 @@ CREATE TABLE IF NOT EXISTS users (
   mobile TEXT UNIQUE,
   password_hash TEXT,
   pay_number TEXT,
-  pay_type TEXT CHECK (pay_type IN ('bkash','nagad') OR pay_type IS NULL),
+  pay_type TEXT CHECK (pay_type IN ('bkash','rocket') OR pay_type IS NULL),
   referral_code TEXT UNIQUE,
   referred_by INTEGER REFERENCES users(id),
   role TEXT NOT NULL DEFAULT 'customer' CHECK (role IN ('customer','admin')),
@@ -428,7 +428,7 @@ CREATE TABLE IF NOT EXISTS withdrawal_requests (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   user_id INTEGER NOT NULL REFERENCES users(id),
   amount REAL NOT NULL,
-  method TEXT NOT NULL CHECK (method IN ('bkash','nagad')),
+  method TEXT NOT NULL CHECK (method IN ('bkash','rocket')),
   pay_number TEXT NOT NULL,
   status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','approved','paid','rejected')),
   admin_note TEXT,
@@ -803,7 +803,7 @@ export function seed() {
     setSetting('demo_mode', false);
     setSetting('payment_numbers', {
       bkash: { number: '', label: 'bKash' },
-      nagad: { number: '', label: 'Nagad' }
+      rocket: { number: '', label: 'Rocket' }
     });
     setSetting('contact', {
       phone: '', whatsapp: '', email: 'ribhlife@gmail.com',
@@ -979,7 +979,7 @@ export function seed() {
   return { seeded: true };
 }
 
-export const bootstrapDb = () => { seed(); migrateBrand(); migrateFabriLife(); migrateEmailVerified(); migrateMensFashionVisible(); migrateSupportEmail(); migrateRemoveDaraz(); migrateRemoveSupportPhone(); migrateSupplierUrl(); migrateRenameSupplierShopBase(); };
+export const bootstrapDb = () => { seed(); migrateBrand(); migrateFabriLife(); migrateEmailVerified(); migrateNagadToRocket(); migrateMensFashionVisible(); migrateSupportEmail(); migrateRemoveDaraz(); migrateRemoveSupportPhone(); migrateSupplierUrl(); migrateRenameSupplierShopBase(); };
 
 /* ------------------------------------------------------------------ */
 /* RENAME SUPPLIER (2026-12-08, Huzaif) — the seed supplier was named */
@@ -1196,4 +1196,74 @@ export function migrateEmailVerified() {
   try {
     db.prepare("UPDATE users SET email_verified = 1, verify_code = NULL WHERE email_verified = 0").run();
   } catch (e) { console.error('migrateEmailVerified error', e.message); }
+}
+
+/* ------------------------------------------------------------------ */
+/* NAGAD REMOVAL (2026-12-09, Huzaif: "Nagat remove koro") — payout  */
+/* method is now bKash / Rocket everywhere. SQLite cannot ALTER a     */
+/* CHECK constraint, so both tables are rebuilt with the new CHECK    */
+/* and any stored 'nagad' value becomes 'rocket' (number unchanged).  */
+/* Idempotent: skips when the stored table SQL no longer mentions     */
+/* 'nagad'. Runs on EVERY boot. FK enforcement is switched off only   */
+/* for the rebuild (a pragma change inside a transaction is a no-op,  */
+/* so it happens before BEGIN) and verified afterwards.               */
+/* ------------------------------------------------------------------ */
+export function migrateNagadToRocket() {
+  try {
+    const usersSql = db.prepare("SELECT sql FROM sqlite_master WHERE type='table' AND name='users'").get()?.sql || '';
+    const wrSql = db.prepare("SELECT sql FROM sqlite_master WHERE type='table' AND name='withdrawal_requests'").get()?.sql || '';
+    if (!usersSql.includes("'nagad'") && !wrSql.includes("'nagad'")) return;
+    db.pragma('foreign_keys = OFF');
+    try {
+      db.exec('BEGIN');
+      if (usersSql.includes("'nagad'")) {
+        db.exec(`CREATE TABLE users_new (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          full_name TEXT NOT NULL,
+          email TEXT NOT NULL UNIQUE COLLATE NOCASE,
+          mobile TEXT UNIQUE,
+          password_hash TEXT,
+          pay_number TEXT,
+          pay_type TEXT CHECK (pay_type IN ('bkash','rocket') OR pay_type IS NULL),
+          referral_code TEXT UNIQUE,
+          referred_by INTEGER REFERENCES users_new(id),
+          role TEXT NOT NULL DEFAULT 'customer' CHECK (role IN ('customer','admin')),
+          email_verified INTEGER NOT NULL DEFAULT 0,
+          verify_code TEXT,
+          provider TEXT NOT NULL DEFAULT 'password',
+          created_at TEXT NOT NULL DEFAULT (datetime('now'))
+        )`);
+        db.exec(`INSERT INTO users_new (id, full_name, email, mobile, password_hash, pay_number, pay_type, referral_code, referred_by, role, email_verified, verify_code, provider, created_at)
+          SELECT id, full_name, email, mobile, password_hash, pay_number, CASE WHEN pay_type='nagad' THEN 'rocket' ELSE pay_type END, referral_code, referred_by, role, email_verified, verify_code, provider, created_at FROM users`);
+        db.exec('DROP TABLE users');
+        db.exec('ALTER TABLE users_new RENAME TO users');
+      }
+      if (wrSql.includes("'nagad'")) {
+        db.exec(`CREATE TABLE withdrawal_requests_new (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          user_id INTEGER NOT NULL REFERENCES users(id),
+          amount REAL NOT NULL,
+          method TEXT NOT NULL CHECK (method IN ('bkash','rocket')),
+          pay_number TEXT NOT NULL,
+          status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','approved','paid','rejected')),
+          admin_note TEXT,
+          created_at TEXT NOT NULL DEFAULT (datetime('now')),
+          processed_at TEXT
+        )`);
+        db.exec(`INSERT INTO withdrawal_requests_new (id, user_id, amount, method, pay_number, status, admin_note, created_at, processed_at)
+          SELECT id, user_id, amount, CASE WHEN method='nagad' THEN 'rocket' ELSE method END, pay_number, status, admin_note, created_at, processed_at FROM withdrawal_requests`);
+        db.exec('DROP TABLE withdrawal_requests');
+        db.exec('ALTER TABLE withdrawal_requests_new RENAME TO withdrawal_requests');
+      }
+      db.exec('COMMIT');
+      const bad = db.pragma('foreign_key_check');
+      if (bad.length) console.error('migrateNagadToRocket: foreign_key_check violations', bad);
+      else console.log('migrateNagadToRocket: Nagad removed, payout method is now bKash/Rocket');
+    } catch (e) {
+      try { db.exec('ROLLBACK'); } catch {}
+      throw e;
+    } finally {
+      db.pragma('foreign_keys = ON');
+    }
+  } catch (e) { console.error('migrateNagadToRocket error', e.message); }
 }

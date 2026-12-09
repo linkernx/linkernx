@@ -79,8 +79,8 @@ export default function HowItWorks({ cashbackPage }: { cashbackPage?: boolean })
           <p className="mt-3 flex items-start gap-2 rounded-xl bg-amber-50 p-3 text-[12px] text-amber-800">
             <AlertTriangle size={15} className="mt-0.5 shrink-0" />
             {lang === 'bn'
-              ? `উইথড্র সীমা: সর্বনিম্ন ${fmt(site?.settings.min_withdrawal ?? 500)} · শুধু বিকাশ ও নগদ।`
-              : `Withdrawal: minimum ${fmt(site?.settings.min_withdrawal ?? 500)} · bKash & Nagad only.`}
+              ? `উইথড্র সীমা: সর্বনিম্ন ${fmt(site?.settings.min_withdrawal ?? 500)} · শুধু বিকাশ ও রকেট।`
+              : `Withdrawal: minimum ${fmt(site?.settings.min_withdrawal ?? 500)} · bKash & Rocket only.`}
           </p>
         </div>
 

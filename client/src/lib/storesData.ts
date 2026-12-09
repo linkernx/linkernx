@@ -7,6 +7,7 @@ export interface PartnerStore {
   category_bn: string;
   url: string;
   color: string;
+  logo: string;
   short: string;
   short_bn: string;
   steps_en: string[];
@@ -22,6 +23,7 @@ export const PARTNER_STORES: PartnerStore[] = [
     category: 'Fashion',
     category_bn: 'ফ্যাশন',
     url: 'https://fabrilife.com/r/LINKERNX10',
+    logo: '/partners/fabrilife.png',
     color: 'from-violet-600 to-purple-700',
     short: "Men's premium hoodies, sweatshirts and fashion from a Bangladeshi brand.",
     short_bn: 'বাংলাদেশি ব্র্যান্ডের পুরুষদের প্রিমিয়াম হুডি, সোয়েটশার্ট ও ফ্যাশন।',
@@ -46,6 +48,7 @@ export const PARTNER_STORES: PartnerStore[] = [
     category: 'Books & Stationery',
     category_bn: 'বই ও স্টেশনারি',
     url: 'https://www.rokomari.com',
+    logo: '/partners/rokomari.png',
     color: 'from-emerald-600 to-teal-700',
     short: 'Books, academic guides, stationery and gift items.',
     short_bn: 'বই, একাডেমিক গাইড, স্টেশনারি ও গিফট আইটেম।',
@@ -70,6 +73,7 @@ export const PARTNER_STORES: PartnerStore[] = [
     category: 'Home & Living',
     category_bn: 'হোম ও লিভিং',
     url: 'https://www.othoba.com',
+    logo: '/partners/othoba.jpg',
     color: 'from-sky-600 to-blue-700',
     short: 'Home appliances, furniture, groceries and electronics.',
     short_bn: 'হোম অ্যাপ্লায়েন্স, ফার্নিচার, গ্রোসারি ও ইলেকট্রনিক্স।',
@@ -94,6 +98,7 @@ export const PARTNER_STORES: PartnerStore[] = [
     category: 'Food & Delivery',
     category_bn: 'খাবার ও ডেলিভারি',
     url: 'https://www.foodpanda.com.bd',
+    logo: '/partners/foodpanda.png',
     color: 'from-pink-600 to-rose-700',
     short: 'Restaurant food delivery, pandamart and daily groceries.',
     short_bn: 'রেস্টুরেন্ট খাবার ডেলিভারি, পান্ডামার্ট ও গ্রোসারি।',
@@ -118,6 +123,7 @@ export const PARTNER_STORES: PartnerStore[] = [
     category: 'Groceries',
     category_bn: 'গ্রোসারি',
     url: 'https://chaldal.com',
+    logo: '/partners/chaldal.png',
     color: 'from-amber-500 to-orange-600',
     short: 'Fresh groceries, household items and same-day delivery.',
     short_bn: 'তাজা বাজার, গৃহস্থালি পণ্য ও দ্রুত ডেলিভারি।',

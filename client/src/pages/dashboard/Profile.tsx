@@ -62,7 +62,7 @@ export default function Profile() {
             <Field label={t('auth.payName')}><input className="input" inputMode="tel" value={pay.pay_number} onChange={e => setPay(p => ({ ...p, pay_number: e.target.value }))} required /></Field>
             <Field label={t('auth.confirmPay')}><input className="input" inputMode="tel" value={pay.confirm_pay_number} onChange={e => setPay(p => ({ ...p, confirm_pay_number: e.target.value }))} required /></Field>
             <div className="flex gap-2">
-              {(['bkash', 'nagad'] as const).map(v => (
+              {(['bkash', 'rocket'] as const).map(v => (
                 <button type="button" key={v} onClick={() => setPay(p => ({ ...p, pay_type: v }))}
                   className={`rounded-lg border px-3 py-1.5 text-[12px] font-bold capitalize ${pay.pay_type === v ? 'border-forest-900 bg-forest-50 text-forest-900' : 'border-slate-200 text-slate-500'}`}>{v}</button>
               ))}

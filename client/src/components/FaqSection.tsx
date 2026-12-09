@@ -12,8 +12,8 @@ const FAQS = [
   {
     q_en: 'Is cashback real money or points?',
     q_bn: 'ক্যাশব্যাক কি আসল টাকা নাকি পয়েন্ট?',
-    a_en: 'It is real Bangladeshi Taka (৳). There is no points system—once your cashback is confirmed, you can withdraw it directly to your bKash or Nagad account.',
-    a_bn: 'এটি আসল বাংলাদেশি টাকা (৳)। কোনো পয়েন্ট সিস্টেম নেই—ক্যাশব্যাক কনফার্ম হলে আপনি সরাসরি বিকাশ বা নগদে তুলতে পারবেন।'
+    a_en: 'It is real Bangladeshi Taka (৳). There is no points system—once your cashback is confirmed, you can withdraw it directly to your bKash or Rocket account.',
+    a_bn: 'এটি আসল বাংলাদেশি টাকা (৳)। কোনো পয়েন্ট সিস্টেম নেই—ক্যাশব্যাক কনফার্ম হলে আপনি সরাসরি বিকাশ বা রকেটে তুলতে পারবেন।'
   },
   {
     q_en: 'How long does it take for cashback to confirm?',
@@ -36,8 +36,8 @@ const FAQS = [
   {
     q_en: 'What is the minimum withdrawal amount?',
     q_bn: 'সর্বনিম্ন কত টাকা উইথড্র করা যায়?',
-    a_en: 'You can request a withdrawal to bKash or Nagad once your Available balance reaches ৳500.',
-    a_bn: 'আপনার Available ব্যালেন্স ৫০০ টাকা হলেই আপনি বিকাশ বা নগদে উইথড্র রিকোয়েস্ট করতে পারবেন।'
+    a_en: 'You can request a withdrawal to bKash or Rocket once your Available balance reaches ৳500.',
+    a_bn: 'আপনার Available ব্যালেন্স ৫০০ টাকা হলেই আপনি বিকাশ বা রকেটে উইথড্র রিকোয়েস্ট করতে পারবেন।'
   },
   {
     q_en: 'Does using RibhLife increase product prices?',

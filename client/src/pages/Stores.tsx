@@ -188,8 +188,17 @@ export default function Stores() {
             >
               <div>
                 <div className="flex items-start justify-between gap-3">
-                  <div className={`grid h-12 w-12 place-items-center rounded-xl bg-gradient-to-br ${s.color} text-lg font-extrabold text-white`}>
-                    {s.name[0]}
+                  <div className="relative grid h-12 w-12 place-items-center">
+                    <div className={`absolute grid h-12 w-12 place-items-center rounded-xl bg-gradient-to-br ${s.color} text-lg font-extrabold text-white`}>
+                      {s.name[0]}
+                    </div>
+                    <img
+                      src={s.logo}
+                      alt={s.name}
+                      loading="lazy"
+                      className="relative h-12 w-12 rounded-xl bg-white object-contain p-1"
+                      onError={e => { (e.currentTarget as HTMLImageElement).style.display = 'none'; }}
+                    />
                   </div>
                   <span className="rounded-full bg-emerald-50 px-3 py-1 text-[12px] font-extrabold text-emerald-700 ring-1 ring-emerald-200">
                     {s.rate}% {lang === 'bn' ? 'ক্যাশব্যাক' : 'Cashback'}

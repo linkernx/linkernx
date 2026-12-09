@@ -7,7 +7,7 @@ import ContactSupport from '../components/ContactSupport';
 const DOCS: Record<string, { en: { title: string; body: string[] }; bn: { title: string; body: string[] } }> = {
   privacy: {
     en: { title: 'Privacy Policy', body: [
-      'RibhLife collects only the information needed to operate your account: your name, email, mobile number, delivery details and your chosen bKash/Nagad payment number.',
+      'RibhLife collects only the information needed to operate your account: your name, email, mobile number, delivery details and your chosen bKash/Rocket payment number.',
       'Passwords are stored using scrypt hashing. Sessions use secure, HTTP-only cookies. We never store your password in plaintext.',
       'Your payment numbers and any changes to them are logged so customers and admins can audit account activity.',
       'Customers can only see their own orders, cashback and wallet records. Admin access is restricted to the authorized administrator account and every sensitive admin action is written to an audit log.',
@@ -15,7 +15,7 @@ const DOCS: Record<string, { en: { title: string; body: string[] }; bn: { title:
       'Order screenshots you share with support are stored privately and are visible only to you and the RibhLife admin.'
     ] },
     bn: { title: 'প্রাইভেসি পলিসি', body: [
-      'রিবহলাইফ কেবল অ্যাকাউন্ট পরিচালনার প্রয়োজনীয় তথ্য সংগ্রহ করে: নাম, ইমেইল, মোবাইল নম্বর, ডেলিভারি তথ্য এবং আপনার নির্বাচিত বিকাশ/নগদ পেমেন্ট নম্বর।',
+      'রিবহলাইফ কেবল অ্যাকাউন্ট পরিচালনার প্রয়োজনীয় তথ্য সংগ্রহ করে: নাম, ইমেইল, মোবাইল নম্বর, ডেলিভারি তথ্য এবং আপনার নির্বাচিত বিকাশ/রকেট পেমেন্ট নম্বর।',
       'পাসওয়ার্ড scrypt হ্যাশিং দিয়ে সংরক্ষিত হয়। সেশন নিরাপদ HTTP-only কুকি ব্যবহার করে। পাসওয়ার্ড কখনো প্লেইনটেক্সটে সংরক্ষিত হয় না।',
       'আপনার পেমেন্ট নম্বর এবং এর পরিবর্তন লগ করা হয় যাতে অ্যাকাউন্ট কার্যক্রম অডিট করা যায়।',
       'গ্রাহক কেবল নিজের অর্ডার, ক্যাশব্যাক ও ওয়ালেট রেকর্ড দেখতে পারেন। অ্যাডমিন অ্যাক্সেস কেবল অনুমোদিত অ্যাডমিনিস্ট্রেটর অ্যাকাউন্টে সীমাবদ্ধ এবং প্রতিটি সংবেদনশীল অ্যাডমিন অ্যাকশন অডিট লগে লেখা হয়।',
@@ -27,7 +27,7 @@ const DOCS: Record<string, { en: { title: string; body: string[] }; bn: { title:
     en: { title: 'Terms & Conditions', body: [
       'By creating a RibhLife account you agree to provide accurate personal and payment information and to use one account per mobile number.',
       'RibhLife Store orders are fulfilled by RibhLife with products sourced from approved suppliers. Delivery charges apply as shown at checkout (Dhaka / outside Dhaka).',
-      'Advance delivery payments made via bKash or Nagad are verified manually. Orders may be cancelled if a transaction ID cannot be verified.',
+      'Advance delivery payments made via bKash or Rocket are verified manually. Orders may be cancelled if a transaction ID cannot be verified.',
       'Partner Deal purchases are transactions between you and the merchant. RibhLife does not process those payments, deliveries, returns or warranties.',
       'RibhLife may update product prices, availability, cashback rates and platform rules. Material changes to your account or wallet are communicated through notifications.',
       'Accounts found abusing referrals, cashback or duplicate submissions may be restricted pending review.'
@@ -35,7 +35,7 @@ const DOCS: Record<string, { en: { title: string; body: string[] }; bn: { title:
     bn: { title: 'শর্তাবলী', body: [
       'রিবহলাইফ অ্যাকাউন্ট তৈরি করার মাধ্যমে আপনি সঠিক ব্যক্তিগত ও পেমেন্ট তথ্য দেওয়ার এবং প্রতি মোবাইল নম্বরে একটি অ্যাকাউন্ট ব্যবহারের শর্তে সম্মত হচ্ছেন।',
       'রিবহলাইফ স্টোর অর্ডার অনুমোদিত সাপ্লায়ার থেকে পণ্য সংগ্রহ করে রিবহলাইফ পূরণ করে। চেকআউটে দেখানো ডেলিভারি চার্জ প্রযোজ্য (ঢাকা / ঢাকার বাইরে)।',
-      'বিকাশ বা নগদে অ্যাডভান্স ডেলিভারি পেমেন্ট ম্যানুয়ালি যাচাই করা হয়। ট্রানজেকশন আইডি যাচাই না হলে অর্ডার বাতিল হতে পারে।',
+      'বিকাশ বা রকেটে অ্যাডভান্স ডেলিভারি পেমেন্ট ম্যানুয়ালি যাচাই করা হয়। ট্রানজেকশন আইডি যাচাই না হলে অর্ডার বাতিল হতে পারে।',
       'পার্টনার ডিল কেনাকাটা আপনার ও মার্চেন্টের মধ্যে লেনদেন। রিবহলাইফ ওই পেমেন্ট, ডেলিভারি, রিটার্ন বা ওয়ারেন্টি প্রসেস করে না।',
       'রিবহলাইফ পণ্যের দাম, স্টক, ক্যাশব্যাক হার ও প্ল্যাটফর্মের নিয়ম আপডেট করতে পারে। গুরুত্বপূর্ণ পরিবর্তন নোটিফিকেশনের মাধ্যমে জানানো হয়।',
       'রেফারেল, ক্যাশব্যাক বা ডুপ্লিকেট সাবমিশন অপব্যবহারকারী অ্যাকাউন্ট পর্যালোচনার জন্য সীমিত করা হতে পারে।'
@@ -45,13 +45,13 @@ const DOCS: Record<string, { en: { title: string; body: string[] }; bn: { title:
     en: { title: 'Return & Refund Policy', body: [
       'RibhLife Store products can be returned within the published return period if they are damaged, defective or incorrect, subject to verification.',
       'Cashback for a returned or cancelled order is not payable. If cashback was already released as pending, it is cancelled; if it was confirmed, it is reversed.',
-      'Refunds for advance payments are processed to your bKash/Nagad number after return verification.',
+      'Refunds for advance payments are processed to your bKash/Rocket number after return verification.',
       'Partner Deals returns are handled entirely by the merchant under the merchant\u2019s own return policy. RibhLife cannot approve or process those returns.'
     ] },
     bn: { title: 'রিটার্ন ও রিফান্ড নীতি', body: [
       'রিবহলাইফ স্টোরের পণ্য ক্ষতিগ্রস্ত, ত্রুটিপূর্ণ বা ভুল হলে যাচাই সাপেক্ষে প্রকাশিত রিটার্ন সময়ের মধ্যে ফেরত দেওয়া যায়।',
       'রিটার্ন বা বাতিল অর্ডারের ক্যাশব্যাক প্রযোজ্য নয়। পেন্ডিং ক্যাশব্যাক থাকলে বাতিল হয়; নিশ্চিত হয়ে গেলে রিভার্স হয়।',
-      'অ্যাডভান্স পেমেন্টের রিফান্ড রিটার্ন যাচাইয়ের পরে আপনার বিকাশ/নগদ নম্বরে প্রসেস করা হয়।',
+      'অ্যাডভান্স পেমেন্টের রিফান্ড রিটার্ন যাচাইয়ের পরে আপনার বিকাশ/রকেট নম্বরে প্রসেস করা হয়।',
       'পার্টনার ডিলের রিটার্ন সম্পূর্ণভাবে মার্চেন্টের নিজস্ব রিটার্ন পলিসি অনুযায়ী পরিচালিত হয়। রিবহলাইফ এই রিটার্ন অনুমোদন বা প্রসেস করতে পারে না।'
     ] }
   },
@@ -78,7 +78,7 @@ const DOCS: Record<string, { en: { title: string; body: string[] }; bn: { title:
       'Direct store cashback confirms after successful delivery plus the return period. Cancelled and returned orders earn no cashback.',
       'Partner cashback confirms only after RibhLife verifies the merchant commission. An order confirmation or screenshot does not by itself prove commission was received.',
       'Every wallet transaction is linked to an auditable source record. Duplicate credits are prevented by unique constraints.',
-      'Minimum withdrawal is shown in your dashboard. Only bKash and Nagad withdrawals are supported, and only confirmed cashback can be withdrawn.'
+      'Minimum withdrawal is shown in your dashboard. Only bKash and Rocket withdrawals are supported, and only confirmed cashback can be withdrawn.'
     ] },
     bn: { title: 'ক্যাশব্যাক নীতি', body: [
       'ক্যাশব্যাক রিবহলাইফের একটি রিওয়ার্ড। রিবহলাইফ স্টোরের ক্যাশব্যাক প্রকৃত লাভের মার্জিন অনুযায়ী প্রতি পণ্যে নির্ধারিত; পার্টনার ক্যাশব্যাক মার্চেন্ট-যাচাইকৃত যোগ্য কমিশনের নির্দিষ্ট অংশ (ডিফল্ট ৪০%)।',
@@ -86,7 +86,7 @@ const DOCS: Record<string, { en: { title: string; body: string[] }; bn: { title:
       'ডিরেক্ট স্টোর ক্যাশব্যাক সফল ডেলিভারি ও রিটার্ন সময়ের পরে নিশ্চিত হয়। বাতিল ও রিটার্ন অর্ডারে ক্যাশব্যাক নেই।',
       'পার্টনার ক্যাশব্যাক কেবল রিবহলাইফ মার্চেন্ট কমিশন যাচাই করার পরে নিশ্চিত হয়। অর্ডার কনফার্মেশন বা স্ক্রিনশট নিজে প্রমাণ করে না যে কমিশন পাওয়া গেছে।',
       'প্রতিটি ওয়ালেট লেনদেন একটি অডিটযোগ্য সোর্স রেকর্ডের সাথে সংযুক্ত। ইউনিক কনস্ট্রেইন্ট দিয়ে ডুপ্লিকেট ক্রেডিট প্রতিরোধ করা হয়।',
-      'সর্বনিম্ন উইথড্র ড্যাশবোর্ডে দেখানো হয়। শুধু বিকাশ ও নগদ উইথড্র সমর্থিত, এবং কেবল নিশ্চিত ক্যাশব্যাক উইথড্র করা যায়।'
+      'সর্বনিম্ন উইথড্র ড্যাশবোর্ডে দেখানো হয়। শুধু বিকাশ ও রকেট উইথড্র সমর্থিত, এবং কেবল নিশ্চিত ক্যাশব্যাক উইথড্র করা যায়।'
     ] }
   }
 };

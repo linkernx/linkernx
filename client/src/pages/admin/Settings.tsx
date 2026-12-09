@@ -69,13 +69,13 @@ export default function Settings() {
           <h2 className="mb-3 text-[13px] font-extrabold text-slate-900">{lang === 'bn' ? 'পেমেন্ট নম্বর (ম্যানুয়াল যাচাই)' : 'Payment numbers (manual verification)'}</h2>
           <div className="grid grid-cols-2 gap-3">
             <Field label="bKash"><input className="input" value={s.payment_numbers?.bkash?.number || ''} onChange={e => setS({ ...s, payment_numbers: { ...s.payment_numbers, bkash: { ...s.payment_numbers.bkash, number: e.target.value } } })} /></Field>
-            <Field label="Nagad"><input className="input" value={s.payment_numbers?.nagad?.number || ''} onChange={e => setS({ ...s, payment_numbers: { ...s.payment_numbers, nagad: { ...s.payment_numbers.nagad, number: e.target.value } } })} /></Field>
+            <Field label="Rocket"><input className="input" value={s.payment_numbers?.rocket?.number || ''} onChange={e => setS({ ...s, payment_numbers: { ...s.payment_numbers, rocket: { ...s.payment_numbers.rocket, number: e.target.value } } })} /></Field>
           </div>
           {/* Status-driven copy: says what is actually true right now, never "demo". */}
           {(() => {
             const bk = String(s.payment_numbers?.bkash?.number || '').trim();
-            const ng = String(s.payment_numbers?.nagad?.number || '').trim();
-            const missing = [!bk && 'bKash', !ng && 'Nagad'].filter(Boolean) as string[];
+            const ng = String(s.payment_numbers?.rocket?.number || '').trim();
+            const missing = [!bk && 'bKash', !ng && 'Rocket'].filter(Boolean) as string[];
             if (missing.length === 0) {
               return (
                 <p className="mt-2 text-[10.5px] leading-relaxed text-emerald-700">

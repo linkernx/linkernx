@@ -44,8 +44,8 @@ export default function HowCashbackWorks({
       icon: Wallet,
       title_en: `Confirmed into your wallet — withdraw from ৳${minWithdraw}`,
       title_bn: `ওয়ালেটে নিশ্চিত — ৳${minWithdraw} থেকে উত্তোলন`,
-      body_en: `Once the ${days}-day window passes with no return, the cashback moves to Available in your wallet. You can withdraw to bKash or Nagad once you have at least ৳${minWithdraw}.`,
-      body_bn: `${days} দিন পার হয়ে গেলে (কোনো রিটার্ন ছাড়া) ক্যাশব্যাক আপনার ওয়ালেটে "উপলব্ধ" হয়। কমপক্ষে ৳${minWithdraw} হলে বিকাশ বা নগদে উত্তোলন করতে পারবেন।`
+      body_en: `Once the ${days}-day window passes with no return, the cashback moves to Available in your wallet. You can withdraw to bKash or Rocket once you have at least ৳${minWithdraw}.`,
+      body_bn: `${days} দিন পার হয়ে গেলে (কোনো রিটার্ন ছাড়া) ক্যাশব্যাক আপনার ওয়ালেটে "উপলব্ধ" হয়। কমপক্ষে ৳${minWithdraw} হলে বিকাশ বা রকেটে উত্তোলন করতে পারবেন।`
     }
   ];
 
