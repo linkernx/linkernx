@@ -36,7 +36,7 @@ function HomeSkeleton() {
   return (
     <div className="pb-4" aria-busy="true">
       <section className="container-app mt-4">
-        <div className="h-[180px] animate-pulse rounded-2xl bg-slate-100 sm:h-[280px] sm:rounded-3xl" />
+        <div className="-mx-3 h-[240px] animate-pulse bg-slate-100 sm:mx-0 sm:h-[280px] sm:rounded-3xl" />
       </section>
       <section className="container-app mt-8">
         <div className="mb-4 h-6 w-44 animate-pulse rounded-lg bg-slate-100" />
@@ -97,13 +97,19 @@ function HeroCarousel({ banners }: { banners: Banner[] }) {
   if (imageOnly) {
     return (
       <section className="container-app mt-4" aria-roledescription="carousel">
-        <div className="relative overflow-hidden rounded-2xl shadow-lift sm:rounded-3xl">
+        {/* Full-bleed on phones like other cashback sites (Munafaz): the
+            banner escapes the page padding and stands taller, so it reads
+            as a big banner instead of a thin strip. The artwork is 2.5:1
+            with its headline baked on the left, so on phones we crop from
+            the right (object-left) and keep the headline visible; on
+            larger screens the whole artwork shows. */}
+        <div className="relative -mx-3 overflow-hidden shadow-lift sm:mx-0 sm:rounded-3xl">
           {/* The campaign banner is clickable — it goes to its link (/store). */}
           <Link to={b.link || '/store'} className="block" aria-label={pick(b, 'title') || 'RibhLife offer'}>
             <img
               src={b.image}
               alt={pick(b, 'title') || 'RibhLife offer'}
-              className="block h-auto w-full object-cover"
+              className="block h-[240px] w-full object-cover object-left sm:h-auto sm:object-center"
               fetchPriority="high"
             />
           </Link>
@@ -134,9 +140,9 @@ function HeroCarousel({ banners }: { banners: Banner[] }) {
               </Link>
             </div>
           </div>
-          <div className="relative hidden h-[280px] md:block">
+          <div className="relative block h-[220px] sm:h-[280px] md:h-[340px]">
             <ImageWithFallback src={b.image} alt={pick(b, 'title')} className="absolute inset-0 h-full w-full object-cover" />
-            <div className="absolute inset-0 bg-gradient-to-r from-white via-white/30 to-transparent" />
+            <div className="absolute inset-0 hidden bg-gradient-to-r from-white via-white/30 to-transparent md:block" />
           </div>
         </div>
         {arrows}
