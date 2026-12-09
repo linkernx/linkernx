@@ -36,7 +36,7 @@ function HomeSkeleton() {
   return (
     <div className="pb-4" aria-busy="true">
       <section className="container-app mt-4">
-        <div className="-mx-3 h-[240px] animate-pulse bg-slate-100 sm:mx-0 sm:h-[280px] sm:rounded-3xl" />
+        <div className="-mx-3 aspect-square animate-pulse bg-slate-100 sm:mx-0 sm:aspect-auto sm:h-[280px] sm:rounded-3xl" />
       </section>
       <section className="container-app mt-8">
         <div className="mb-4 h-6 w-44 animate-pulse rounded-lg bg-slate-100" />
@@ -56,6 +56,16 @@ function HomeSkeleton() {
     </div>
   );
 }
+
+/* Square mobile versions of the hero banners (public/banners/), designed
+   for phones: headline on top, product photo below, nothing cut off.
+   Keyed by banner id from /api/home. Desktops keep the wide artwork. */
+const MOBILE_BANNER_BY_ID: Record<number, string> = {
+  3: '/banners/mobile-202.jpg', // শীতের কালেকশন ক্যাম্পেইন
+  4: '/banners/mobile-198.jpg', // বইয়ের জগৎ
+  1: '/banners/mobile-203.jpg', // শীতের আরামদায়ক সেল
+  2: '/banners/mobile-204.jpg', // ক্যাশব্যাকসহ পার্টনার ডিল
+};
 
 function HeroCarousel({ banners }: { banners: Banner[] }) {
   const { pick, lang } = useLang();
@@ -95,23 +105,36 @@ function HeroCarousel({ banners }: { banners: Banner[] }) {
   );
 
   if (imageOnly) {
+    // Phones get a dedicated square mobile banner (designed for phones,
+    // text on top, product below — nothing cut off), desktops keep the
+    // wide artwork. Mobile files live in public/banners, keyed by the
+    // banner's id from /api/home.
+    const mobileSrc = MOBILE_BANNER_BY_ID[b.id];
     return (
       <section className="container-app mt-4" aria-roledescription="carousel">
         {/* Full-bleed on phones like other cashback sites (Munafaz): the
-            banner escapes the page padding and stands taller, so it reads
-            as a big banner instead of a thin strip. The artwork is 2.5:1
-            with its headline baked on the left, so on phones we crop from
-            the right (object-left) and keep the headline visible; on
-            larger screens the whole artwork shows. */}
+            banner escapes the page padding, so it reads as a big banner. */}
         <div className="relative -mx-3 overflow-hidden shadow-lift sm:mx-0 sm:rounded-3xl">
           {/* The campaign banner is clickable — it goes to its link (/store). */}
           <Link to={b.link || '/store'} className="block" aria-label={pick(b, 'title') || 'RibhLife offer'}>
-            <img
-              src={b.image}
-              alt={pick(b, 'title') || 'RibhLife offer'}
-              className="block h-[240px] w-full object-cover object-left sm:h-auto sm:object-center"
-              fetchPriority="high"
-            />
+            {mobileSrc ? (
+              <picture>
+                <source media="(max-width: 639px)" srcSet={mobileSrc} />
+                <img
+                  src={b.image}
+                  alt={pick(b, 'title') || 'RibhLife offer'}
+                  className="block h-auto w-full object-cover"
+                  fetchPriority="high"
+                />
+              </picture>
+            ) : (
+              <img
+                src={b.image}
+                alt={pick(b, 'title') || 'RibhLife offer'}
+                className="block h-auto w-full object-cover"
+                fetchPriority="high"
+              />
+            )}
           </Link>
           {arrows}
         </div>
