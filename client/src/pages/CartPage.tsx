@@ -16,6 +16,7 @@ export default function CartPage() {
   const nav = useNavigate();
   const site = useSite();
   const dDhaka = site?.settings.delivery_dhaka ?? 80;
+  const dOutside = site?.settings.delivery_outside ?? 130;
   // Daily Best Deals for the empty-cart state — same /api/home data the
   // homepage rail uses; shown only when the cart is empty.
   const { data: homeData } = useFetch<{ sections: { key: string; items: any[] }[] }>('/api/home');
@@ -106,6 +107,7 @@ export default function CartPage() {
             <CashbackCalculator
               itemPrice={cart.subtotal}
               deliveryCharge={dDhaka}
+              deliveryOutside={dOutside}
               estimatedCashback={cashbackTotal}
               currentAvailable={user?.wallet?.available || 0}
             />

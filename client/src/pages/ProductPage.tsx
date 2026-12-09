@@ -425,7 +425,8 @@ export default function ProductPage() {
       <div className="mt-8">
         <CashbackCalculator
           itemPrice={Number(p.price || 0)}
-          deliveryCharge={p.product_type === 'direct' ? 80 : 0}
+          deliveryCharge={dDhaka}
+          deliveryOutside={dOutside}
           estimatedCashback={Number(p.cashback || p.est_commission || 0)}
           currentAvailable={user?.wallet?.available || 0}
           affiliate={!isDirect}

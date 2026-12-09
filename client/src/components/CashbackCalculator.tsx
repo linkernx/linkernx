@@ -1,10 +1,11 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Calculator, Wallet } from 'lucide-react';
 import { useLang } from '../i18n';
 
 interface Props {
   itemPrice: number;
   deliveryCharge?: number;
+  deliveryOutside?: number;
   estimatedCashback: number;
   currentAvailable?: number;
   /* Partner (affiliate) deals: no exact ৳ estimate exists before the
@@ -18,6 +19,7 @@ interface Props {
 export default function CashbackCalculator({
   itemPrice,
   deliveryCharge = 80,
+  deliveryOutside = 130,
   estimatedCashback,
   currentAvailable = 0,
   affiliate = false,
@@ -25,8 +27,15 @@ export default function CashbackCalculator({
   merchant = 'FabriLife'
 }: Props) {
   const { lang, fmt } = useLang();
-  const initialPayment = itemPrice + deliveryCharge;
-  const netCost = Math.max(0, initialPayment - estimatedCashback);
+  /* The buyer picks the area at checkout (Dhaka ৳80 / outside ৳130), so
+     the estimator lets them pick it here too instead of silently
+     assuming Dhaka. The charge is the delivery fee, not an advance
+     payment: with bKash/Rocket only the delivery charge is sent in
+     advance, and with COD nothing is paid before delivery. */
+  const [area, setArea] = useState<'dhaka' | 'outside'>('dhaka');
+  const charge = area === 'dhaka' ? deliveryCharge : deliveryOutside;
+  const totalPay = itemPrice + charge;
+  const netCost = Math.max(0, totalPay - estimatedCashback);
   const projectedBalance = currentAvailable + estimatedCashback;
   const minCashout = 500;
   const pct = Math.min(100, Math.round((projectedBalance / minCashout) * 100));
@@ -77,13 +86,22 @@ export default function CashbackCalculator({
           <span>{lang === 'bn' ? 'পণ্যের দাম' : 'Item price'}</span>
           <span className="font-semibold text-slate-800">{fmt(itemPrice)}</span>
         </div>
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-slate-600">{lang === 'bn' ? 'আপনার এলাকা' : 'Your area'}</span>
+          <span className="flex overflow-hidden rounded-lg ring-1 ring-emerald-200">
+            {([['dhaka', lang === 'bn' ? `ঢাকা ${fmt(deliveryCharge)}` : `Dhaka ${fmt(deliveryCharge)}`], ['outside', lang === 'bn' ? `ঢাকার বাইরে ${fmt(deliveryOutside)}` : `Outside Dhaka ${fmt(deliveryOutside)}`]] as const).map(([v, l]) => (
+              <button key={v} type="button" onClick={() => setArea(v)}
+                className={`px-2.5 py-1 text-[11.5px] font-bold transition ${area === v ? 'bg-emerald-600 text-white' : 'bg-white text-slate-600'}`}>{l}</button>
+            ))}
+          </span>
+        </div>
         <div className="flex justify-between text-slate-600">
-          <span>{lang === 'bn' ? 'অ্যাডভান্স ডেলিভারি চার্জ' : 'Advance delivery charge'}</span>
-          <span className="font-semibold text-slate-800">+{fmt(deliveryCharge)}</span>
+          <span>{lang === 'bn' ? 'ডেলিভারি চার্জ' : 'Delivery charge'}</span>
+          <span className="font-semibold text-slate-800">+{fmt(charge)}</span>
         </div>
         <div className="flex justify-between border-t border-emerald-200/70 pt-2 font-bold text-slate-900">
-          <span>{lang === 'bn' ? 'প্রাথমিক পেমেন্ট (চেকআউটে)' : 'Initial payment (at checkout)'}</span>
-          <span>{fmt(initialPayment)}</span>
+          <span>{lang === 'bn' ? 'মোট দিতে হবে' : 'Total to pay'}</span>
+          <span>{fmt(totalPay)}</span>
         </div>
         <div className="flex justify-between text-emerald-700">
           <span>{lang === 'bn' ? 'ডেলিভারির পর আনুমানিক ক্যাশব্যাক' : 'Estimated cashback after delivery'}</span>
@@ -93,6 +111,11 @@ export default function CashbackCalculator({
           <span>{lang === 'bn' ? 'চূড়ান্ত নেট খরচ' : 'Eventual net cost'}</span>
           <span className="text-emerald-700">{fmt(netCost)}</span>
         </div>
+        <p className="text-[11px] leading-relaxed text-slate-500">
+          {lang === 'bn'
+            ? 'bKash/Rocket-এ শুধু ডেলিভারি চার্জ আগে পাঠাতে হয়, বাকিটা ডেলিভারির সময়। COD-তে আগে কিছুই লাগে না।'
+            : 'With bKash/Rocket you send only the delivery charge in advance; the rest is paid on delivery. With COD, nothing is paid in advance.'}
+        </p>
       </div>
 
       <div className="mt-3.5 border-t border-emerald-200/70 pt-3">
