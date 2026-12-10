@@ -321,7 +321,7 @@ export const dict: Record<string, Entry> = {
   'auth.resend': { en: 'Resend code', bn: 'আবার কোড পাঠান' },
   'auth.demoCode': { en: 'Demo Mode — your code is {code}. No email provider is connected yet.', bn: 'ডেমো মোড — আপনার কোড {code}। ইমেইল প্রোভাইডার এখনো সংযুক্ত হয়নি।' },
   'auth.forgot': { en: 'Forgot password?', bn: 'পাসওয়ার্ড ভুলে গেছেন?' },
-  'auth.forgotNote': { en: 'Email password reset is not available yet — message support on WhatsApp and the admin will reset your password for you.', bn: 'ইমেইলে পাসওয়ার্ড রিসেট এখনো চালু হয়নি — WhatsApp-এ সাপোর্টকে মেসেজ করুন, অ্যাডমিন আপনার পাসওয়ার্ড রিসেট করে দেবে।' },
+  'auth.forgotNote': { en: 'Email password reset is not available right now — please email ribhlife@gmail.com and the admin will reset your password for you.', bn: 'ইমেইলে পাসওয়ার্ড রিসেট এখনই সম্ভব হচ্ছে না — ribhlife@gmail.com-এ মেইল করুন, অ্যাডমিন আপনার পাসওয়ার্ড রিসেট করে দেবে।' },
   'auth.forgotSend': { en: 'Send reset code', bn: 'রিসেট কোড পাঠান' },
   'auth.forgotSent': { en: 'If an account exists with this email, a 6-digit code was sent. Check your inbox (and spam). The code works for 30 minutes.', bn: 'এই ইমেইলে অ্যাকাউন্ট থাকলে ৬ সংখ্যার কোড পাঠানো হয়েছে। ইনবক্স (আর স্প্যাম) দেখুন। কোড ৩০ মিনিট কাজ করবে।' },
   'auth.forgotBack': { en: 'Back to login', bn: 'লগইনে ফিরুন' },

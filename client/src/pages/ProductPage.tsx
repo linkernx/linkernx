@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
   Clock, ExternalLink, Heart, Link2, Minus, Plus, RotateCcw, Share2, ShieldCheck, ShoppingCart, Star, Store, Truck, Wallet
 } from 'lucide-react';
-import { api } from '../lib/api';
+import { api, ApiError } from '../lib/api';
 import { useLang } from '../i18n';
 import { useAuth, useCart, useToast, useWishlist, pushRecent } from '../lib/store';
 import { ImageWithFallback, Price, Spinner, StatusChip, TypeBadge } from '../components/ui';
@@ -11,7 +11,7 @@ import ProductCard, { Product } from '../components/ProductCard';
 import { useSite } from '../lib/site';
 import { specForSlug } from '../lib/specs';
 import CashbackCalculator from '../components/CashbackCalculator';
-import ReviewsSection from '../components/ReviewsSection';
+import ReviewsSection, { CustomerReview } from '../components/ReviewsSection';
 import WinterFitGuide from '../components/WinterFitGuide';
 
 export interface ProductDetail extends Product {
@@ -26,6 +26,22 @@ export interface ProductDetail extends Product {
   delivery_info_en?: string; delivery_info_bn?: string;
   original_url?: string; cashback_eligible?: string;
   variants?: { name: string; options: string[] }[];
+}
+
+/* Related products: same-category items ranked by name-keyword overlap
+   with this product — so a comforter shows bedding, not gadgets.
+   Sold count only breaks ties. Generic words are ignored. */
+const RELATED_STOP = new Set(['the', 'and', 'for', 'with', 'piece', 'pieces', 'set', 'new', 'premium', 'stylish', 'combo']);
+function nameTokens(s: string): string[] {
+  return s.toLowerCase().replace(/[^a-z0-9\s]/g, ' ').split(/\s+/).filter(w => w.length > 2 && !RELATED_STOP.has(w));
+}
+function relatedScore(p: Product, main: ProductDetail): number {
+  const mainToks = new Set(nameTokens(main.name_en || ''));
+  let score = 0;
+  for (const w of nameTokens(p.name_en || '')) if (mainToks.has(w)) score += 2;
+  if (p.category?.slug && p.category.slug === main.category?.slug) score += 1;
+  score += Math.min(2, Math.log10((p.sold || 0) + 1));
+  return score;
 }
 
 export default function ProductPage() {
@@ -48,6 +64,11 @@ export default function ProductPage() {
   const [imgIdx, setImgIdx] = useState(0);
   const [variants, setVariants] = useState<Record<string, string>>({});
   const [related, setRelated] = useState<Product[]>([]);
+  const [reviews, setReviews] = useState<CustomerReview[]>([]);
+  const [reviewRating, setReviewRating] = useState(5);
+  const [reviewComment, setReviewComment] = useState('');
+  const [reviewMsg, setReviewMsg] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
+  const [reviewBusy, setReviewBusy] = useState(false);
   const [redirecting, setRedirecting] = useState(false);
   const spec = specForSlug(p?.slug);
   // The Winter Warmth & Fit Guide only makes sense on clothing: garments
@@ -57,13 +78,15 @@ export default function ProductPage() {
 
   useEffect(() => {
     setP(null); setErr(false); setImgIdx(0); setQty(1);
+    setReviews([]); setReviewMsg(null); setReviewComment(''); setReviewRating(5);
     api.get<ProductDetail>(`/api/products/${slug}`).then(d => {
       setP(d); pushRecent(d.slug);
       // Size must be chosen explicitly — never silently default it.
       // Other variants (e.g. Color) keep the old first-option default.
       setVariants(Object.fromEntries((d.variants || []).map(v => [v.name, v.name.toLowerCase() === 'size' ? '' : v.options[0]])));
       setSizeError(false);
-      if (d.category) api.get<Product[]>(`/api/products?category=${d.category.slug}&limit=6`).then(r => setRelated(r.filter(x => x.id !== d.id).slice(0, 4))).catch(() => {});
+      if (d.category) api.get<Product[]>(`/api/products?category=${d.category.slug}&limit=30`).then(r => setRelated(r.filter(x => x.id !== d.id).sort((a, b) => relatedScore(b, d) - relatedScore(a, d)).slice(0, 4))).catch(() => {});
+      api.get<{ reviews: CustomerReview[] }>(`/api/products/${slug}/reviews`).then(r => setReviews(r.reviews || [])).catch(() => {});
     }).catch(() => setErr(true));
   }, [slug]);
 
@@ -82,6 +105,12 @@ export default function ProductPage() {
      no silent default — before Add to Cart / Buy Now will work. */
   const sizeVariant = (p.variants || []).find(v => v.name.toLowerCase() === 'size');
   const sizeName = sizeVariant ? sizeVariant.name : 'Size';
+  /* Kids' products get the kids version of the fit guide (age sizes, no
+     adult weight/size table). Detected from the category, the name, or
+     age-style size options like 2-3Y. */
+  const isKids = p.category?.slug === 'kids-baby'
+    || /kid|baby|infant|child/i.test(`${p.slug} ${p.name_en}`)
+    || (sizeVariant?.options || []).some(o => /\d+\s*-\s*\d+\s*Y/i.test(o));
   const sizeOptions = sizeVariant ? sizeVariant.options : [];
   const sizeNeeded = sizeOptions.length > 0;
   const sizeChosen = !sizeNeeded || !!variants[sizeName];
@@ -242,7 +271,7 @@ export default function ProductPage() {
                     </span>
                     <div className="min-w-0 flex-1">
                       <p className="text-[10.5px] font-extrabold uppercase tracking-[0.14em] text-emerald-200/90">
-                        {lang === 'bn' ? 'এই অর্ডারে আপনার লাভ' : 'Your profit on this order'}
+                        {lang === 'bn' ? 'এই অর্ডারে আপনার ক্যাশব্যাক' : 'Your cashback on this order'}
                       </p>
                       <p className="mt-0.5 text-[19px] font-extrabold leading-tight text-amber-300">
                         {fmt(p.cashback)} <span className="text-[13px] font-bold text-amber-200/90">({cbPct}%)</span>
@@ -389,9 +418,15 @@ export default function ProductPage() {
                     <p className="flex items-start gap-2">
                       <Clock size={15} className="mt-0.5 shrink-0 text-forest-700" />
                       <span>
-                        {lang === 'bn'
-                          ? 'ডেলিভারি সময় (আনুমানিক): ঢাকায় ২–৩ কর্মদিবস, বাইরে ৩–৫ কর্মদিবস'
-                          : 'Delivery time (estimated): 2–3 working days in Dhaka, 3–5 working days outside Dhaka'}
+                        {/* The product's own delivery info when the admin set one
+                            (e.g. 2–4 days Dhaka / 3–6 outside); otherwise the
+                            same standard promise, so the page can never disagree
+                            with the API field again. */}
+                        {pick(p, 'delivery_info')
+                          ? pick(p, 'delivery_info')
+                          : (lang === 'bn'
+                            ? 'ডেলিভারি সময় (আনুমানিক): ঢাকায় ২–৪ কর্মদিবস, বাইরে ৩–৬ কর্মদিবস'
+                            : 'Delivery time (estimated): 2–4 working days in Dhaka, 3–6 working days outside Dhaka')}
                       </span>
                     </p>
                     <p className="flex items-start gap-2">
@@ -506,7 +541,7 @@ export default function ProductPage() {
       </div>
       {isClothing && (
         <div className="mt-5">
-          <WinterFitGuide />
+          <WinterFitGuide kids={isKids} />
         </div>
       )}
 
@@ -605,9 +640,66 @@ export default function ProductPage() {
         </div>
       )}
 
-      {/* reviews — honest empty state, never fake reviews */}
+      {/* reviews — real verified-purchase reviews, never fake ones */}
       <div className="mt-8">
-        <ReviewsSection reviews={[]} />
+        <ReviewsSection reviews={reviews} />
+        <div className="mt-4 rounded-2xl border border-slate-100 bg-white p-5 shadow-card">
+          <p className="text-[14px] font-extrabold text-forest-900">
+            {lang === 'bn' ? 'আপনার রিভিউ দিন' : 'Write your review'}
+          </p>
+          {user ? (
+            <>
+              <p className="mt-1 text-[12px] text-slate-500">
+                {lang === 'bn'
+                  ? 'শুধুমাত্র ডেলিভারি হওয়া অর্ডারের ক্রেতারা রিভিউ দিতে পারেন।'
+                  : 'Only customers with a delivered order for this product can review it.'}
+              </p>
+              <div className="mt-3 flex items-center gap-1">
+                {[1, 2, 3, 4, 5].map(n => (
+                  <button key={n} type="button" onClick={() => setReviewRating(n)} aria-label={`${n} star`} className="p-0.5">
+                    <Star size={22} className={n <= reviewRating ? 'text-amber-400' : 'text-slate-300'} fill={n <= reviewRating ? 'currentColor' : 'none'} />
+                  </button>
+                ))}
+                <span className="ml-2 text-[12.5px] font-bold text-slate-600">{reviewRating}/5</span>
+              </div>
+              <textarea
+                value={reviewComment}
+                onChange={e => setReviewComment(e.target.value)}
+                rows={3}
+                maxLength={1000}
+                placeholder={lang === 'bn' ? 'পণ্যটি কেমন লেগেছে লিখুন…' : 'How was the product?'}
+                className="mt-3 w-full rounded-xl border border-slate-200 px-3 py-2 text-[13px] outline-none focus:border-forest-600"
+              />
+              {reviewMsg && (
+                <p className={`mt-2 rounded-lg px-3 py-2 text-[12px] font-semibold ${reviewMsg.type === 'ok' ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-600'}`}>{reviewMsg.text}</p>
+              )}
+              <button
+                type="button"
+                disabled={reviewBusy}
+                onClick={async () => {
+                  setReviewMsg(null); setReviewBusy(true);
+                  try {
+                    const r = await api.post<{ review: CustomerReview }>('/api/reviews', { slug, rating: reviewRating, comment: reviewComment });
+                    setReviews(prev => [r.review, ...prev.filter(x => x.id !== r.review.id)]);
+                    setReviewComment('');
+                    setReviewMsg({ type: 'ok', text: lang === 'bn' ? 'ধন্যবাদ! আপনার রিভিউ প্রকাশিত হয়েছে।' : 'Thank you! Your review is published.' });
+                  } catch (e: any) {
+                    setReviewMsg({ type: 'err', text: e instanceof ApiError ? (e.data?.error || t('c.error')) : t('c.error') });
+                  } finally { setReviewBusy(false); }
+                }}
+                className="mt-3 rounded-xl bg-forest-900 px-5 py-2.5 text-[12.5px] font-bold text-white hover:bg-forest-800 disabled:opacity-60"
+              >
+                {reviewBusy ? t('c.loading') : (lang === 'bn' ? 'রিভিউ জমা দিন' : 'Submit review')}
+              </button>
+            </>
+          ) : (
+            <p className="mt-1 text-[12.5px] text-slate-500">
+              {lang === 'bn' ? 'রিভিউ দিতে ' : 'Please '}
+              <Link to={`/login?next=${encodeURIComponent(`/product/${slug}`)}`} className="font-bold text-brand-700 hover:underline">{lang === 'bn' ? 'লগইন করুন' : 'log in'}</Link>
+              {lang === 'bn' ? ' — ডেলিভারি হওয়া অর্ডারের পর এখানেই রিভিউ দিতে পারবেন।' : ' to review — after your order is delivered you can review it here.'}
+            </p>
+          )}
+        </div>
       </div>
 
       {related.length > 0 && (

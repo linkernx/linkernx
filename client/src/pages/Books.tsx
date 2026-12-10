@@ -51,7 +51,11 @@ export default function Books() {
   };
 
   useEffect(() => {
-    api.get('/api/products')
+    // Fetch the books category directly (limit 120 covers the whole
+    // category). The old unfiltered /api/products call only returned the
+    // first 60 products by sales, so the single book (0 sold) never
+    // appeared and the page wrongly said "no books listed".
+    api.get('/api/products?category=books&limit=120')
       .then(d => setProducts(((d.products || d || []) as Product[]).filter(isBookProduct)))
       .catch(() => setProducts([]));
   }, []);

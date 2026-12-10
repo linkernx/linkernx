@@ -13,7 +13,7 @@ import HowCashbackWorks from '../components/HowCashbackWorks';
 import PartnerBoxes from '../components/PartnerBoxes';
 import TrustSupport from '../components/TrustSupport';
 import LimitedDrops from '../components/LimitedDrops';
-import ReviewsSection from '../components/ReviewsSection';
+import ReviewsSection, { CustomerReview } from '../components/ReviewsSection';
 import FaqSection from '../components/FaqSection';
 import { EmptyState, SectionHead, Spinner, ImageWithFallback } from '../components/ui';
 import { getRecent } from '../lib/store';
@@ -148,14 +148,17 @@ function HeroCarousel({ banners }: { banners: Banner[] }) {
   );
 }
 
-function CashbackStrip() {
+function CashbackStrip({ max = 16 }: { max?: number }) {
   const { lang } = useLang();
+  // The % comes from /api/home (highest real cashback ratio in the live
+  // catalogue) so the strip can never go stale again.
+  const pct = lang === 'bn' ? String(max).replace(/\d/g, d => '০১২৩৪৫৬৭৮৯'[Number(d)]) : String(max);
   return (
     <section className="container-app mt-3">
       <p className="rounded-xl bg-emerald-50 px-4 py-2.5 text-center text-[12px] font-bold leading-snug text-forest-900 ring-1 ring-emerald-100 sm:text-[13px]">
         {lang === 'bn'
-          ? '💰 ১৪% পর্যন্ত ক্যাশব্যাক — ডেলিভারি ও ৭ দিনের রিটার্ন সময় শেষে ওয়ালেটে'
-          : '💰 Up to 14% cashback — credited to your wallet after delivery and the 7-day return window'}
+          ? `💰 ${pct}% পর্যন্ত ক্যাশব্যাক — ডেলিভারি ও ৭ দিনের রিটার্ন সময় শেষে ওয়ালেটে`
+          : `💰 Up to ${pct}% cashback — credited to your wallet after delivery and the 7-day return window`}
       </p>
     </section>
   );
@@ -488,7 +491,8 @@ function Newsletter() {
 export default function Home() {
   const { t, pick, lang } = useLang();
   const site = useSite();
-  const { data, error, loading, reload } = useFetch<{ sections: Section[] }>('/api/home');
+  const { data, error, loading, reload } = useFetch<{ sections: Section[]; maxCashbackPct?: number }>('/api/home');
+  const { data: reviewsData } = useFetch<{ reviews: CustomerReview[] }>('/api/reviews?limit=6');
   const [recent, setRecent] = useState<Product[]>([]);
 
   useEffect(() => {
@@ -565,7 +569,7 @@ export default function Home() {
         </p>
       </section>
       {hero && <HeroCarousel banners={hero.items as Banner[]} />}
-      <CashbackStrip />
+      <CashbackStrip max={data?.maxCashbackPct || 16} />
       {byKey['trust'] && <TrustStrip />}
       {byKey['shortcuts'] && <Shortcuts />}
       {byKey['vouchers'] && <VoucherRow vouchers={(byKey['vouchers']?.items || []) as unknown as Voucher[]} />}
@@ -645,7 +649,7 @@ export default function Home() {
       {byKey['howitworks'] && <HowCashbackWorks />}
       {byKey['howitworks'] && <HowItWorks />}
       <LimitedDrops />
-      <ReviewsSection />
+      <ReviewsSection reviews={reviewsData?.reviews || []} />
       <FaqSection />
       <TrustSupport className="container-app mt-10" />
       {byKey['newsletter'] && <Newsletter />}

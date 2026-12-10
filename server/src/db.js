@@ -458,6 +458,25 @@ CREATE TABLE IF NOT EXISTS admin_audit_logs (
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
+/* Reviews — verified-purchase only. A row is written only when the
+   customer has a DELIVERED order containing the product (enforced in
+   POST /api/reviews), so the review lists can never show invented
+   names. One review per customer per product; re-submitting edits it. */
+CREATE TABLE IF NOT EXISTS reviews (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  product_id INTEGER NOT NULL REFERENCES products(id),
+  user_id INTEGER NOT NULL REFERENCES users(id),
+  order_id INTEGER REFERENCES orders(id),
+  rating INTEGER NOT NULL CHECK (rating BETWEEN 1 AND 5),
+  comment TEXT NOT NULL DEFAULT '',
+  status TEXT NOT NULL DEFAULT 'approved' CHECK (status IN ('approved','pending','hidden')),
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS ix_reviews_user_product ON reviews(user_id, product_id);
+CREATE INDEX IF NOT EXISTS ix_reviews_product ON reviews(product_id, created_at);
+
 CREATE INDEX IF NOT EXISTS ix_products_type ON products(product_type, status);
 CREATE INDEX IF NOT EXISTS ix_products_cat ON products(category_id);
 CREATE INDEX IF NOT EXISTS ix_orders_user ON orders(user_id, created_at);

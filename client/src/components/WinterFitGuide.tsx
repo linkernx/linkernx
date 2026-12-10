@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Ruler, ThermometerSnowflake } from 'lucide-react';
 import { useLang } from '../i18n';
 
-export default function WinterFitGuide({ compact = false }: { compact?: boolean }) {
+export default function WinterFitGuide({ compact = false, kids = false }: { compact?: boolean; kids?: boolean }) {
   const { lang } = useLang();
   const [weight, setWeight] = useState(65);
   const [climate, setClimate] = useState<'dhaka' | 'north'>('dhaka');
@@ -24,20 +24,33 @@ export default function WinterFitGuide({ compact = false }: { compact?: boolean 
         {lang === 'bn' ? 'উইন্টার ওয়ার্মথ ও ফিট গাইড (বাংলাদেশ)' : 'Winter Warmth & Fit Guide (Bangladesh)'}
       </div>
 
+      {/* Kids' products never show the adult weight input or the adult
+          M/L/XL table: kids' sizes are by age (2–3Y, 4–5Y…), shown in the
+          size chart above this guide. */}
+      {kids ? (
+        <p className="mt-3 rounded-xl bg-white p-3 text-[12.5px] leading-relaxed text-slate-600 ring-1 ring-sky-100">
+          {lang === 'bn'
+            ? 'বাচ্চাদের সাইজ বয়স অনুযায়ী — উপরের সাইজ চার্ট দেখুন (২–৩ বছর, ৪–৫ বছর, ৬–৭ বছর, ৮–৯ বছর)। নিচে আবহাওয়া অনুযায়ী কতটা উষ্ণতা দরকার দেখে নিন।'
+            : 'Kids sizes are by age — see the size chart above (2–3Y, 4–5Y, 6–7Y, 8–9Y). Pick your region below to see how much warmth is needed.'}
+        </p>
+      ) : null}
+
       <div className="mt-3 grid gap-3 sm:grid-cols-2">
-        <div>
-          <label className="mb-1 block text-[11px] font-bold text-slate-600">
-            {lang === 'bn' ? 'আপনার ওজন (কেজি)' : 'Your Weight (kg)'}
-          </label>
-          <input
-            type="number"
-            min={35}
-            max={140}
-            value={weight}
-            onChange={e => setWeight(Number(e.target.value) || 60)}
-            className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-[13px] font-bold outline-none focus:border-sky-500"
-          />
-        </div>
+        {!kids && (
+          <div>
+            <label className="mb-1 block text-[11px] font-bold text-slate-600">
+              {lang === 'bn' ? 'আপনার ওজন (কেজি)' : 'Your Weight (kg)'}
+            </label>
+            <input
+              type="number"
+              min={35}
+              max={140}
+              value={weight}
+              onChange={e => setWeight(Number(e.target.value) || 60)}
+              className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-[13px] font-bold outline-none focus:border-sky-500"
+            />
+          </div>
+        )}
         <div>
           <label className="mb-1 block text-[11px] font-bold text-slate-600">
             {lang === 'bn' ? 'আবহাওয়া / অঞ্চল' : 'Weather / Region'}
@@ -54,17 +67,19 @@ export default function WinterFitGuide({ compact = false }: { compact?: boolean 
       </div>
 
       <div className="mt-3 grid gap-2 rounded-xl bg-white p-3 ring-1 ring-sky-100 sm:grid-cols-2">
-        <div>
-          <p className="text-[11px] font-bold text-slate-400">{lang === 'bn' ? 'প্রস্তাবিত সাইজ' : 'Recommended Size'}</p>
-          <p className="text-lg font-extrabold text-forest-900">{recSize}</p>
-        </div>
+        {!kids && (
+          <div>
+            <p className="text-[11px] font-bold text-slate-400">{lang === 'bn' ? 'প্রস্তাবিত সাইজ' : 'Recommended Size'}</p>
+            <p className="text-lg font-extrabold text-forest-900">{recSize}</p>
+          </div>
+        )}
         <div>
           <p className="text-[11px] font-bold text-slate-400">{lang === 'bn' ? 'উষ্ণতার ধরন' : 'Recommended Warmth'}</p>
           <p className="text-[12.5px] font-bold text-sky-800">{warmth}</p>
         </div>
       </div>
 
-      {!compact && (
+      {!compact && !kids && (
         <div className="mt-3 overflow-x-auto">
           <p className="mb-1.5 flex items-center gap-1 text-[11.5px] font-bold text-slate-700">
             <Ruler size={13} /> {lang === 'bn' ? 'হুডি / জ্যাকেট মাপ (ইঞ্চি)' : 'Hoodie / Jacket Measurements (Inches)'}

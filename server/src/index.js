@@ -389,7 +389,13 @@ app.get('/api/home', (_req, res) => {
     }
     out.push({ key: s.section_key, kind: s.kind, title_en: s.title_en, title_bn: s.title_bn, config, items });
   }
-  res.json({ sections: out });
+  // Highest real cashback ratio across live direct products, so the
+  // homepage "Up to X%" strip can never go stale again (it was hardcoded
+  // at 14% while the real max was 16%).
+  const maxRow = db.prepare(`SELECT MAX(CAST(cashback AS REAL) * 100.0 / NULLIF(price, 0)) AS pct
+    FROM products WHERE status = 'active' AND product_type = 'direct' AND price > 0 AND cashback > 0`).get();
+  const maxCashbackPct = maxRow && maxRow.pct ? Math.ceil(maxRow.pct) : 0;
+  res.json({ sections: out, maxCashbackPct });
 });
 
 app.get('/api/public/voucher', (req, res) => {
@@ -999,6 +1005,54 @@ app.post('/api/book-requests', requireUser, (req, res) => {
 
 app.get('/api/book-requests', requireUser, (req, res) => {
   res.json(db.prepare('SELECT * FROM book_requests WHERE user_id = ? ORDER BY created_at DESC, id DESC').all(req.user.id).map(r => publicBookRequest(r)));
+});
+
+/* ------------------------------------------------------------------ */
+/* REVIEWS — verified-purchase only. A review is written only by a     */
+/* customer with a DELIVERED order containing the product, so the      */
+/* homepage and product-page review lists can never show invented      */
+/* names. One review per customer per product (re-submitting edits     */
+/* the existing one). Only the customer's first name is shown.         */
+/* ------------------------------------------------------------------ */
+function publicReview(r) {
+  const first = String(r.full_name || '').trim().split(/\s+/)[0] || 'Customer';
+  return { id: r.id, product_id: r.product_id, author: first, rating: r.rating, comment: r.comment, created_at: r.created_at };
+}
+// Latest approved reviews across the store (homepage).
+app.get('/api/reviews', (req, res) => {
+  const limit = Math.min(12, Math.max(1, parseInt(String(req.query.limit || '6'), 10) || 6));
+  const rows = db.prepare(`SELECT r.*, u.full_name FROM reviews r JOIN users u ON u.id = r.user_id
+    WHERE r.status = 'approved' ORDER BY r.created_at DESC, r.id DESC LIMIT ?`).all(limit);
+  res.json({ reviews: rows.map(publicReview) });
+});
+// Approved reviews for one product.
+app.get('/api/products/:slug/reviews', (req, res) => {
+  const p = db.prepare('SELECT id FROM products WHERE slug = ?').get(req.params.slug);
+  if (!p) return res.status(404).json({ error: 'Product not found' });
+  const rows = db.prepare(`SELECT r.*, u.full_name FROM reviews r JOIN users u ON u.id = r.user_id
+    WHERE r.status = 'approved' AND r.product_id = ? ORDER BY r.created_at DESC, r.id DESC`).all(p.id);
+  res.json({ reviews: rows.map(publicReview) });
+});
+// Submit (or edit) my review — a delivered order for the product is required.
+app.post('/api/reviews', requireUser, (req, res) => {
+  const b = req.body || {};
+  const slug = String(b.slug || '').trim();
+  const rating = Math.floor(Number(b.rating));
+  const comment = String(b.comment || '').trim();
+  if (!slug) return res.status(400).json({ error: 'Product is required' });
+  if (!Number.isFinite(rating) || rating < 1 || rating > 5) return res.status(400).json({ error: 'Give a rating from 1 to 5 stars' });
+  if (comment.length < 2 || comment.length > 1000) return res.status(400).json({ error: 'Write a short review (2–1000 characters)' });
+  const p = db.prepare("SELECT id FROM products WHERE slug = ? AND status = 'active'").get(slug);
+  if (!p) return res.status(404).json({ error: 'Product not found' });
+  const delivered = db.prepare(`SELECT o.id FROM orders o JOIN order_items oi ON oi.order_id = o.id
+    WHERE o.user_id = ? AND o.status = 'delivered' AND oi.product_id = ? LIMIT 1`).get(req.user.id, p.id);
+  if (!delivered) return res.status(403).json({ error: 'Only customers with a delivered order for this product can review it' });
+  db.prepare(`INSERT INTO reviews(product_id, user_id, order_id, rating, comment, status)
+    VALUES(?,?,?,?,?,'approved')
+    ON CONFLICT(user_id, product_id) DO UPDATE SET rating = excluded.rating, comment = excluded.comment, order_id = excluded.order_id, updated_at = datetime('now')`).run(p.id, req.user.id, delivered.id, rating, comment);
+  const row = db.prepare(`SELECT r.*, u.full_name FROM reviews r JOIN users u ON u.id = r.user_id
+    WHERE r.user_id = ? AND r.product_id = ?`).get(req.user.id, p.id);
+  res.json({ ok: true, review: publicReview(row) });
 });
 
 app.post('/api/book-requests/:id/confirm', requireUser, (req, res) => {
@@ -1854,6 +1908,14 @@ if (fs.existsSync(CLIENT_DIST)) {
       type: 'website'
     };
     if (path_ === '/' || path_ === '') return renderShell(req, res, base);
+    // /stores/<slug> must be matched before /store: startsWith('/store')
+    // would otherwise give every partner store the generic store title.
+    if (path_.startsWith('/stores/')) {
+      const storeSlug = path_.split('/')[2] || '';
+      const storeName = (PARTNER_STORE_URLS[storeSlug] || [])[0];
+      return renderShell(req, res, { ...base, title: storeName ? `${storeName} — Partner Store | RibhLife` : 'Partner Stores | RibhLife' });
+    }
+    if (path_ === '/stores') return renderShell(req, res, { ...base, title: 'Partner Stores | RibhLife' });
     if (path_.startsWith('/store')) return renderShell(req, res, { ...base, title: 'RibhLife Store — cash on delivery | RibhLife' });
     if (path_.startsWith('/partner-deals')) return renderShell(req, res, { ...base, title: 'Partner Deals with cashback | RibhLife' });
     if (path_.startsWith('/vouchers')) return renderShell(req, res, { ...base, title: 'Vouchers & offers | RibhLife' });
