@@ -154,8 +154,8 @@ function CashbackStrip() {
     <section className="container-app mt-3">
       <p className="rounded-xl bg-emerald-50 px-4 py-2.5 text-center text-[12px] font-bold leading-snug text-forest-900 ring-1 ring-emerald-100 sm:text-[13px]">
         {lang === 'bn'
-          ? '💰 ৪০% পর্যন্ত ক্যাশব্যাক — ডেলিভারি ও ৭ দিনের রিটার্ন সময় শেষে ওয়ালেটে'
-          : '💰 Up to 40% cashback — credited to your wallet after delivery and the 7-day return window'}
+          ? '💰 ১৪% পর্যন্ত ক্যাশব্যাক — ডেলিভারি ও ৭ দিনের রিটার্ন সময় শেষে ওয়ালেটে'
+          : '💰 Up to 14% cashback — credited to your wallet after delivery and the 7-day return window'}
       </p>
     </section>
   );
@@ -164,7 +164,7 @@ function CashbackStrip() {
 function TrustStrip() {
   const { t } = useLang();
   const items = [
-    { icon: BadgeCheck, t: 'home.trust1.t', d: 'home.trust1.d', to: '/how-it-works' },
+    { icon: BadgeCheck, t: 'home.trust1.t', d: 'home.trust1.d', to: '/cashback' },
     { icon: ShieldCheck, t: 'home.trust2.t', d: 'home.trust2.d', to: '/help' },
     { icon: HandCoins, t: 'home.trust3.t', d: 'home.trust3.d', to: '/dashboard/wallet' },
     { icon: MapPin, t: 'home.trust4.t', d: 'home.trust4.d', to: '/about' }
@@ -449,7 +449,7 @@ function AllProducts() {
           <button onClick={more} disabled={loadingMore} className="rounded-xl bg-forest-900 px-8 py-3 text-[13px] font-bold text-white transition hover:bg-forest-800 disabled:opacity-60">
             {loadingMore ? t('c.loading') : t('c.loadMore')}
           </button>
-          <p className="mt-2 text-[12px] font-semibold text-slate-500">{items.length} {t('shop.products')}</p>
+          <p className="mt-2 text-[12px] font-semibold text-slate-500">{t('home.showingProducts', { n: items.length })}</p>
         </div>
       )}
     </section>
@@ -555,6 +555,15 @@ export default function Home() {
 
   return (
     <div className="pb-4">
+      {/* Brand promise — the visible hero headline. */}
+      <section className="container-app mt-4 text-center">
+        <h1 className="text-[22px] font-extrabold leading-tight tracking-tight text-forest-900 sm:text-[28px]">Profit in Every Step</h1>
+        <p className="mt-1 text-[13px] font-medium text-slate-500">
+          {lang === 'bn'
+            ? 'প্রতিটি কেনাকাটায় ক্যাশব্যাক — স্টোর থেকে কিনুন, পার্টনার ডিলেও ক্যাশব্যাক পান'
+            : 'Cashback on every purchase — shop our store and earn on partner deals too'}
+        </p>
+      </section>
       {hero && <HeroCarousel banners={hero.items as Banner[]} />}
       <CashbackStrip />
       {byKey['trust'] && <TrustStrip />}

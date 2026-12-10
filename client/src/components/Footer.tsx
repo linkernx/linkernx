@@ -18,8 +18,9 @@ export default function Footer() {
 
   const serviceLinks = [
     { to: '/about', label: t('ft.about') },
-    { to: '/how-it-works', label: t('ft.howItWorks') },
+    { to: '/cashback', label: t('ft.howItWorks') },
     { to: '/cashback', label: t('nav.cashback') },
+    { to: '/help', label: t('nav.faq') },
     { to: '/referral', label: t('nav.referral') },
     { to: '/dashboard/orders', label: t('dash.orders') },
     { to: '/legal/returns', label: t('ft.returns') },

@@ -1,3 +1,4 @@
+import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useLang } from '../i18n';
 import { PARTNER_STORES } from '../lib/storesData';
@@ -8,7 +9,29 @@ import { PARTNER_STORES } from '../lib/storesData';
    a full-width orange "Earn Cashback" button. On phones the cards scroll
    sideways like Munafaz; on larger screens they sit in a grid. Clicking
    a box goes to that store's page, where the affiliate link (Go to Shop)
-   lives. Layout follows the reference; colours and copy stay RibhLife's. */
+   lives. Layout follows the reference; colours and copy stay RibhLife's.
+   The real brand logo is the visual — the coloured letter tile only
+   appears if the logo image fails to load. */
+function PartnerLogo({ s }: { s: (typeof PARTNER_STORES)[number] }) {
+  const [failed, setFailed] = useState(false);
+  return (
+    <span className="relative grid h-16 w-full place-items-center">
+      {failed ? (
+        <span className={`grid h-14 w-14 place-items-center rounded-2xl bg-gradient-to-br ${s.color} text-xl font-extrabold text-white`}>
+          {s.name[0]}
+        </span>
+      ) : (
+        <img
+          src={s.logo}
+          alt={s.name}
+          loading="lazy"
+          className="relative max-h-14 w-auto max-w-[160px] bg-white object-contain"
+          onError={() => setFailed(true)}
+        />
+      )}
+    </span>
+  );
+}
 export default function PartnerBoxes() {
   const { lang } = useLang();
   return (
@@ -28,18 +51,7 @@ export default function PartnerBoxes() {
             to={`/stores/${s.slug}`}
             className="group flex w-[210px] shrink-0 snap-start flex-col items-center rounded-3xl border border-slate-100 bg-white p-5 text-center shadow-card transition hover:-translate-y-0.5 hover:shadow-lift sm:w-auto"
           >
-            <span className="relative grid h-16 w-full place-items-center">
-              <span className={`absolute grid h-14 w-14 place-items-center rounded-2xl bg-gradient-to-br ${s.color} text-xl font-extrabold text-white`}>
-                {s.name[0]}
-              </span>
-              <img
-                src={s.logo}
-                alt={s.name}
-                loading="lazy"
-                className="relative max-h-14 w-auto max-w-[160px] bg-white object-contain"
-                onError={e => { (e.currentTarget as HTMLImageElement).style.display = 'none'; }}
-              />
-            </span>
+            <PartnerLogo s={s} />
             <span className="mt-3 text-[15px] font-extrabold text-forest-900 group-hover:text-brand-700">
               {lang === 'bn' ? s.name_bn : s.name}
             </span>

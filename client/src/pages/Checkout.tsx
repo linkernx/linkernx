@@ -16,7 +16,7 @@ export default function Checkout() {
   const nav = useNavigate();
 
   const [ship, setShip] = useState({ name: user?.full_name || '', phone: user?.mobile || '', address: '', area: 'dhaka' });
-  const [payMethod, setPayMethod] = useState<'bkash' | 'rocket' | 'cod'>('bkash');
+  const [payMethod, setPayMethod] = useState<'bkash' | 'rocket' | 'cod'>('cod');
   const [trxId, setTrxId] = useState('');
   const [payNumber, setPayNumber] = useState(user?.pay_number || '');
   const [voucher, setVoucher] = useState('');
@@ -154,12 +154,12 @@ export default function Checkout() {
             <h2 className="mb-3 text-base font-extrabold text-slate-900">{t('co.payment')}</h2>
             <div className="grid gap-2 sm:grid-cols-3">
               {([
-                ['bkash', '🟪 ' + t('co.bkash')],
-                ['rocket', '🟣 ' + t('co.rocket')],
-                ['cod', '💵 ' + t('co.cod')]
-              ] as const).map(([v, l]) => (
+                ['cod', t('co.cod'), 'border-emerald-600 bg-emerald-600 text-white', 'border-emerald-200 text-emerald-700'],
+                ['bkash', t('co.bkash'), 'border-[#e2136e] bg-[#e2136e] text-white', 'border-pink-200 text-[#e2136e]'],
+                ['rocket', t('co.rocket'), 'border-[#8c3494] bg-[#8c3494] text-white', 'border-purple-200 text-[#8c3494]']
+              ] as const).map(([v, l, on, off]) => (
                 <button key={v} onClick={() => setPayMethod(v)}
-                  className={`rounded-xl border px-3 py-2.5 text-[12.5px] font-semibold transition ${payMethod === v ? 'border-forest-900 bg-forest-50 text-forest-900' : 'border-slate-200 text-slate-600'}`}>{l}</button>
+                  className={`rounded-xl border px-3 py-2.5 text-[12.5px] font-bold transition ${payMethod === v ? on : `border-slate-200 bg-white ${off}`}`}>{l}</button>
               ))}
             </div>
 

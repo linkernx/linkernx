@@ -32,7 +32,7 @@ export default function ReferralPublic() {
         {[
           { icon: Share2, t: lang === 'bn' ? '১. কোড শেয়ার করুন' : '1. Share your code', d: lang === 'bn' ? 'বন্ধুকে আপনার রেফারেল কোড বা লিংক দিন।' : 'Send your friend your referral code or link.' },
           { icon: UserCheck, t: lang === 'bn' ? '২. বন্ধু সাইন আপ করে' : '2. Friend signs up', d: lang === 'bn' ? 'সাইন আপের সময় রেফারেল কোড দিন।' : 'They enter it when creating their account.' },
-          { icon: Wallet, t: lang === 'bn' ? '৩. দুজনেই জিতুন' : '3. Everyone wins', d: lang === 'bn' ? 'বন্ধুর ডেলিভারি অর্ডার হলে আপনার ওয়ালেটে বোনাস যাবে।' : 'When their order is delivered and settled, your wallet gets the bonus.' }
+          { icon: Wallet, t: lang === 'bn' ? '৩. দুজনেই জিতুন' : '3. Everyone wins', d: lang === 'bn' ? `বন্ধু তার প্রথম অর্ডারে নিজের ক্যাশব্যাক পায়; ডেলিভারি হলে আপনার ওয়ালেটে ${fmt(bonus)} বোনাস যাবে।` : `Your friend earns their own cashback on their first order; once it is delivered, ${fmt(bonus)} goes to your wallet.` }
         ].map(({ icon: Icon, t: tk, d }) => (
           <div key={tk} className="rounded-2xl border border-slate-100 bg-white p-4 text-center shadow-card">
             <span className="mx-auto mb-2 grid h-10 w-10 place-items-center rounded-xl bg-brand-50 text-brand-700"><Icon size={19} /></span>

@@ -118,10 +118,6 @@ export default function Legal() {
             ))}
           </div>
           <ContactSupport className="mt-5" />
-
-          <p className="mt-4 rounded-xl bg-slate-50 p-3 text-[11px] leading-relaxed text-slate-400">
-            {lang === 'bn' ? 'এই লেখাগুলো ব্যবহারিক সারাংশ — প্রোডাকশনে যাওয়ার আগে যোগ্য আইনজীবী দিয়ে যাচাই করান।' : 'These texts are practical summaries — have them reviewed by a qualified lawyer before launching to production.'}
-          </p>
         </div>
       </div>
     </div>

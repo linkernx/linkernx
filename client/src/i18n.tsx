@@ -10,6 +10,7 @@ export const dict: Record<string, Entry> = {
   'nav.partner': { en: 'Partner Deals', bn: 'পার্টনার ডিল' },
   'nav.all': { en: 'All Products', bn: 'সব পণ্য' },
   'nav.cashback': { en: 'Cashback Offers', bn: 'ক্যাশব্যাক অফার' },
+  'nav.faq': { en: 'FAQ', bn: 'সাধারণ প্রশ্ন' },
   'nav.hot': { en: 'Hot Deals', bn: 'হট ডিল' },
   'nav.vouchers': { en: 'Vouchers', bn: 'ভাউচার' },
   'nav.referral': { en: 'Referral Program', bn: 'রেফারেল প্রোগ্রাম' },
@@ -57,6 +58,7 @@ export const dict: Record<string, Entry> = {
   'c.shopAtPartner': { en: 'Shop at Partner', bn: 'পার্টনারে কিনুন' },
   'c.viewAll': { en: 'View all', bn: 'সব দেখুন' },
   'c.loadMore': { en: 'Load more', bn: 'আরো দেখুন' },
+  'home.showingProducts': { en: 'Showing {n} products', bn: '{n}টি পণ্য দেখানো হচ্ছে' },
   'c.all': { en: 'All', bn: 'সব' },
   'c.none': { en: 'None', bn: 'কোনোটিই না' },
   'c.optional': { en: 'optional', bn: 'ঐচ্ছিক' },
@@ -524,8 +526,7 @@ export const dict: Record<string, Entry> = {
   'a.syncedSub': { en: 'Settled matured cashback and referral rewards.', bn: 'পরিপক্ব ক্যাশব্যাক ও রেফারেল রিওয়ার্ড সেটেল হয়েছে।' },
 
   /* ---------- legal ---------- */
-  'legal.updated': { en: 'Last updated: December 2026', bn: 'সর্বশেষ আপডেট: ডিসেম্বর ২০২৬' },
-  'legal.demoNotice': { en: 'Legal texts below are practical summaries written for this platform. Have them reviewed by a qualified lawyer before a production launch.', bn: 'নিচের আইনি লেখাগুলো এই প্ল্যাটফর্মের জন্য লেখা ব্যবহারিক সারাংশ। প্রোডাকশনে যাওয়ার আগে যোগ্য আইনজীবী দিয়ে যাচাই করান।' }
+  'legal.updated': { en: 'Last updated: December 2026', bn: 'সর্বশেষ আপডেট: ডিসেম্বর ২০২৬' }
 };
 
 interface LangCtx {

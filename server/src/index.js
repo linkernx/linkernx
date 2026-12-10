@@ -492,9 +492,12 @@ app.post('/api/auth/register', (req, res) => {
   if (!validPhone(mobile)) errs.mobile = 'Enter a valid BD mobile number (01XXXXXXXXX)';
   if (!password || String(password).length < 8) errs.password = 'Password must be at least 8 characters';
   if (password !== confirm_password) errs.confirm_password = 'Passwords do not match';
-  if (!validPhone(pay_number)) errs.pay_number = 'Enter a valid bKash/Rocket number';
-  if (pay_number !== confirm_pay_number) errs.confirm_pay_number = 'Payment numbers do not match';
-  if (!['bkash', 'rocket'].includes(pay_type)) errs.pay_type = 'Select bKash or Rocket';
+  // Payment number is optional at signup — it can be added later from the
+  // profile or at withdrawal time. Only validate it when one is given.
+  const hasPay = validPhone(pay_number);
+  if (pay_number && !hasPay) errs.pay_number = 'Enter a valid bKash/Rocket number';
+  if (pay_number && pay_number !== confirm_pay_number) errs.confirm_pay_number = 'Payment numbers do not match';
+  if (pay_number && !['bkash', 'rocket'].includes(pay_type)) errs.pay_type = 'Select bKash or Rocket';
   if (Object.keys(errs).length) return res.status(400).json({ errors: errs });
 
   const dupEmail = db.prepare('SELECT id FROM users WHERE email = ?').get(email);
@@ -513,7 +516,7 @@ app.post('/api/auth/register', (req, res) => {
   // No email provider is connected, so there is no email verification:
   // new accounts are verified at signup (no code is generated or sent).
   const info = db.prepare(`INSERT INTO users(full_name,email,mobile,password_hash,pay_number,pay_type,referral_code,referred_by,email_verified)
-    VALUES(?,?,?,?,?,?,?,?,1)`).run(String(full_name).trim(), String(email).toLowerCase(), mobile, hashPassword(password), pay_number, pay_type, code, referredBy);
+    VALUES(?,?,?,?,?,?,?,?,1)`).run(String(full_name).trim(), String(email).toLowerCase(), mobile, hashPassword(password), hasPay ? pay_number : null, hasPay ? pay_type : null, code, referredBy);
   const registerToken = createSession(info.lastInsertRowid, res);
   notify(info.lastInsertRowid, 'Welcome to RibhLife', 'রিবহলাইফে স্বাগতম', 'Your account is ready. Start shopping or explore partner deals.', 'আপনার অ্যাকাউন্ট প্রস্তুত। কেনাকাটা শুরু করুন বা পার্টনার ডিল দেখুন।', '/');
   res.json({

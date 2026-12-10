@@ -104,9 +104,16 @@ export default function App() {
           <Route path="/search" element={<Shop mode="all" searchMode />} />
           <Route path="/product/:slug" element={<ProductPage />} />
           <Route path="/cashback" element={<HowItWorks cashbackPage />} />
+          {/* /how-it-works was the same page as /cashback — one page now. */}
+          <Route path="/how-it-works" element={<Navigate to="/cashback" replace />} />
+          {/* Guessed / old URLs redirect to the real routes instead of 404. */}
+          <Route path="/account" element={<Navigate to="/dashboard" replace />} />
+          <Route path="/terms" element={<Navigate to="/legal/terms" replace />} />
+          <Route path="/privacy" element={<Navigate to="/legal/privacy" replace />} />
+          <Route path="/return-policy" element={<Navigate to="/legal/returns" replace />} />
+          <Route path="/orders" element={<Navigate to="/dashboard/orders" replace />} />
           <Route path="/vouchers" element={<Vouchers />} />
           <Route path="/referral" element={<ReferralPublic />} />
-          <Route path="/how-it-works" element={<HowItWorks />} />
           <Route path="/cart" element={<CartPage />} />
           <Route path="/checkout" element={<RequireAuth><Checkout /></RequireAuth>} />
           <Route path="/wishlist" element={<Wishlist />} />

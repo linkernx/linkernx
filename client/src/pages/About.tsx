@@ -51,7 +51,7 @@ export default function About() {
       </div>
 
       <div className="mt-6 flex flex-wrap gap-2">
-        <Link to="/how-it-works" className="rounded-xl bg-forest-900 px-5 py-2.5 text-sm font-bold text-white">
+        <Link to="/cashback" className="rounded-xl bg-forest-900 px-5 py-2.5 text-sm font-bold text-white">
           {t('ft.howItWorks')}
         </Link>
         <Link to="/store" className="rounded-xl border border-slate-200 px-5 py-2.5 text-sm font-bold text-slate-600">

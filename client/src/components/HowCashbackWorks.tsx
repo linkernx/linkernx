@@ -80,7 +80,7 @@ export default function HowCashbackWorks({
           <li>3. {lang === 'bn' ? 'ওয়ালেটে নিশ্চিত হয়' : 'Confirmed into your wallet'}</li>
           <li>4. {lang === 'bn' ? `৳${minWithdraw}+ হলে উত্তোলন` : `Withdraw from ৳${minWithdraw}`}</li>
         </ol>
-        <Link to="/how-it-works" className="mt-2 inline-flex items-center gap-1 text-[11.5px] font-bold text-brand-700 hover:underline">
+        <Link to="/cashback" className="mt-2 inline-flex items-center gap-1 text-[11.5px] font-bold text-brand-700 hover:underline">
           {lang === 'bn' ? 'বিস্তারিত' : 'Full details'} <ArrowRight size={11} />
         </Link>
       </section>
@@ -94,7 +94,7 @@ export default function HowCashbackWorks({
           <h2 className="text-[19px] font-extrabold text-forest-900 sm:text-[21px]">
             {lang === 'bn' ? 'ক্যাশব্যাক ও পার্টনার ডিল কীভাবে কাজ করে' : 'How cashback & partner deals work'}
           </h2>
-          <Link to="/how-it-works" className="text-[12px] font-bold text-brand-700 hover:underline">
+          <Link to="/cashback" className="text-[12px] font-bold text-brand-700 hover:underline">
             {lang === 'bn' ? 'সম্পূর্ণ নিয়ম' : 'Full rules'} →
           </Link>
         </div>

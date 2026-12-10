@@ -118,6 +118,7 @@ export default function Header() {
     { to: '/partner-deals', label: t('nav.partner') },
     { to: '/products', label: t('nav.all') },
     { to: '/cashback', label: t('nav.cashback') },
+    { to: '/help', label: t('nav.faq') },
     { to: '/vouchers', label: t('nav.vouchers') },
     { to: '/referral', label: t('nav.referral') }
   ];

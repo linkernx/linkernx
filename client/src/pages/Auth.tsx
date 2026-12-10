@@ -226,10 +226,11 @@ export default function Auth({ mode }: { mode: 'login' | 'register' }) {
                 </Field>
               </div>
               <div className="rounded-xl border border-slate-100 bg-slate-50/60 p-3">
-                <p className="mb-2 text-[11px] font-bold uppercase tracking-wide text-slate-500">{lang === 'bn' ? 'পেমেন্ট তথ্য (ক্যাশব্যাক উইথড্রর জন্য)' : 'Payment details (for cashback withdrawals)'}</p>
+                <p className="mb-2 text-[11px] font-bold uppercase tracking-wide text-slate-500">{lang === 'bn' ? 'পেমেন্ট তথ্য (ঐচ্ছিক — ক্যাশব্যাক উইথড্রর জন্য)' : 'Payment details (optional — for cashback withdrawals)'}</p>
+                <p className="mb-2 text-[11px] leading-relaxed text-slate-400">{lang === 'bn' ? 'এখন না দিলে পরে প্রোফাইল থেকে বা উইথড্র করার সময় দিতে পারবেন।' : 'You can add this later from your profile or when you withdraw.'}</p>
                 <div className="grid gap-2 sm:grid-cols-2">
-                  <Field label={t('auth.payName')} error={errs.pay_number}><input className={`input ${errs.pay_number ? 'input-err' : ''}`} inputMode="tel" placeholder="01XXXXXXXXX" required value={form.pay_number} onChange={e => set('pay_number', e.target.value)} /></Field>
-                  <Field label={t('auth.confirmPay')} error={errs.confirm_pay_number}><input className={`input ${errs.confirm_pay_number ? 'input-err' : ''}`} inputMode="tel" placeholder="01XXXXXXXXX" required value={form.confirm_pay_number} onChange={e => set('confirm_pay_number', e.target.value)} /></Field>
+                  <Field label={t('auth.payName')} error={errs.pay_number}><input className={`input ${errs.pay_number ? 'input-err' : ''}`} inputMode="tel" placeholder="01XXXXXXXXX" value={form.pay_number} onChange={e => set('pay_number', e.target.value)} /></Field>
+                  <Field label={t('auth.confirmPay')} error={errs.confirm_pay_number}><input className={`input ${errs.confirm_pay_number ? 'input-err' : ''}`} inputMode="tel" placeholder="01XXXXXXXXX" value={form.confirm_pay_number} onChange={e => set('confirm_pay_number', e.target.value)} /></Field>
                 </div>
                 <div className="mt-2 flex gap-2">
                   {(['bkash', 'rocket'] as const).map(v => (
