@@ -44,6 +44,7 @@ export default function ProductPage() {
   const [p, setP] = useState<ProductDetail | null>(null);
   const [err, setErr] = useState(false);
   const [qty, setQty] = useState(1);
+  const [sizeError, setSizeError] = useState(false);
   const [imgIdx, setImgIdx] = useState(0);
   const [variants, setVariants] = useState<Record<string, string>>({});
   const [related, setRelated] = useState<Product[]>([]);
@@ -58,7 +59,10 @@ export default function ProductPage() {
     setP(null); setErr(false); setImgIdx(0); setQty(1);
     api.get<ProductDetail>(`/api/products/${slug}`).then(d => {
       setP(d); pushRecent(d.slug);
-      setVariants(Object.fromEntries((d.variants || []).map(v => [v.name, v.options[0]])));
+      // Size must be chosen explicitly — never silently default it.
+      // Other variants (e.g. Color) keep the old first-option default.
+      setVariants(Object.fromEntries((d.variants || []).map(v => [v.name, v.name.toLowerCase() === 'size' ? '' : v.options[0]])));
+      setSizeError(false);
       if (d.category) api.get<Product[]>(`/api/products?category=${d.category.slug}&limit=6`).then(r => setRelated(r.filter(x => x.id !== d.id).slice(0, 4))).catch(() => {});
     }).catch(() => setErr(true));
   }, [slug]);
@@ -73,12 +77,29 @@ export default function ProductPage() {
   const cbPct = isDirect && p.cashback ? Math.round((p.cashback / p.price) * 100) : 0;
   const offPct = p.old_price && p.old_price > p.price ? Math.round((1 - p.price / p.old_price) * 100) : 0;
 
+  /* Size selection: real data only, from the product's variants. When a
+     product has a Size variant the customer must pick one explicitly —
+     no silent default — before Add to Cart / Buy Now will work. */
+  const sizeVariant = (p.variants || []).find(v => v.name.toLowerCase() === 'size');
+  const sizeName = sizeVariant ? sizeVariant.name : 'Size';
+  const sizeOptions = sizeVariant ? sizeVariant.options : [];
+  const sizeNeeded = sizeOptions.length > 0;
+  const sizeChosen = !sizeNeeded || !!variants[sizeName];
+
   const addToCart = (buyNow = false) => {
     if (!isDirect || out) return;
+    if (sizeNeeded && !sizeChosen) {
+      setSizeError(true);
+      push(lang === 'bn' ? 'সাইজ সিলেক্ট করুন' : 'Please select a size');
+      document.getElementById('size-picker')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return;
+    }
+    // Never send an unchosen (empty) variant value to the cart/order.
+    const cleanVariant = Object.fromEntries(Object.entries(variants).filter(([, v]) => v));
     cart.add({
       productId: p.id, slug: p.slug, name_en: p.name_en, name_bn: p.name_bn,
       price: p.price, image: images[0], stock: p.stock || 0, cashback: p.cashback || 0,
-      variant: variants, qty
+      variant: cleanVariant, qty
     });
     if (buyNow) nav('/checkout');
     else push(lang === 'bn' ? 'কার্টে যোগ হয়েছে' : 'Added to cart');
@@ -257,51 +278,13 @@ export default function ProductPage() {
               ) : null}
             </div>
 
-            {/* variants */}
-            {isDirect && (p.variants || []).map(v => (
-              <div key={v.name} className="mt-5">
-                <p className="label">{v.name}</p>
-                <div className="flex flex-wrap gap-2">
-                  {v.options.map(o => (
-                    <button key={o} onClick={() => setVariants(x => ({ ...x, [v.name]: o }))}
-                      className={`rounded-full border px-4 py-2 text-[12.5px] font-bold transition ${variants[v.name] === o ? 'border-forest-900 bg-forest-900 text-white shadow-md' : 'border-slate-200 bg-white text-slate-600 hover:border-forest-700 hover:text-forest-800'}`}>
-                      {o}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            ))}
+            {/* Buying happens in the order box at the bottom of the page,
+                after the customer has read everything — not up here. */}
 
-            {/* quantity + actions */}
-            {isDirect ? (
-              <div className="mt-6">
-                <div className="flex items-center gap-3">
-                  <p className="text-[12px] font-extrabold uppercase tracking-wide text-slate-500">
-                    {lang === 'bn' ? 'পরিমাণ' : 'Quantity'}
-                  </p>
-                  <div className="flex items-center rounded-full border border-slate-200 bg-white shadow-sm">
-                    <button onClick={() => setQty(q => Math.max(1, q - 1))} className="px-3.5 py-2.5 text-slate-500 hover:text-forest-800" aria-label="Decrease"><Minus size={15} /></button>
-                    <span className="w-8 text-center text-sm font-extrabold text-slate-900">{qty}</span>
-                    <button onClick={() => setQty(q => Math.min(p.stock || 1, q + 1))} className="px-3.5 py-2.5 text-slate-500 hover:text-forest-800" aria-label="Increase"><Plus size={15} /></button>
-                  </div>
-                </div>
-                {/* Buttons never wrap: each takes half the row, one line, no wrap. */}
-                <div className="mt-3.5 flex gap-2.5">
-                  <button onClick={() => addToCart(false)} disabled={out}
-                    className="flex min-w-0 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-2xl border-2 border-forest-900 bg-white px-2 py-3 text-[13px] font-extrabold text-forest-900 shadow-sm transition hover:bg-forest-50 disabled:opacity-40 sm:text-sm">
-                    <ShoppingCart size={15} className="shrink-0" /> {t('c.addToCart')}
-                  </button>
-                  <button onClick={() => addToCart(true)} disabled={out}
-                    className="flex min-w-0 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-2xl bg-forest-900 px-2 py-3 text-[13px] font-extrabold text-white shadow-lift transition hover:bg-forest-800 disabled:opacity-40 sm:text-sm">
-                    {t('c.buyNow')}
-                  </button>
-                </div>
-                <p className="mt-2.5 flex items-center justify-center gap-1.5 text-[11.5px] font-bold text-emerald-700">
-                  <ShieldCheck size={13} className="shrink-0" />
-                  {lang === 'bn' ? 'ক্যাশ অন ডেলিভারি উপলব্ধ — আগে কিছুই দিতে হবে না' : 'Cash on Delivery available — pay nothing in advance'}
-                </p>
-              </div>
-            ) : (
+            {/* Affiliate products keep their merchant button up here; direct
+                products are bought from the order box at the bottom of the
+                page, after the customer has read everything. */}
+            {!isDirect && (
               <div className="mt-6 space-y-3">
                 <div className="rounded-2xl border border-accent-200 bg-accent-50 p-4 text-[12px] leading-relaxed text-accent-800">
                   <p className="flex items-start gap-1.5 font-semibold">
@@ -532,6 +515,100 @@ export default function ProductPage() {
         <ReviewsSection reviews={[]} />
       </div>
 
+      {/* ── Order box: the ONLY place to buy on this page. It sits after the
+          photo, price, size chart, description, estimator and reviews, so
+          the customer reads everything first, confirms, and then orders. ── */}
+      {isDirect && (
+        <div className="mt-8 overflow-hidden rounded-[1.5rem] bg-white shadow-card ring-1 ring-slate-100">
+          <div className="h-1.5 bg-gradient-to-r from-forest-950 via-emerald-600 to-amber-400" />
+          <div className="p-5 sm:p-6">
+            <p className="text-[11px] font-extrabold uppercase tracking-[0.14em] text-forest-700">
+              {lang === 'bn' ? 'অর্ডার করুন' : 'Place your order'}
+            </p>
+            <h2 className="mt-1 text-lg font-extrabold tracking-tight text-slate-900">
+              {lang === 'bn' ? 'যাচাই করে অর্ডার করুন' : 'Confirm & order'}
+            </h2>
+            <div className="mt-2 h-1 w-10 rounded-full bg-gradient-to-r from-forest-700 to-amber-400" />
+            {/* price recap */}
+            <div className="mt-4 flex flex-wrap items-baseline gap-x-3 gap-y-1">
+              <span className="text-[26px] font-extrabold leading-none tracking-tight text-forest-950">{fmt(p.price * qty)}</span>
+              {!!p.cashback && (
+                <span className="text-[12.5px] font-bold text-emerald-700">
+                  {lang === 'bn' ? `ক্যাশব্যাকের পর ${fmt(Math.max(0, p.price * qty - p.cashback * qty))}` : `${fmt(Math.max(0, p.price * qty - p.cashback * qty))} after cashback`}
+                </span>
+              )}
+              {out && (
+                <span className="chip bg-red-50 text-red-600 ring-1 ring-inset ring-red-200">{t('c.outStock')}</span>
+              )}
+            </div>
+            {/* size selector — only when the product really has sizes */}
+            {sizeNeeded && (
+              <div id="size-picker" className="mt-5">
+                <p className="label">
+                  {lang === 'bn' ? 'সাইজ' : 'Size'} <span className="text-red-600">*</span>
+                  <span className="ml-2 text-[11px] font-semibold text-slate-400">
+                    {lang === 'bn' ? 'সাইজ সিলেক্ট করা আবশ্যক' : 'Required — please choose'}
+                  </span>
+                </p>
+                <div className={`flex flex-wrap gap-2 rounded-2xl p-1 ${sizeError ? 'ring-2 ring-red-400' : ''}`}>
+                  {sizeOptions.map(o => (
+                    <button key={o} onClick={() => { setVariants(x => ({ ...x, [sizeName]: o })); setSizeError(false); }}
+                      className={`rounded-full border px-4 py-2 text-[12.5px] font-bold transition ${variants[sizeName] === o ? 'border-forest-900 bg-forest-900 text-white shadow-md' : 'border-slate-200 bg-white text-slate-600 hover:border-forest-700 hover:text-forest-800'}`}>
+                      {o}
+                    </button>
+                  ))}
+                </div>
+                {sizeError && (
+                  <p className="mt-2 text-[12px] font-bold text-red-600">
+                    {lang === 'bn' ? 'অর্ডার করার আগে সাইজ সিলেক্ট করুন' : 'Please select a size before ordering'}
+                  </p>
+                )}
+              </div>
+            )}
+            {/* other variants (e.g. Color) — first option pre-selected as before */}
+            {(p.variants || []).filter(v => v.name.toLowerCase() !== 'size').map(v => (
+              <div key={v.name} className="mt-5">
+                <p className="label">{v.name}</p>
+                <div className="flex flex-wrap gap-2">
+                  {v.options.map(o => (
+                    <button key={o} onClick={() => setVariants(x => ({ ...x, [v.name]: o }))}
+                      className={`rounded-full border px-4 py-2 text-[12.5px] font-bold transition ${variants[v.name] === o ? 'border-forest-900 bg-forest-900 text-white shadow-md' : 'border-slate-200 bg-white text-slate-600 hover:border-forest-700 hover:text-forest-800'}`}>
+                      {o}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ))}
+            {/* quantity */}
+            <div className="mt-5 flex items-center gap-3">
+              <p className="text-[12px] font-extrabold uppercase tracking-wide text-slate-500">
+                {lang === 'bn' ? 'পরিমাণ' : 'Quantity'}
+              </p>
+              <div className="flex items-center rounded-full border border-slate-200 bg-white shadow-sm">
+                <button onClick={() => setQty(q => Math.max(1, q - 1))} className="px-3.5 py-2.5 text-slate-500 hover:text-forest-800" aria-label="Decrease"><Minus size={15} /></button>
+                <span className="w-8 text-center text-sm font-extrabold text-slate-900">{qty}</span>
+                <button onClick={() => setQty(q => Math.min(p.stock || 1, q + 1))} className="px-3.5 py-2.5 text-slate-500 hover:text-forest-800" aria-label="Increase"><Plus size={15} /></button>
+              </div>
+            </div>
+            {/* Buttons never wrap: each takes half the row, one line, no wrap. */}
+            <div className="mt-3.5 flex gap-2.5">
+              <button onClick={() => addToCart(false)} disabled={out}
+                className="flex min-w-0 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-2xl border-2 border-forest-900 bg-white px-2 py-3 text-[13px] font-extrabold text-forest-900 shadow-sm transition hover:bg-forest-50 disabled:opacity-40 sm:text-sm">
+                <ShoppingCart size={15} className="shrink-0" /> {t('c.addToCart')}
+              </button>
+              <button onClick={() => addToCart(true)} disabled={out}
+                className="flex min-w-0 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-2xl bg-forest-900 px-2 py-3 text-[13px] font-extrabold text-white shadow-lift transition hover:bg-forest-800 disabled:opacity-40 sm:text-sm">
+                {t('c.buyNow')}
+              </button>
+            </div>
+            <p className="mt-2.5 flex items-center justify-center gap-1.5 text-[11.5px] font-bold text-emerald-700">
+              <ShieldCheck size={13} className="shrink-0" />
+              {lang === 'bn' ? 'ক্যাশ অন ডেলিভারি উপলব্ধ — আগে কিছুই দিতে হবে না' : 'Cash on Delivery available — pay nothing in advance'}
+            </p>
+          </div>
+        </div>
+      )}
+
       {related.length > 0 && (
         <div className="mt-8">
           <p className="text-[11px] font-extrabold uppercase tracking-[0.14em] text-forest-700">
@@ -545,24 +622,6 @@ export default function ProductPage() {
         </div>
       )}
 
-      {/* mobile sticky action */}
-      {isDirect && !out && (
-        <div className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200/80 bg-white/95 px-3 py-2.5 backdrop-blur safe-b sm:hidden">
-          <div className="flex items-center gap-2.5">
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-[15px] font-extrabold leading-tight text-forest-950">{fmt(p.price * qty)}</p>
-              {!!p.cashback && (
-                <p className="truncate text-[10.5px] font-bold text-emerald-700">
-                  {lang === 'bn' ? `ক্যাশব্যাকের পর ${fmt(Math.max(0, p.price * qty - p.cashback * qty))}` : `${fmt(Math.max(0, p.price * qty - p.cashback * qty))} after cashback`}
-                </p>
-              )}
-            </div>
-            <button onClick={() => addToCart(false)} className="whitespace-nowrap rounded-xl border-2 border-forest-900 px-3.5 py-2.5 text-[12.5px] font-extrabold text-forest-900">{t('c.addToCart')}</button>
-            <button onClick={() => addToCart(true)} className="whitespace-nowrap rounded-xl bg-forest-900 px-4 py-2.5 text-[12.5px] font-extrabold text-white shadow-md">{t('c.buyNow')}</button>
-          </div>
-        </div>
-      )}
-      {isDirect && !out && <div className="h-20 sm:hidden" />}
     </div>
   );
 }

@@ -214,8 +214,15 @@ export default function Checkout() {
           <h2 className="mb-3 text-base font-extrabold text-slate-900">{t('co.summary')}</h2>
           <div className="space-y-1.5 border-b border-slate-100 pb-3 text-[12.5px]">
             {cart.items.map(it => (
-              <div key={it.productId + Object.values(it.variant || {}).join(',')} className="flex justify-between gap-2">
-                <span className="line-2 text-slate-600">{lang === 'bn' ? it.name_bn : it.name_en} × {it.qty}</span>
+              <div key={it.productId + Object.values(it.variant || {}).join(',')} className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <span className="line-2 text-slate-600">{lang === 'bn' ? it.name_bn : it.name_en} × {it.qty}</span>
+                  {it.variant && Object.keys(it.variant).length > 0 && (
+                    <span className="mt-0.5 block truncate text-[11.5px] font-semibold text-forest-700">
+                      {Object.entries(it.variant).map(([k, v]) => `${k}: ${v}`).join(' · ')}
+                    </span>
+                  )}
+                </div>
                 <span className="shrink-0 font-semibold">{fmt(it.price * it.qty)}</span>
               </div>
             ))}

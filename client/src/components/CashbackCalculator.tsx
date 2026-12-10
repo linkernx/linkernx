@@ -101,9 +101,9 @@ export default function CashbackCalculator({
           <div className="flex items-center justify-between gap-2">
             <span className="text-slate-600">{lang === 'bn' ? 'আপনার এলাকা' : 'Your area'}</span>
             <span className="flex overflow-hidden rounded-full ring-1 ring-emerald-200">
-              {([['dhaka', lang === 'bn' ? `ঢাকা ${fmt(deliveryCharge)}` : `Dhaka ${fmt(deliveryCharge)}`], ['outside', lang === 'bn' ? `ঢাকার বাইরে ${fmt(deliveryOutside)}` : `Outside Dhaka ${fmt(deliveryOutside)}`]] as const).map(([v, l]) => (
+              {([['dhaka', lang === 'bn' ? 'ঢাকা' : 'Dhaka', fmt(deliveryCharge)], ['outside', lang === 'bn' ? 'ঢাকার বাইরে' : 'Outside Dhaka', fmt(deliveryOutside)]] as const).map(([v, name, amount]) => (
                 <button key={v} type="button" onClick={() => setArea(v)}
-                  className={`px-3 py-1.5 text-[11.5px] font-bold transition ${area === v ? 'bg-emerald-600 text-white' : 'bg-white text-slate-600'}`}>{l}</button>
+                  className={`px-3 py-1.5 text-[11.5px] font-bold transition ${area === v ? 'bg-emerald-600 text-white' : 'bg-white text-slate-600'}`}>{name}<span className="ml-1">{amount}</span></button>
               ))}
             </span>
           </div>
