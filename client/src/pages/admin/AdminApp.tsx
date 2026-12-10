@@ -9,6 +9,7 @@ import { useLang } from '../../i18n';
 import { useAuth } from '../../lib/store';
 import { Logo } from '../../components/ui';
 import Overview from './Overview';
+import AdminBell from './AdminBell';
 import Products from './Products';
 import Categories from './Categories';
 import Orders from './Orders';
@@ -80,6 +81,7 @@ export default function AdminApp() {
           <span className="hidden rounded-md bg-brand-500/20 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-widest text-brand-300 sm:block">Admin</span>
           <div className="ml-auto flex items-center gap-2 text-[12px]">
             <span className="hidden items-center gap-1.5 text-emerald-100/70 sm:flex"><ShieldCheck size={13} className="text-emerald-400" /> {user?.email}</span>
+            <AdminBell />
             <Link to="/" className="rounded-lg bg-white/10 px-2.5 py-1.5 font-bold hover:bg-white/20">{lang === 'bn' ? 'সাইটে দেখুন' : 'View site'} →</Link>
           </div>
         </div>

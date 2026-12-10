@@ -443,6 +443,8 @@ export const dict: Record<string, Entry> = {
   'a.suppliers': { en: 'Suppliers', bn: 'সাপ্লায়ার' },
   'a.merchants': { en: 'Affiliate Merchants', bn: 'অ্যাফিলিয়েট মার্চেন্ট' },
   'a.orders': { en: 'Orders', bn: 'অর্ডার' },
+  'a.newOrders': { en: 'New orders', bn: 'নতুন অর্ডার' },
+  'a.noNotifications': { en: 'No notifications yet.', bn: 'এখনো কোনো নোটিফিকেশন নেই।' },
   'a.clicks': { en: 'Click Tracking', bn: 'ক্লিক ট্র্যাকিং' },
   'a.cashback': { en: 'Cashback Management', bn: 'ক্যাশব্যাক ম্যানেজমেন্ট' },
   'a.referrals': { en: 'Referral Management', bn: 'রেফারেল ম্যানেজমেন্ট' },

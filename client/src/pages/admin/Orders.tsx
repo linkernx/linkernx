@@ -9,10 +9,21 @@ import { useFetch } from '../../lib/useFetch';
 
 const STATUSES = ['pending_payment', 'payment_verification', 'confirmed', 'processing', 'shipped', 'delivered', 'returned', 'cancelled'];
 
+/* Supplier label for the order-item link: the suppliers-table name when
+   set, otherwise derived from the supplier URL domain (ShopBase / Mamun).
+   Admin-only — the customer order view never receives supplier_url. */
+function supplierLabel(it: any, lang: string): string | null {
+  const name = it.supplier_name
+    || (/shopbasebd\.com/i.test(it.supplier_url || '') ? 'ShopBase'
+      : /mamunshopbd\.com/i.test(it.supplier_url || '') ? 'Mamun' : null);
+  if (!name) return null;
+  return lang === 'bn' ? `${name}-এ খুলুন ↗` : `Open on ${name} ↗`;
+}
+
 export default function Orders() {
   const { t, lang, fmt } = useLang();
   const { push } = useToast();
-  const [sp] = useSearchParams();
+  const [sp, setSp] = useSearchParams();
   const [q, setQ] = useState(sp.get('q') || '');
   const [status, setStatus] = useState('');
   const { data: listData, error: listError, loading: listLoading, reload: reloadList } = useFetch<any[]>(`/api/admin/orders?${new URLSearchParams({ ...(q ? { q } : {}), ...(status ? { status } : {}) })}`, [q, status]);
@@ -30,6 +41,26 @@ export default function Orders() {
   const open = async (o: any) => {
     const d = await api.get(`/api/admin/orders/${o.id}`);
     setDetail(d); setNote(d.admin_note || ''); setSupId(String(d.supplier_id || '')); setSupRef(d.supplier_order_ref || ''); setNewStatus(d.status);
+  };
+  /* Deep link from an order notification (?order=<id>): open that order's
+     detail automatically so the admin lands on the order, not just the list. */
+  const orderParam = sp.get('order');
+  useEffect(() => {
+    if (!orderParam) return;
+    let alive = true;
+    api.get(`/api/admin/orders/${orderParam}`).then((d: any) => {
+      if (!alive) return;
+      setDetail(d); setNote(d.admin_note || ''); setSupId(String(d.supplier_id || '')); setSupRef(d.supplier_order_ref || ''); setNewStatus(d.status);
+    }).catch(() => {});
+    return () => { alive = false; };
+  }, [orderParam]);
+  const closeDetail = () => {
+    setDetail(null);
+    if (sp.get('order')) {
+      const next = new URLSearchParams(sp);
+      next.delete('order');
+      setSp(next, { replace: true });
+    }
   };
   const refresh = async () => { await load(); if (detail) { const d = await api.get(`/api/admin/orders/${detail.id}`); setDetail(d); setNewStatus(d.status); } };
 
@@ -82,7 +113,7 @@ export default function Orders() {
         </div>
       )}
 
-      <Modal open={!!detail} onClose={() => setDetail(null)} title={detail ? `Order ${detail.code}` : ''} wide>
+      <Modal open={!!detail} onClose={closeDetail} title={detail ? `Order ${detail.code}` : ''} wide>
         {detail && (
           <div className="space-y-4">
             <div className="flex flex-wrap items-center gap-2">
@@ -106,7 +137,7 @@ export default function Orders() {
                       <td className="text-[11.5px]">{lang === 'bn' ? it.name_bn : it.name_en}{it.variant && <span className="block text-[10px] text-slate-400">{Object.entries(JSON.parse(it.variant || '{}')).map(([k, v]) => `${k}: ${v}`).join(', ')}</span>}
                         {it.supplier_url && (
                           <a href={it.supplier_url} target="_blank" rel="noreferrer" className="mt-1 inline-flex items-center gap-1 rounded-lg bg-sky-50 px-2 py-1 text-[10.5px] font-bold text-sky-700 hover:bg-sky-100">
-                            {lang === 'bn' ? 'সাপ্লায়ারের পেজ খুলুন ↗' : 'Open supplier page ↗'}
+                            {supplierLabel(it, lang) || (lang === 'bn' ? 'সাপ্লায়ারের পেজ খুলুন ↗' : 'Open supplier page ↗')}
                           </a>
                         )}
                       </td>
@@ -160,7 +191,7 @@ export default function Orders() {
               </div>
             </div>
             <div className="flex justify-end gap-2">
-              <button onClick={() => setDetail(null)} className="rounded-xl border border-slate-200 px-4 py-2 text-[12px] font-bold text-slate-500">{t('c.close')}</button>
+              <button onClick={closeDetail} className="rounded-xl border border-slate-200 px-4 py-2 text-[12px] font-bold text-slate-500">{t('c.close')}</button>
               <button onClick={update} className="rounded-xl bg-forest-900 px-5 py-2 text-[12px] font-bold text-white">{t('c.save')}</button>
             </div>
             {detail.wallet && (

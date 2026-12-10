@@ -680,6 +680,17 @@ app.post('/api/auth/reset-password', (req, res) => {
 /* ================================================================== */
 /* CUSTOMER — CHECKOUT & ORDERS                                        */
 /* ================================================================== */
+/* ADMIN ORDER NOTIFICATIONS (2026-12-10, Huzaif) — every new order also
+   notifies every admin user, so the admin-panel bell shows which order
+   came in and who placed it. Reuses the customer notifications table
+   (one row per admin); the bell reads them via /api/notifications. */
+function notifyAdmins(title_en, title_bn, body_en, body_bn, link) {
+  try {
+    const admins = db.prepare("SELECT id FROM users WHERE role = 'admin'").all();
+    for (const a of admins) notify(a.id, title_en, title_bn, body_en, body_bn, link);
+  } catch (e) { console.error('notifyAdmins error', e.message); }
+}
+
 app.post('/api/checkout', requireUser, (req, res) => {
   const { items, ship, pay_method, trx_id, pay_number, customer_note, voucher_code } = req.body || {};
   if (!Array.isArray(items) || !items.length) return res.status(400).json({ error: 'Your cart is empty' });
@@ -740,6 +751,10 @@ app.post('/api/checkout', requireUser, (req, res) => {
     notify(req.user.id, 'Order received', 'অর্ডার গৃহীত',
       `Order ${code} has been created${pay_method !== 'cod' ? ' and is awaiting payment verification' : ''}.`,
       `অর্ডার ${code} তৈরি হয়েছে${pay_method !== 'cod' ? ' এবং পেমেন্ট যাচাইয়ের অপেক্ষায় আছে' : ''}।`, `/dashboard/orders/${code}`);
+    notifyAdmins(`New order ${code}`, `নতুন অর্ডার ${code}`,
+      `${ship.name} ordered ${resolved.length} item${resolved.length > 1 ? 's' : ''} — total ৳${total}.`,
+      `${ship.name} ${resolved.length}টি পণ্য অর্ডার করেছেন — মোট ৳${total}।`,
+      `/admin/orders?order=${o.lastInsertRowid}`);
     return { code, id: o.lastInsertRowid };
   });
   const result = place();
@@ -950,6 +965,10 @@ function createOrderFromBookRequest(r, actorUser, ship, pay_method, trx_id, pay_
     notify(fresh.user_id, 'Book order placed', 'বইয়ের অর্ডার হয়েছে',
       `Order ${code} for "${fresh.title}" has been created${pay_method !== 'cod' ? ' and is awaiting payment verification' : ''}.`,
       `“${fresh.title}” বইয়ের অর্ডার ${code} তৈরি হয়েছে${pay_method !== 'cod' ? ' এবং পেমেন্ট যাচাইয়ের অপেক্ষায় আছে' : ''}।`, `/dashboard/orders/${code}`);
+    notifyAdmins(`New book order ${code}`, `নতুন বইয়ের অর্ডার ${code}`,
+      `${ship.name} ordered "${fresh.title}" — total ৳${total}.`,
+      `${ship.name} “${fresh.title}” বইটি অর্ডার করেছেন — মোট ৳${total}।`,
+      `/admin/orders?order=${o.lastInsertRowid}`);
     return { code, status };
   });
   return run();
@@ -1313,7 +1332,8 @@ app.get('/api/admin/orders', requireAdmin, (req, res) => {
 app.get('/api/admin/orders/:id', requireAdmin, (req, res) => {
   const o = db.prepare('SELECT o.*, u.full_name, u.email, u.mobile FROM orders o JOIN users u ON u.id=o.user_id WHERE o.id=?').get(num(req.params.id));
   if (!o) return res.status(404).json({ error: 'Not found' });
-  o.items = db.prepare('SELECT oi.*, p.supplier_cost, p.slug, p.supplier_url FROM order_items oi JOIN products p ON p.id=oi.product_id WHERE oi.order_id=?').all(o.id);
+  o.items = db.prepare(`SELECT oi.*, p.supplier_cost, p.slug, p.supplier_url, s.name AS supplier_name
+    FROM order_items oi JOIN products p ON p.id=oi.product_id LEFT JOIN suppliers s ON s.id = p.supplier_id WHERE oi.order_id=?`).all(o.id);
   o.payments = db.prepare('SELECT * FROM payments WHERE order_id=?').all(o.id);
   o.wallet = db.prepare("SELECT amount,status FROM wallet_transactions WHERE source_type='direct' AND source_id=? AND user_id=?").get(o.id, o.user_id) || null;
   res.json(o);
