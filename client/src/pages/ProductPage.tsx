@@ -510,14 +510,10 @@ export default function ProductPage() {
         </div>
       )}
 
-      {/* reviews — honest empty state, never fake reviews */}
-      <div className="mt-8">
-        <ReviewsSection reviews={[]} />
-      </div>
-
       {/* ── Order box: the ONLY place to buy on this page. It sits after the
-          photo, price, size chart, description, estimator and reviews, so
-          the customer reads everything first, confirms, and then orders. ── */}
+          photo, price, size chart, description and estimator, and ABOVE the
+          reviews, so the customer reads the key details first, confirms,
+          and then orders. ── */}
       {isDirect && (
         <div className="mt-8 overflow-hidden rounded-[1.5rem] bg-white shadow-card ring-1 ring-slate-100">
           <div className="h-1.5 bg-gradient-to-r from-forest-950 via-emerald-600 to-amber-400" />
@@ -608,6 +604,11 @@ export default function ProductPage() {
           </div>
         </div>
       )}
+
+      {/* reviews — honest empty state, never fake reviews */}
+      <div className="mt-8">
+        <ReviewsSection reviews={[]} />
+      </div>
 
       {related.length > 0 && (
         <div className="mt-8">
