@@ -25,7 +25,7 @@ const mailer = (process.env.SMTP_USER && process.env.SMTP_PASS) ? nodemailer.cre
   host: 'smtp.gmail.com', port: 465, secure: true,
   auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS }
 }) : null;
-const SITE_URL = (process.env.PUBLIC_URL || 'https://ribhlife.onrender.com').replace(/\/$/, '');
+const SITE_URL = (process.env.PUBLIC_URL || 'https://ribhlife.com').replace(/\/$/, '');
 
 const app = express();
 app.disable('x-powered-by');
@@ -1854,7 +1854,7 @@ if (fs.existsSync(CLIENT_DIST)) {
 
   function renderShell(req, res, og) {
     if (!indexHtml) return res.status(500).send('Client build missing');
-    const origin = siteOrigin(req);
+    const origin = SITE_URL;
     const tags = [
       `<meta property="og:type" content="${esc(og.type || 'website')}" />`,
       `<meta property="og:site_name" content="RibhLife" />`,
@@ -1874,6 +1874,8 @@ if (fs.existsSync(CLIENT_DIST)) {
     // swap the default <title> out and inject our tags before </head>
     const html = indexHtml
       .replace(/<title>[\s\S]*?<\/title>/, '')
+      .replace(/<link rel="canonical"[^>]*>\s*/g, '')
+      .replace(/<meta (?:property="og:[^"]*"|name="twitter:[^"]*")[^>]*>\s*/g, '')
       .replace('</head>', `    ${tags}\n  </head>`);
     res.setHeader('Content-Type', 'text/html; charset=utf-8');
     res.send(html);

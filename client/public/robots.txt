@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 Disallow: /admin/
-Sitemap: https://ribhlife.onrender.com/sitemap.xml
+Sitemap: https://ribhlife.com/sitemap.xml
