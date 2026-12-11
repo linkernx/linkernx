@@ -18,19 +18,77 @@ const CLIENT_DIST = path.join(__dirname, '..', '..', 'client', 'dist');
 const PORT = process.env.PORT || 3001;
 
 /* Email sending (2026-12-11): Render free services cannot use outbound
-   SMTP ports (465/587 time out — verified live, forgot-password hung
-   2 minutes then email_failed), so prefer the Resend HTTPS API when
-   RESEND_API_KEY is set. Gmail SMTP (SMTP_USER + SMTP_PASS app
-   password) remains as fallback with short timeouts so it fails fast.
-   Null when neither is configured — forgot-password answers 503 and
-   the login page falls back to the admin-reset note. */
+   SMTP ports (465/587 time out — verified live), and Huzaif wants mail
+   sent from the website's own Gmail, not a third-party service. So
+   prefer the Gmail API over HTTPS when GMAIL_CLIENT_ID +
+   GMAIL_CLIENT_SECRET + GMAIL_REFRESH_TOKEN are set (OAuth for
+   ribhlife@gmail.com, scope gmail.send; sender override GMAIL_SENDER).
+   Resend HTTPS API and Gmail SMTP remain fallbacks with short
+   timeouts so failures are fast. Null when nothing is configured —
+   forgot-password answers 503 and the login page falls back to the
+   admin-reset note. */
+const gmailConfigured = !!(process.env.GMAIL_CLIENT_ID && process.env.GMAIL_CLIENT_SECRET && process.env.GMAIL_REFRESH_TOKEN);
+let gmailToken = null; // { value, expiresAt }
+async function gmailAccessToken() {
+  if (gmailToken && gmailToken.expiresAt > Date.now() + 60000) return gmailToken.value;
+  const r = await fetch('https://oauth2.googleapis.com/token', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({
+      client_id: process.env.GMAIL_CLIENT_ID,
+      client_secret: process.env.GMAIL_CLIENT_SECRET,
+      refresh_token: process.env.GMAIL_REFRESH_TOKEN,
+      grant_type: 'refresh_token'
+    }),
+    signal: AbortSignal.timeout(15000)
+  });
+  if (!r.ok) throw new Error(`gmail_token_${r.status}`);
+  const j = await r.json();
+  gmailToken = { value: j.access_token, expiresAt: Date.now() + (j.expires_in || 3600) * 1000 };
+  return gmailToken.value;
+}
+async function sendViaGmailApi({ to, subject, text, html }) {
+  const sender = process.env.GMAIL_SENDER || 'ribhlife@gmail.com';
+  const boundary = 'ribhlife_' + crypto.randomBytes(8).toString('hex');
+  const encSubject = `=?UTF-8?B?${Buffer.from(subject, 'utf8').toString('base64')}?=`;
+  const parts = [
+    `From: RibhLife <${sender}>`,
+    `To: ${to}`,
+    `Subject: ${encSubject}`,
+    'MIME-Version: 1.0',
+    `Content-Type: multipart/alternative; boundary="${boundary}"`,
+    '',
+    `--${boundary}`,
+    'Content-Type: text/plain; charset="UTF-8"',
+    'Content-Transfer-Encoding: base64',
+    '',
+    Buffer.from(text || '', 'utf8').toString('base64'),
+    `--${boundary}`,
+    'Content-Type: text/html; charset="UTF-8"',
+    'Content-Transfer-Encoding: base64',
+    '',
+    Buffer.from(html || text || '', 'utf8').toString('base64'),
+    `--${boundary}--`
+  ];
+  const raw = Buffer.from(parts.join('\r\n'), 'utf8').toString('base64url');
+  const token = await gmailAccessToken();
+  const r = await fetch('https://gmail.googleapis.com/gmail/v1/users/me/messages/send', {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ raw }),
+    signal: AbortSignal.timeout(15000)
+  });
+  if (!r.ok) throw new Error(`gmail_send_${r.status}`);
+  return r.json();
+}
 const smtpMailer = (process.env.SMTP_USER && process.env.SMTP_PASS) ? nodemailer.createTransport({
   host: 'smtp.gmail.com', port: 465, secure: true,
   connectionTimeout: 10000, greetingTimeout: 10000, socketTimeout: 15000,
   auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS }
 }) : null;
-const mailer = (process.env.RESEND_API_KEY || smtpMailer) ? {
+const mailer = (gmailConfigured || process.env.RESEND_API_KEY || smtpMailer) ? {
   async sendMail({ to, subject, text, html }) {
+    if (gmailConfigured) return sendViaGmailApi({ to, subject, text, html });
     if (process.env.RESEND_API_KEY) {
       const r = await fetch('https://api.resend.com/emails', {
         method: 'POST',
