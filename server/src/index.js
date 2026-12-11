@@ -17,14 +17,33 @@ const UPLOAD_DIR = path.join(__dirname, '..', 'uploads');
 const CLIENT_DIST = path.join(__dirname, '..', '..', 'client', 'dist');
 const PORT = process.env.PORT || 3001;
 
-/* Email sending via Gmail SMTP (2026-12-08): configured with the
-   SMTP_USER + SMTP_PASS (Gmail app password) env vars. Null when
-   unconfigured — the forgot-password endpoint then answers 503 and the
-   login page falls back to the WhatsApp/admin-reset note. */
-const mailer = (process.env.SMTP_USER && process.env.SMTP_PASS) ? nodemailer.createTransport({
+/* Email sending (2026-12-11): Render free services cannot use outbound
+   SMTP ports (465/587 time out — verified live, forgot-password hung
+   2 minutes then email_failed), so prefer the Resend HTTPS API when
+   RESEND_API_KEY is set. Gmail SMTP (SMTP_USER + SMTP_PASS app
+   password) remains as fallback with short timeouts so it fails fast.
+   Null when neither is configured — forgot-password answers 503 and
+   the login page falls back to the admin-reset note. */
+const smtpMailer = (process.env.SMTP_USER && process.env.SMTP_PASS) ? nodemailer.createTransport({
   host: 'smtp.gmail.com', port: 465, secure: true,
+  connectionTimeout: 10000, greetingTimeout: 10000, socketTimeout: 15000,
   auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS }
 }) : null;
+const mailer = (process.env.RESEND_API_KEY || smtpMailer) ? {
+  async sendMail({ to, subject, text, html }) {
+    if (process.env.RESEND_API_KEY) {
+      const r = await fetch('https://api.resend.com/emails', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ from: process.env.MAIL_FROM || 'RibhLife <noreply@ribhlife.com>', to: [to], subject, text, html }),
+        signal: AbortSignal.timeout(15000)
+      });
+      if (!r.ok) throw new Error(`resend_${r.status}`);
+      return r.json();
+    }
+    return smtpMailer.sendMail({ from: `"RibhLife" <${process.env.SMTP_USER}>`, to, subject, text, html });
+  }
+} : null;
 const SITE_URL = (process.env.PUBLIC_URL || 'https://ribhlife.com').replace(/\/$/, '');
 
 const app = express();
