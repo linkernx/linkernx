@@ -81,8 +81,9 @@ async function sendViaGmailApi({ to, subject, text, html }) {
   if (!r.ok) throw new Error(`gmail_send_${r.status}`);
   return r.json();
 }
+const smtpPort = Number(process.env.SMTP_PORT || 465);
 const smtpMailer = (process.env.SMTP_USER && process.env.SMTP_PASS) ? nodemailer.createTransport({
-  host: 'smtp.gmail.com', port: 465, secure: true,
+  host: process.env.SMTP_HOST || 'smtp.gmail.com', port: smtpPort, secure: smtpPort === 465,
   connectionTimeout: 10000, greetingTimeout: 10000, socketTimeout: 15000,
   auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS }
 }) : null;
