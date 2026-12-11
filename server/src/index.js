@@ -48,11 +48,15 @@ async function gmailAccessToken() {
   return gmailToken.value;
 }
 async function sendViaGmailApi({ to, subject, text, html }) {
-  const sender = process.env.GMAIL_SENDER || 'ribhlife@gmail.com';
+  // GMAIL_SENDER may be "RibhLife <addr>" or a bare address; extract the
+  // bare address so the From header is well-formed (a nested
+  // "RibhLife <RibhLife <addr>>" made Gmail fall back to the account name).
+  const senderRaw = process.env.GMAIL_SENDER || 'ribhlife@gmail.com';
+  const sender = (senderRaw.match(/<([^>]+)>/)?.[1] || senderRaw).trim();
   const boundary = 'ribhlife_' + crypto.randomBytes(8).toString('hex');
   const encSubject = `=?UTF-8?B?${Buffer.from(subject, 'utf8').toString('base64')}?=`;
   const parts = [
-    `From: RibhLife <${sender}>`,
+    `From: "RibhLife" <${sender}>`,
     `To: ${to}`,
     `Subject: ${encSubject}`,
     'MIME-Version: 1.0',
