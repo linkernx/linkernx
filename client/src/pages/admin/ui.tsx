@@ -1,6 +1,7 @@
 import React from 'react';
 import { AlertTriangle, RefreshCw, WifiOff } from 'lucide-react';
 import { useLang } from '../../i18n';
+import { Link } from 'react-router-dom';
 
 export function AdminHead({ title, sub, actions }: { title: string; sub?: string; actions?: React.ReactNode }) {
   return (
@@ -14,7 +15,7 @@ export function AdminHead({ title, sub, actions }: { title: string; sub?: string
   );
 }
 
-export function KPI({ label, value, sub, tone = 'default' }: { label: string; value: string | number; sub?: string; tone?: 'default' | 'green' | 'amber' | 'red' | 'blue' }) {
+export function KPI({ label, value, sub, tone = 'default', to }: { label: string; value: any; sub?: string; tone?: 'default' | 'green' | 'amber' | 'red' | 'blue'; to?: string }) {
   const tones = {
     default: 'bg-white text-slate-800 border-slate-100',
     green: 'bg-emerald-50 text-emerald-900 border-emerald-100',
@@ -22,13 +23,14 @@ export function KPI({ label, value, sub, tone = 'default' }: { label: string; va
     red: 'bg-red-50 text-red-900 border-red-100',
     blue: 'bg-sky-50 text-sky-900 border-sky-100'
   };
-  return (
-    <div className={`rounded-2xl border p-3.5 shadow-card ${tones[tone]}`}>
+  const inner = (<>
       <p className="text-[17px] font-extrabold leading-tight">{value}</p>
       <p className="mt-0.5 text-[10px] font-bold uppercase tracking-wide opacity-60">{label}</p>
       {sub && <p className="mt-0.5 text-[10px] opacity-50">{sub}</p>}
-    </div>
-  );
+    </>);
+  const cls = `block rounded-2xl border p-3.5 shadow-card ${tones[tone]}`;
+  return to ? <Link to={to} aria-label={label} className={`${cls} cursor-pointer transition hover:shadow-md active:scale-[.98]`}>{inner}</Link>
+            : <div className={cls}>{inner}</div>;
 }
 
 export function PrivateField({ children, label }: { children: React.ReactNode; label: string }) {

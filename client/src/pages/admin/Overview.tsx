@@ -44,22 +44,22 @@ export default function Overview() {
       ) : (
         <>
           <div className="mb-4 grid grid-cols-2 gap-2.5 md:grid-cols-3 xl:grid-cols-4">
-            <KPI label={t('a.revenue')} value={<Money n={d.revenue.direct_delivered_revenue} /> as any} sub={`${d.revenue.direct_orders_delivered} ${t('c.delivered').toLowerCase()}`} tone="green" />
-            <KPI label={t('a.supplierCost')} value={<Money n={d.revenue.supplier_cost_delivered} /> as any} tone="amber" />
-            <KPI label={t('a.profit')} value={<Money n={d.revenue.direct_gross_profit} /> as any} tone="green" />
-            <KPI label={t('a.affCommission')} value={<Money n={d.revenue.affiliate_confirmed_commission} /> as any} tone="blue" />
-            <KPI label={t('a.affCashback')} value={<Money n={d.revenue.affiliate_customer_cashback} /> as any} />
-            <KPI label={t('a.cashbackLiability')} value={<Money n={d.revenue.cashback_pending_liability + d.revenue.cashback_confirmed_liability} /> as any} sub={`${lang === 'bn' ? 'পেন্ডিং' : 'pending'} ${Math.round(d.revenue.cashback_pending_liability)}`} tone="amber" />
-            <KPI label={t('a.referralLiability')} value={<Money n={d.revenue.referral_pending} /> as any} tone="amber" />
-            <KPI label={t('a.withdrawalsPaid')} value={<Money n={d.revenue.withdrawals_paid} /> as any} />
+            <KPI label={t('a.revenue')} to="/admin/orders" value={<Money n={d.revenue.direct_delivered_revenue} /> as any} sub={`${d.revenue.direct_orders_delivered} ${t('c.delivered').toLowerCase()}`} tone="green" />
+            <KPI label={t('a.supplierCost')} to="/admin/orders" value={<Money n={d.revenue.supplier_cost_delivered} /> as any} tone="amber" />
+            <KPI label={t('a.profit')} to="/admin/orders" value={<Money n={d.revenue.direct_gross_profit} /> as any} tone="green" />
+            <KPI label={t('a.affCommission')} to="/admin/cashback" value={<Money n={d.revenue.affiliate_confirmed_commission} /> as any} tone="blue" />
+            <KPI label={t('a.affCashback')} to="/admin/cashback" value={<Money n={d.revenue.affiliate_customer_cashback} /> as any} />
+            <KPI label={t('a.cashbackLiability')} to="/admin/cashback" value={<Money n={d.revenue.cashback_pending_liability + d.revenue.cashback_confirmed_liability} /> as any} sub={`${lang === 'bn' ? 'পেন্ডিং' : 'pending'} ${Math.round(d.revenue.cashback_pending_liability)}`} tone="amber" />
+            <KPI label={t('a.referralLiability')} to="/admin/cashback" value={<Money n={d.revenue.referral_pending} /> as any} tone="amber" />
+            <KPI label={t('a.withdrawalsPaid')} to="/admin/withdrawals" value={<Money n={d.revenue.withdrawals_paid} /> as any} />
           </div>
           <div className="mb-4 grid grid-cols-3 gap-2.5 md:grid-cols-6">
-            <KPI label={t('a.totalOrders')} value={d.revenue.total_orders} />
-            <KPI label={t('a.customers2')} value={d.counts.customers} />
-            <KPI label={t('a.activeProducts')} value={d.counts.products} />
-            <KPI label={t('a.clicksToday')} value={d.counts.affiliate_clicks_today} tone="blue" />
-            <KPI label={t('a.pendingSubs')} value={d.counts.pending_submissions} tone="amber" />
-            <KPI label={t('a.pendingWithdrawals')} value={d.counts.pending_withdrawals} tone="amber" />
+            <KPI label={t('a.totalOrders')} to="/admin/orders" value={d.revenue.total_orders} />
+            <KPI label={t('a.customers2')} to="/admin/customers" value={d.counts.customers} />
+            <KPI label={t('a.activeProducts')} to="/admin/products" value={d.counts.products} />
+            <KPI label={t('a.clicksToday')} to="/admin/cashback" value={d.counts.affiliate_clicks_today} tone="blue" />
+            <KPI label={t('a.pendingSubs')} to="/admin/cashback" value={d.counts.pending_submissions} tone="amber" />
+            <KPI label={t('a.pendingWithdrawals')} to="/admin/withdrawals" value={d.counts.pending_withdrawals} tone="amber" />
           </div>
 
           <div className="grid min-w-0 gap-4 xl:grid-cols-2">
