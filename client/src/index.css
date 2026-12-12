@@ -47,3 +47,25 @@
 .anim-in { animation: fadeUp .35s ease both; }
 @keyframes marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
 .marquee { animation: marquee 22s linear infinite; }
+
+/* --- Brand-style motion (Daraz/Amazon-like, CSS-only, GPU-friendly) --- */
+@keyframes heroIn { from { opacity:0; transform:scale(1.04);} to {opacity:1; transform:scale(1);} }
+.hero-in { animation: heroIn .7s cubic-bezier(.22,1,.36,1) both; }
+@keyframes kenburns { from{transform:scale(1)} to{transform:scale(1.06)} }
+.kenburns { animation: kenburns 7s ease-out both; }
+@keyframes cardIn { from{opacity:0; transform:translateY(14px) scale(.98);} to{opacity:1; transform:none;} }
+.card-in { animation: cardIn .45s cubic-bezier(.22,1,.36,1) both; animation-delay: calc(var(--i,0)*45ms); }
+.reveal { opacity:0; transform:translateY(18px); transition:opacity .55s ease, transform .55s cubic-bezier(.22,1,.36,1); }
+.reveal.is-in { opacity:1; transform:none; }
+@keyframes shimmer { from{background-position:200% 0} to{background-position:-200% 0} }
+.skeleton { background:linear-gradient(100deg,#eef2f2 40%,#f8fafa 50%,#eef2f2 60%); background-size:200% 100%; animation:shimmer 1.4s linear infinite; }
+@keyframes pop { 0%{transform:scale(1)} 40%{transform:scale(1.25)} 100%{transform:scale(1)} }
+.pop { animation:pop .3s ease; }
+.btn-press { transition:transform .12s ease, filter .15s ease; }
+.btn-press:hover{filter:brightness(1.07)} .btn-press:active{transform:scale(.96)}
+@keyframes floaty { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-4px)} }
+.floaty{animation:floaty 3s ease-in-out infinite}
+@media (prefers-reduced-motion: reduce){
+  .hero-in,.kenburns,.card-in,.skeleton,.pop,.floaty,.marquee,.anim-in{animation:none!important}
+  .reveal{opacity:1;transform:none;transition:none}
+}

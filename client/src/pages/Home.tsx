@@ -15,7 +15,7 @@ import TrustSupport from '../components/TrustSupport';
 import LimitedDrops from '../components/LimitedDrops';
 import ReviewsSection, { CustomerReview } from '../components/ReviewsSection';
 import FaqSection from '../components/FaqSection';
-import { EmptyState, SectionHead, Spinner, ImageWithFallback } from '../components/ui';
+import { EmptyState, Reveal, SectionHead, Spinner, ImageWithFallback } from '../components/ui';
 import { getRecent } from '../lib/store';
 import { isBookProduct } from './Books';
 
@@ -36,14 +36,14 @@ function HomeSkeleton() {
   return (
     <div className="pb-4" aria-busy="true">
       <section className="container-app mt-4">
-        <div className="-mx-3 h-[180px] animate-pulse bg-slate-100 sm:mx-0 sm:h-[280px] sm:rounded-3xl" />
+        <div className="-mx-3 h-[180px] skeleton sm:mx-0 sm:h-[280px] sm:rounded-3xl" />
       </section>
       <section className="container-app mt-8">
         <div className="mb-4 h-6 w-44 animate-pulse rounded-lg bg-slate-100" />
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
           {Array.from({ length: 8 }).map((_, i) => (
             <div key={i} className="overflow-hidden rounded-2xl border border-slate-100 bg-white">
-              <div className="aspect-square animate-pulse bg-slate-100" />
+              <div className="aspect-square skeleton" />
               <div className="space-y-2 p-3">
                 <div className="h-3 w-3/4 animate-pulse rounded bg-slate-100" />
                 <div className="h-3 w-1/3 animate-pulse rounded bg-slate-100" />
@@ -106,7 +106,7 @@ function HeroCarousel({ banners }: { banners: Banner[] }) {
             <img
               src={b.image}
               alt={pick(b, 'title') || 'RibhLife offer'}
-              className="block h-auto w-full object-cover"
+              key={b.id} className="hero-in kenburns block h-auto w-full object-cover"
               fetchPriority="high"
             />
           </Link>
@@ -570,8 +570,8 @@ export default function Home() {
       </section>
       {hero && <HeroCarousel banners={hero.items as Banner[]} />}
       <CashbackStrip max={data?.maxCashbackPct || 16} />
-      {byKey['trust'] && <TrustStrip />}
-      {byKey['shortcuts'] && <Shortcuts />}
+      {byKey['trust'] && <Reveal><TrustStrip /></Reveal>}
+      {byKey['shortcuts'] && <Reveal><Shortcuts /></Reveal>}
       {byKey['vouchers'] && <VoucherRow vouchers={(byKey['vouchers']?.items || []) as unknown as Voucher[]} />}
 
       {dailyRail.length > 0 && (
@@ -660,7 +660,7 @@ export default function Home() {
 function HomeGrid({ items }: { items: Product[] }) {
   return (
     <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-      {items.map(p => <ProductCard key={p.id} p={p} />)}
+      {items.map((p,i) => <ProductCard key={p.id} p={p} index={i} />)}
     </div>
   );
 }

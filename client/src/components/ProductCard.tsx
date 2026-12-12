@@ -16,7 +16,7 @@ export interface Product {
   cashback_eligible?: string;
 }
 
-export default function ProductCard({ p, compact }: { p: Product; compact?: boolean }) {
+export default function ProductCard({ p, compact, index = 0 }: { p: Product; compact?: boolean; index?: number }) {
   const { t, pick, lang, fmt } = useLang();
   const cart = useCart();
   const wish = useWishlist();
@@ -43,7 +43,7 @@ export default function ProductCard({ p, compact }: { p: Product; compact?: bool
   };
 
   return (
-    <div className="group relative flex h-full flex-col overflow-hidden rounded-2xl border border-slate-200/70 bg-white shadow-card transition hover:-translate-y-0.5 hover:shadow-lift">
+    <div style={{['--i' as any]: Math.min(index,11)}} className="card-in group relative flex h-full flex-col overflow-hidden rounded-2xl border border-slate-200/70 bg-white shadow-card transition hover:-translate-y-0.5 hover:shadow-lift">
       <Link to={`/product/${p.slug}`} className="relative block aspect-square overflow-hidden bg-slate-50">
         <ImageWithFallback src={img} alt={pick(p, 'name')} className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.04]" />
         <div className="absolute left-2 top-2 flex flex-col gap-1">
@@ -99,14 +99,14 @@ export default function ProductCard({ p, compact }: { p: Product; compact?: bool
           <button
             onClick={addCart}
             disabled={out}
-            className="mt-1.5 flex w-full items-center justify-center gap-1.5 rounded-xl bg-forest-900 py-2 text-[12px] font-bold text-white transition hover:bg-forest-800 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-400"
+            className="mt-1.5 flex w-full items-center justify-center gap-1.5 btn-press rounded-xl bg-forest-900 py-2 text-[12px] font-bold text-white transition hover:bg-forest-800 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-400"
           >
             <ShoppingCart size={13} /> {out ? t('c.outStock') : t('c.addToCart')}
           </button>
         ) : (
           <Link
             to={`/product/${p.slug}`}
-            className="mt-1.5 flex w-full items-center justify-center gap-1.5 rounded-xl bg-accent-500 py-2 text-[12px] font-bold text-white transition hover:bg-accent-600"
+            className="mt-1.5 flex w-full items-center justify-center gap-1.5 btn-press rounded-xl bg-accent-500 py-2 text-[12px] font-bold text-white transition hover:bg-accent-600"
           >
             <ExternalLink size={13} /> {t('c.shopAtPartner')}
           </Link>
@@ -122,7 +122,7 @@ export function ProductGrid({ products, cols = 4 }: { products: Product[]; cols?
     : 'grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4';
   return (
     <div className={cls}>
-      {products.map(p => <ProductCard key={p.id} p={p} />)}
+      {products.map((p,i) => <ProductCard key={p.id} p={p} index={i} />)}
     </div>
   );
 }

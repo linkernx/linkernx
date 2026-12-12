@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { X, ShieldCheck, Store, ExternalLink, SearchX } from 'lucide-react';
 import { useLang } from '../i18n';
@@ -217,4 +217,12 @@ export function ImageWithFallback({ src, alt, className }: { src: string; alt: s
     );
   }
   return <img src={src} alt={alt} loading="lazy" className={className} onError={() => setErr(true)} />;
+}
+
+export function Reveal({children,className=''}:{children:React.ReactNode;className?:string}){
+  const ref=useRef<HTMLDivElement>(null); const [inn,setIn]=useState(false);
+  useEffect(()=>{const el=ref.current; if(!el) return;
+    const io=new IntersectionObserver(e=>{if(e[0].isIntersecting){setIn(true);io.disconnect();}},{threshold:.12});
+    io.observe(el); return ()=>io.disconnect();},[]);
+  return <div ref={ref} className={`reveal ${inn?'is-in':''} ${className}`}>{children}</div>;
 }
