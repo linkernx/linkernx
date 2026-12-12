@@ -114,3 +114,25 @@
   .hero-parallax { transform: none; }
   .tilt-card { transition: none; }
 }
+
+/* Premium v2: page/nav/micro/detail */
+html{scroll-behavior:smooth}
+@keyframes pageIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.page-in{animation:pageIn .55s cubic-bezier(.22,1,.36,1) both}
+header{transition:box-shadow .4s ease,background .4s ease}
+header:hover{box-shadow:0 10px 30px -18px rgba(6,60,42,.35)}
+button,a{transition:transform .25s cubic-bezier(.22,1,.36,1),box-shadow .3s ease,background-color .25s ease,color .25s ease,opacity .25s ease}
+button:active{transform:scale(.96)}
+.card{transition:transform .5s cubic-bezier(.22,1,.36,1),box-shadow .5s ease}
+@media(hover:hover){.card:hover{transform:translateY(-4px);box-shadow:0 20px 40px -20px rgba(6,60,42,.35)}}
+img{transition:transform .8s cubic-bezier(.22,1,.36,1),opacity .5s ease}
+.input:focus{transform:translateY(-1px);box-shadow:0 10px 24px -14px rgba(13,148,136,.5)}
+@keyframes badgePop{0%{transform:scale(.6);opacity:0}70%{transform:scale(1.12)}100%{transform:scale(1);opacity:1}}
+.chip{animation:badgePop .5s cubic-bezier(.22,1,.36,1) both}
+@keyframes galleryIn{from{opacity:0;transform:scale(1.04)}to{opacity:1;transform:scale(1)}}
+.gallery-in{animation:galleryIn .7s cubic-bezier(.22,1,.36,1) both}
+details>summary{cursor:pointer;transition:color .25s ease}
+details[open]>*:not(summary){animation:fadeUp .45s cubic-bezier(.22,1,.36,1) both}
+@keyframes shimmer{from{background-position:-400px 0}to{background-position:400px 0}}
+.skeleton{background:linear-gradient(90deg,#e7ecea 25%,#f4f7f6 50%,#e7ecea 75%);background-size:800px 100%;animation:shimmer 1.4s infinite}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.page-in,.chip,.gallery-in,.skeleton{animation:none}button:active{transform:none}.card:hover{transform:none}}

@@ -87,7 +87,7 @@ export default function App() {
       <ScrollTop />
       {!isAdmin && <Header />}
       {!isAdmin && !isAuth && <DemoBanner />}
-      <main className="flex-1">
+      <main key={pathname} className="flex-1 page-in">
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/store" element={<Shop mode="direct" />} />
