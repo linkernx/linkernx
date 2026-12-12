@@ -611,7 +611,7 @@ export default function Home() {
         </section>
       )}
 
-      {flashRail.length > 0 && <Reveal blur><FlashSale items={flashRail} settings={site?.settings} /></Reveal>}
+      {flashRail.length > 0 && <FlashSale items={flashRail} settings={site?.settings} />}
 
       {featuredRail.length > 0 && (
         <section className="container-app mt-8">
@@ -690,10 +690,10 @@ export default function Home() {
 function HomeGrid({ items }: { items: Product[] }) {
   return (
     <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-      {items.map((p, i) => (
-        <Reveal key={p.id} delay={(i % 4) * 90} className="h-full">
+      {items.map(p => (
+        <div key={p.id} className="h-full">
           <ProductCard p={p} />
-        </Reveal>
+        </div>
       ))}
     </div>
   );

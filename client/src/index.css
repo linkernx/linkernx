@@ -98,21 +98,10 @@
   box-shadow: 0 10px 34px -14px rgba(6, 60, 42, .22), inset 0 1px 0 rgba(255,255,255,.9);
 }
 
-/* Product card 3D tilt + light sheen that follows the pointer. */
-.tilt-card {
-  transform-style: preserve-3d;
-  transition: box-shadow .55s cubic-bezier(.22, 1, .36, 1), transform .55s cubic-bezier(.22, 1, .36, 1);
-}
-.tilt-card.is-tilting { transition: box-shadow .3s ease, transform .12s ease-out; }
-.tilt-sheen {
-  background: radial-gradient(420px circle at var(--mx, 50%) var(--my, 50%), rgba(255,255,255,.5), rgba(255,255,255,0) 45%);
-}
-
 @media (prefers-reduced-motion: reduce) {
   .reveal, .reveal-blur { opacity: 1; transform: none; filter: none; transition: none; }
   .hero-reveal, .hero-zoom, .rise-in, .rise-in-late, .anim-in { animation: none; }
   .hero-parallax { transform: none; }
-  .tilt-card { transition: none; }
 }
 
 /* Premium v2: page/nav/micro/detail */
@@ -128,7 +117,6 @@ button:active{transform:scale(.96)}
 img{transition:transform .8s cubic-bezier(.22,1,.36,1),opacity .5s ease}
 .input:focus{transform:translateY(-1px);box-shadow:0 10px 24px -14px rgba(13,148,136,.5)}
 @keyframes badgePop{0%{transform:scale(.6);opacity:0}70%{transform:scale(1.12)}100%{transform:scale(1);opacity:1}}
-.chip{animation:badgePop .5s cubic-bezier(.22,1,.36,1) both}
 @keyframes galleryIn{from{opacity:0;transform:scale(1.04)}to{opacity:1;transform:scale(1)}}
 .gallery-in{animation:galleryIn .7s cubic-bezier(.22,1,.36,1) both}
 details>summary{cursor:pointer;transition:color .25s ease}
@@ -142,9 +130,6 @@ details[open]>*:not(summary){animation:fadeUp .45s cubic-bezier(.22,1,.36,1) bot
 .reveal.is-visible{opacity:1;transform:none;filter:none}
 @keyframes heroZoomBig{from{transform:scale(1)}to{transform:scale(1.14)}}
 .hero-zoom{animation:heroZoomBig 6s ease-in-out infinite alternate}
-@keyframes floaty{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-10px) rotate(2deg)}}
-.chip{animation:badgePop .6s cubic-bezier(.22,1,.36,1) both,floaty 3s ease-in-out 1s infinite}
 @keyframes headlineShift{0%{background-position:0% 50%}50%{background-position:100% 50%}100%{background-position:0% 50%}}
 .rise-in{background:linear-gradient(90deg,#064e3b,#0d9488,#d97706,#064e3b);background-size:250% auto;-webkit-background-clip:text;background-clip:text;color:transparent;animation:riseIn 1s cubic-bezier(.22,1,.36,1) both,headlineShift 5s linear infinite}
 .page-in{animation:pageIn .7s cubic-bezier(.22,1,.36,1) both}
-@keyframes cardFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}

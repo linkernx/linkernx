@@ -23,14 +23,19 @@ export function Reveal({
     if (!el) return;
     if (
       typeof IntersectionObserver === 'undefined' ||
-      false
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
     ) {
       setVisible(true);
       return;
     }
     const io = new IntersectionObserver(
       entries => {
-        entries.forEach(entry => setVisible(entry.isIntersecting));
+        // Once only: never toggle back off. Repeating reveal on scroll
+        // in/out caused visible flicker, especially around product rails.
+        if (entries.some(entry => entry.isIntersecting)) {
+          setVisible(true);
+          io.disconnect();
+        }
       },
       { threshold: 0.05, rootMargin: '0px 0px 60px 0px' }
     );
