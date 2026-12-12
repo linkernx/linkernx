@@ -3,7 +3,7 @@ import { KeyRound, MailCheck, ShieldCheck } from 'lucide-react';
 import { api, ApiError } from '../../lib/api';
 import { useLang } from '../../i18n';
 import { useAuth } from '../../lib/store';
-import { Field, TrustNote } from '../../components/ui';
+import { Field, PasswordInput, TrustNote } from '../../components/ui';
 
 export default function Security() {
   const { t, lang } = useLang();
@@ -66,9 +66,9 @@ export default function Security() {
       <section className="rounded-2xl border border-slate-100 bg-white p-4 shadow-card sm:p-5">
         <h2 className="mb-3 flex items-center gap-1.5 text-[14px] font-extrabold text-slate-900"><KeyRound size={15} className="text-brand-600" /> {t('c.password')}</h2>
         <form onSubmit={changePw} className="grid gap-3 sm:grid-cols-3">
-          <Field label={lang === 'bn' ? 'বর্তমান পাসওয়ার্ড' : 'Current password'}><input className="input" type="password" required value={pw.current} onChange={e => setPw(p => ({ ...p, current: e.target.value }))} /></Field>
-          <Field label={lang === 'bn' ? 'নতুন পাসওয়ার্ড' : 'New password'}><input className="input" type="password" minLength={8} required value={pw.next} onChange={e => setPw(p => ({ ...p, next: e.target.value }))} /></Field>
-          <Field label={t('c.confirmPassword')}><input className="input" type="password" minLength={8} required value={pw.confirm} onChange={e => setPw(p => ({ ...p, confirm: e.target.value }))} /></Field>
+          <Field label={lang === 'bn' ? 'বর্তমান পাসওয়ার্ড' : 'Current password'}><PasswordInput className="input" required value={pw.current} onChange={e => setPw(p => ({ ...p, current: e.target.value }))} /></Field>
+          <Field label={lang === 'bn' ? 'নতুন পাসওয়ার্ড' : 'New password'}><PasswordInput className="input" minLength={8} required value={pw.next} onChange={e => setPw(p => ({ ...p, next: e.target.value }))} /></Field>
+          <Field label={t('c.confirmPassword')}><PasswordInput className="input" minLength={8} required value={pw.confirm} onChange={e => setPw(p => ({ ...p, confirm: e.target.value }))} /></Field>
           <div className="sm:col-span-3">
             <button disabled={busy} className="rounded-xl bg-forest-900 px-5 py-2.5 text-[12px] font-bold text-white disabled:opacity-60">{busy ? t('c.loading') : t('c.save')}</button>
             {pwMsg && <p className={`mt-2 text-[11.5px] font-semibold ${pwMsg.ok ? 'text-emerald-600' : 'text-red-600'}`}>{pwMsg.text}</p>}
@@ -81,8 +81,8 @@ export default function Security() {
         <section className="rounded-2xl border border-slate-100 bg-white p-4 shadow-card sm:p-5">
           <h2 className="mb-3 flex items-center gap-1.5 text-[14px] font-extrabold text-slate-900"><KeyRound size={15} className="text-brand-600" /> {lang === 'bn' ? 'অ্যাডমিন পাসওয়ার্ড বদলান (বর্তমান পাসওয়ার্ড ছাড়া)' : 'Change admin password (without current password)'}</h2>
           <form onSubmit={setOwnPw} className="grid gap-3 sm:grid-cols-2">
-            <Field label={lang === 'bn' ? 'নতুন পাসওয়ার্ড' : 'New password'}><input className="input" type="password" minLength={8} required value={adminPw.next} onChange={e => setAdminPw(p => ({ ...p, next: e.target.value }))} /></Field>
-            <Field label={t('c.confirmPassword')}><input className="input" type="password" minLength={8} required value={adminPw.confirm} onChange={e => setAdminPw(p => ({ ...p, confirm: e.target.value }))} /></Field>
+            <Field label={lang === 'bn' ? 'নতুন পাসওয়ার্ড' : 'New password'}><PasswordInput className="input" minLength={8} required value={adminPw.next} onChange={e => setAdminPw(p => ({ ...p, next: e.target.value }))} /></Field>
+            <Field label={t('c.confirmPassword')}><PasswordInput className="input" minLength={8} required value={adminPw.confirm} onChange={e => setAdminPw(p => ({ ...p, confirm: e.target.value }))} /></Field>
             <div className="sm:col-span-2">
               <button disabled={busy} className="rounded-xl bg-forest-900 px-5 py-2.5 text-[12px] font-bold text-white disabled:opacity-60">{busy ? t('c.loading') : t('c.save')}</button>
               {adminPwMsg && <p className={`mt-2 text-[11.5px] font-semibold ${adminPwMsg.ok ? 'text-emerald-600' : 'text-red-600'}`}>{adminPwMsg.text}</p>}

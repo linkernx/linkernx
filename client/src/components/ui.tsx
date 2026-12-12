@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { X, ShieldCheck, Store, ExternalLink, SearchX } from 'lucide-react';
+import { X, ShieldCheck, Store, ExternalLink, SearchX, Eye, EyeOff } from 'lucide-react';
 import { useLang } from '../i18n';
 import { useSite } from '../lib/site';
 // demo_mode gating
@@ -182,6 +182,19 @@ export function DemoBanner() {
   return (
     <div className="border-b border-amber-200/60 bg-amber-50 px-3 py-1.5 text-center text-[11px] font-semibold text-amber-800">
       Demo mode is on — some data is sample data.
+    </div>
+  );
+}
+
+export function PasswordInput(props: React.InputHTMLAttributes<HTMLInputElement>) {
+  const [show, setShow] = useState(false);
+  const { className = 'input', ...rest } = props;
+  return (
+    <div className="relative">
+      <input {...rest} className={`${className} pr-11`} type={show ? 'text' : 'password'} />
+      <button type="button" tabIndex={-1} onClick={() => setShow(v => !v)} aria-label={show ? 'Hide password' : 'Show password'} className="absolute right-1 top-1/2 grid h-9 w-9 -translate-y-1/2 place-items-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-800">
+        {show ? <EyeOff size={18} /> : <Eye size={18} />}
+      </button>
     </div>
   );
 }

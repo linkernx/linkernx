@@ -1,11 +1,11 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { AlertTriangle, Eye, EyeOff, ShieldCheck } from 'lucide-react';
+import { AlertTriangle, ShieldCheck } from 'lucide-react';
 import { api, ApiError } from '../lib/api';
 import { useLang } from '../i18n';
 import { useAuth } from '../lib/store';
 import { setToken } from '../lib/api';
-import { Field, Logo, TrustNote } from '../components/ui';
+import { Field, Logo, PasswordInput, TrustNote } from '../components/ui';
 
 export default function Auth({ mode }: { mode: 'login' | 'register' }) {
   const { t, lang } = useLang();
@@ -21,7 +21,6 @@ export default function Auth({ mode }: { mode: 'login' | 'register' }) {
   });
   const [errs, setErrs] = useState<Record<string, string>>({});
   const [err, setErr] = useState('');
-  const [showPw, setShowPw] = useState(false);
   const [busy, setBusy] = useState(false);
   const [verify, setVerify] = useState<{ demo: boolean; code?: string; required?: boolean } | null>(null);
   const [vcode, setVcode] = useState('');
@@ -174,8 +173,8 @@ export default function Auth({ mode }: { mode: 'login' | 'register' }) {
                   <>
                     <p className="text-[12px] font-semibold leading-relaxed text-emerald-700">{t('auth.forgotSent')}</p>
                     <Field label={t('auth.resetCode')}><input className="input text-center font-mono text-lg tracking-[.4em]" inputMode="numeric" maxLength={6} value={forgotCode} onChange={e => setForgotCode(e.target.value.replace(/\D/g, ''))} /></Field>
-                    <Field label={t('c.password')}><input className="input" type="password" minLength={8} required autoComplete="new-password" value={forgotNext} onChange={e => setForgotNext(e.target.value)} /></Field>
-                    <Field label={t('c.confirmPassword')}><input className="input" type="password" minLength={8} required autoComplete="new-password" value={forgotConfirm} onChange={e => setForgotConfirm(e.target.value)} /></Field>
+                    <Field label={t('c.password')}><PasswordInput className="input" minLength={8} required autoComplete="new-password" value={forgotNext} onChange={e => setForgotNext(e.target.value)} /></Field>
+                    <Field label={t('c.confirmPassword')}><PasswordInput className="input" minLength={8} required autoComplete="new-password" value={forgotConfirm} onChange={e => setForgotConfirm(e.target.value)} /></Field>
                     {forgotResetErr && <p className="text-[11.5px] font-semibold leading-relaxed text-red-600">{forgotResetErr}</p>}
                     <div className="flex items-center gap-3">
                       <button type="button" onClick={submitForgotReset} disabled={forgotResetBusy || forgotCode.length !== 6 || !forgotNext} className="rounded-xl bg-forest-900 px-4 py-2 text-[12px] font-bold text-white disabled:opacity-60">{forgotResetBusy ? t('c.loading') : t('auth.resetSave')}</button>
@@ -198,10 +197,7 @@ export default function Auth({ mode }: { mode: 'login' | 'register' }) {
             <form onSubmit={doLogin} className="mt-5 space-y-3">
               <Field label={t('auth.email')}><input className="input" type="email" required autoComplete="email" value={form.email} onChange={e => set('email', e.target.value)} /></Field>
               <Field label={t('c.password')}>
-                <div className="relative">
-                  <input className="input pr-10" type={showPw ? 'text' : 'password'} required autoComplete="current-password" value={form.password} onChange={e => set('password', e.target.value)} />
-                  <button type="button" onClick={() => setShowPw(s => !s)} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400" aria-label="Toggle password">{showPw ? <EyeOff size={16} /> : <Eye size={16} />}</button>
-                </div>
+                <PasswordInput className="input" required autoComplete="current-password" value={form.password} onChange={e => set('password', e.target.value)} />
               </Field>
               <button type="button" onClick={() => { setForgotEmail(form.email); setForgotSent(false); setForgotErr(''); setForgotCode(''); setForgotNext(''); setForgotConfirm(''); setForgotDone(false); setForgotResetErr(''); setForgot(v => !v); }} className="text-[12px] font-semibold text-brand-700 hover:underline">{t('auth.forgot')}</button>
               {err && <p className="rounded-lg bg-red-50 px-3 py-2 text-[12px] font-semibold text-red-600">{err}</p>}
@@ -219,10 +215,10 @@ export default function Auth({ mode }: { mode: 'login' | 'register' }) {
               </div>
               <div className="grid gap-3 sm:grid-cols-2">
                 <Field label={t('c.password')} error={errs.password}>
-                  <input className={`input ${errs.password ? 'input-err' : ''}`} type="password" minLength={8} required autoComplete="new-password" value={form.password} onChange={e => set('password', e.target.value)} />
+                  <PasswordInput className={`input ${errs.password ? 'input-err' : ''}`} minLength={8} required autoComplete="new-password" value={form.password} onChange={e => set('password', e.target.value)} />
                 </Field>
                 <Field label={t('c.confirmPassword')} error={errs.confirm_password}>
-                  <input className={`input ${errs.confirm_password ? 'input-err' : ''}`} type="password" minLength={8} required autoComplete="new-password" value={form.confirm_password} onChange={e => set('confirm_password', e.target.value)} />
+                  <PasswordInput className={`input ${errs.confirm_password ? 'input-err' : ''}`} minLength={8} required autoComplete="new-password" value={form.confirm_password} onChange={e => set('confirm_password', e.target.value)} />
                 </Field>
               </div>
               <div className="rounded-xl border border-slate-100 bg-slate-50/60 p-3">

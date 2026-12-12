@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { api, ApiError } from '../lib/api';
 import { useLang } from '../i18n';
-import { Field, Logo } from '../components/ui';
+import { Field, Logo, PasswordInput } from '../components/ui';
 
 /* Reset password with the emailed 6-digit code: /reset-password
    (no link — the code is typed in here). */
@@ -41,8 +41,8 @@ export default function ResetPassword() {
           <form onSubmit={submit} className="mt-5 space-y-3">
             <Field label={t('auth.email')}><input className="input" type="email" required autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} /></Field>
             <Field label={t('auth.resetCode')}><input className="input text-center font-mono text-lg tracking-[.4em]" inputMode="numeric" maxLength={6} required value={code} onChange={e => setCode(e.target.value.replace(/\D/g, ''))} /></Field>
-            <Field label={t('c.password')}><input className="input" type="password" minLength={8} required autoComplete="new-password" value={next} onChange={e => setNext(e.target.value)} /></Field>
-            <Field label={t('c.confirmPassword')}><input className="input" type="password" minLength={8} required autoComplete="new-password" value={confirm} onChange={e => setConfirm(e.target.value)} /></Field>
+            <Field label={t('c.password')}><PasswordInput className="input" minLength={8} required autoComplete="new-password" value={next} onChange={e => setNext(e.target.value)} /></Field>
+            <Field label={t('c.confirmPassword')}><PasswordInput className="input" minLength={8} required autoComplete="new-password" value={confirm} onChange={e => setConfirm(e.target.value)} /></Field>
             {err && <p className="rounded-lg bg-red-50 px-3 py-2 text-[12px] font-semibold text-red-600">{err}</p>}
             <button disabled={busy || code.length !== 6 || !email} className="w-full rounded-xl bg-forest-900 py-3 text-sm font-bold text-white disabled:opacity-60">{busy ? t('c.loading') : t('auth.resetSave')}</button>
           </form>
