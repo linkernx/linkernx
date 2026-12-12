@@ -1730,6 +1730,28 @@ app.post('/api/admin/customers/:id/reset-password', requireAdmin, (req, res) => 
   audit(req.user.id, 'customer.reset-password', 'user', u.id, { email: u.email });
   res.json({ ok: true, temp_password: temp });
 });
+/* Manual wallet credit (Huzaif 2026-12-12): admin adds taka directly to a
+   customer's wallet. Ledger entry source_type='adjustment', status
+   'confirmed' (available immediately), reason required and stored in the
+   note + audit log. Admin-only via requireAdmin; amount is capped and
+   must be positive so this can never silently debit a customer. */
+app.post('/api/admin/customers/:id/wallet-credit', requireAdmin, (req, res) => {
+  const u = db.prepare("SELECT id, full_name, email FROM users WHERE id=? AND role='customer'").get(num(req.params.id));
+  if (!u) return res.status(404).json({ error: 'Customer not found' });
+  const amount = Math.round(num(req.body?.amount) * 100) / 100;
+  const reason = String(req.body?.reason || '').trim().slice(0, 200);
+  if (!Number.isFinite(amount) || amount <= 0) return res.status(400).json({ error: 'Amount must be more than 0' });
+  if (amount > 100000) return res.status(400).json({ error: 'Amount is too large (max ৳100,000 at a time)' });
+  if (!reason) return res.status(400).json({ error: 'Reason is required' });
+  const info = db.prepare(`INSERT INTO wallet_transactions(user_id,source_type,source_id,amount,status,note,confirmed_at)
+    VALUES(?,'adjustment',?,?, 'confirmed', ?, datetime('now'))`)
+    .run(u.id, req.user.id, amount, `Manual credit by admin: ${reason}`);
+  audit(req.user.id, 'customer.wallet-credit', 'user', u.id, { email: u.email, amount, reason, txn_id: Number(info.lastInsertRowid) });
+  notify(u.id, 'Money added to your wallet', 'ওয়ালেটে টাকা যোগ হয়েছে',
+    `৳${amount} was added to your RibhLife wallet. Reason: ${reason}`,
+    `আপনার RibhLife ওয়ালেটে ৳${amount} যোগ হয়েছে। কারণ: ${reason}`, '/dashboard/wallet');
+  res.json({ ok: true, txn_id: Number(info.lastInsertRowid), amount, wallet: walletSummary(u.id) });
+});
 app.get('/api/admin/withdrawals', requireAdmin, (_req, res) => {
   res.json(db.prepare(`SELECT w.*, u.full_name, u.email FROM withdrawal_requests w JOIN users u ON u.id=w.user_id ORDER BY w.created_at DESC`).all());
 });
