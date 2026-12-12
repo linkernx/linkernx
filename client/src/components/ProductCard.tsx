@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { ExternalLink, Heart, ShoppingCart, Store } from 'lucide-react';
 import { useLang } from '../i18n';
@@ -36,6 +36,27 @@ export default function ProductCard({ p, compact }: { p: Product; compact?: bool
     });
     push(lang === 'bn' ? 'কার্টে যোগ হয়েছে' : 'Added to cart');
   };
+  /* Premium 3D tilt: only for a real mouse/trackpad (fine pointer).
+     Touch devices keep the flat card — no tilt while scrolling. */
+  const cardRef = useRef<HTMLDivElement>(null);
+  const onTilt = (e: React.PointerEvent<HTMLDivElement>) => {
+    const el = cardRef.current;
+    if (!el || e.pointerType !== 'mouse') return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const r = el.getBoundingClientRect();
+    const px = (e.clientX - r.left) / r.width;
+    const py = (e.clientY - r.top) / r.height;
+    el.classList.add('is-tilting');
+    el.style.transform = `perspective(900px) rotateX(${((0.5 - py) * 5).toFixed(2)}deg) rotateY(${((px - 0.5) * 5).toFixed(2)}deg) translateY(-3px)`;
+    el.style.setProperty('--mx', `${px * 100}%`);
+    el.style.setProperty('--my', `${py * 100}%`);
+  };
+  const offTilt = () => {
+    const el = cardRef.current;
+    if (!el) return;
+    el.classList.remove('is-tilting');
+    el.style.transform = '';
+  };
   const toggleWish = (e: React.MouseEvent) => {
     e.preventDefault(); e.stopPropagation();
     const added = wish.toggle(p.id);
@@ -43,9 +64,11 @@ export default function ProductCard({ p, compact }: { p: Product; compact?: bool
   };
 
   return (
-    <div className="group relative flex h-full flex-col overflow-hidden rounded-2xl border border-slate-200/70 bg-white shadow-card transition hover:-translate-y-0.5 hover:shadow-lift">
+    <div ref={cardRef} onPointerMove={onTilt} onPointerLeave={offTilt}
+      className="tilt-card group relative flex h-full flex-col overflow-hidden rounded-2xl border border-white/70 bg-white/90 shadow-card backdrop-blur-sm hover:shadow-lift">
+      <div aria-hidden="true" className="tilt-sheen pointer-events-none absolute inset-0 z-10 opacity-0 transition-opacity duration-500 group-hover:opacity-100" />
       <Link to={`/product/${p.slug}`} className="relative block aspect-square overflow-hidden bg-slate-50">
-        <ImageWithFallback src={img} alt={pick(p, 'name')} className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.04]" />
+        <ImageWithFallback src={img} alt={pick(p, 'name')} className="h-full w-full object-cover transition duration-700 ease-out group-hover:scale-[1.06]" />
         <div className="absolute left-2 top-2 flex flex-col gap-1">
           <TypeBadge type={p.product_type} />
           {off > 0 && <span className="chip w-fit bg-accent-500 text-white">-{off}% {t('c.off')}</span>}

@@ -47,3 +47,70 @@
 .anim-in { animation: fadeUp .35s ease both; }
 @keyframes marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
 .marquee { animation: marquee 22s linear infinite; }
+
+/* ---- Premium motion (Apple / modern SaaS style) ----
+   Slow, soft easing; content floats up and settles. No bounce. */
+.reveal {
+  opacity: 0;
+  transform: translate3d(0, 30px, 0) scale(.985);
+  transition:
+    opacity .95s cubic-bezier(.22, 1, .36, 1),
+    transform .95s cubic-bezier(.22, 1, .36, 1),
+    filter .95s cubic-bezier(.22, 1, .36, 1);
+  will-change: opacity, transform;
+}
+.reveal-blur { filter: blur(8px); }
+.reveal.is-visible {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
+  filter: blur(0);
+  will-change: auto;
+}
+
+/* Hero: gentle fade + slow push-in on every slide change.
+   The inner media additionally drifts with scroll (parallax, set from JS). */
+@keyframes heroReveal {
+  from { opacity: .35; transform: scale(1.045); }
+  to { opacity: 1; transform: scale(1); }
+}
+.hero-reveal { animation: heroReveal 1.4s cubic-bezier(.22, 1, .36, 1) both; }
+@keyframes heroZoom {
+  from { transform: scale(1); }
+  to { transform: scale(1.055); }
+}
+.hero-zoom { animation: heroZoom 7.5s ease-out both; will-change: transform; }
+.hero-parallax { transform: scale(1.12); will-change: transform; }
+
+/* Hero headline settles in on load, Apple-style. */
+@keyframes riseIn {
+  from { opacity: 0; transform: translateY(18px); filter: blur(6px); }
+  to { opacity: 1; transform: translateY(0); filter: blur(0); }
+}
+.rise-in { animation: riseIn 1s cubic-bezier(.22, 1, .36, 1) both; }
+.rise-in-late { animation: riseIn 1s cubic-bezier(.22, 1, .36, 1) .14s both; }
+
+/* Frosted-glass surface (SaaS cards). */
+.glass {
+  background: linear-gradient(135deg, rgba(255,255,255,.82), rgba(255,255,255,.58));
+  -webkit-backdrop-filter: blur(14px) saturate(1.5);
+  backdrop-filter: blur(14px) saturate(1.5);
+  border: 1px solid rgba(255,255,255,.75);
+  box-shadow: 0 10px 34px -14px rgba(6, 60, 42, .22), inset 0 1px 0 rgba(255,255,255,.9);
+}
+
+/* Product card 3D tilt + light sheen that follows the pointer. */
+.tilt-card {
+  transform-style: preserve-3d;
+  transition: box-shadow .55s cubic-bezier(.22, 1, .36, 1), transform .55s cubic-bezier(.22, 1, .36, 1);
+}
+.tilt-card.is-tilting { transition: box-shadow .3s ease, transform .12s ease-out; }
+.tilt-sheen {
+  background: radial-gradient(420px circle at var(--mx, 50%) var(--my, 50%), rgba(255,255,255,.5), rgba(255,255,255,0) 45%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal, .reveal-blur { opacity: 1; transform: none; filter: none; transition: none; }
+  .hero-reveal, .hero-zoom, .rise-in, .rise-in-late, .anim-in { animation: none; }
+  .hero-parallax { transform: none; }
+  .tilt-card { transition: none; }
+}

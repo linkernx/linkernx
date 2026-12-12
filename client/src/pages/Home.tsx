@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   ArrowRight, BadgeCheck, Banknote, ChevronLeft, ChevronRight, Clock, Flame, Gift, HandCoins,
@@ -16,6 +16,7 @@ import LimitedDrops from '../components/LimitedDrops';
 import ReviewsSection, { CustomerReview } from '../components/ReviewsSection';
 import FaqSection from '../components/FaqSection';
 import { EmptyState, SectionHead, Spinner, ImageWithFallback } from '../components/ui';
+import { Reveal } from '../components/motion';
 import { getRecent } from '../lib/store';
 import { isBookProduct } from './Books';
 
@@ -60,11 +61,31 @@ function HomeSkeleton() {
 function HeroCarousel({ banners }: { banners: Banner[] }) {
   const { pick, lang } = useLang();
   const [idx, setIdx] = useState(0);
+  const mediaRef = useRef<HTMLElement | null>(null);
   useEffect(() => {
     if (banners.length < 2) return;
     const t = setInterval(() => setIdx(i => (i + 1) % banners.length), 7000);
     return () => clearInterval(t);
   }, [banners.length]);
+  /* Scroll parallax: the hero media drifts a little slower than the page,
+     Apple-style. rAF-throttled, passive, off for reduced motion. */
+  useEffect(() => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    let raf = 0;
+    const update = () => {
+      raf = 0;
+      const el = mediaRef.current;
+      if (!el) return;
+      const rect = el.getBoundingClientRect();
+      if (rect.bottom < 0 || rect.top > window.innerHeight) return;
+      const y = Math.min(26, Math.max(0, -rect.top * 0.07));
+      el.style.transform = `translate3d(0, ${y.toFixed(1)}px, 0) scale(1.12)`;
+    };
+    const onScroll = () => { if (!raf) raf = requestAnimationFrame(update); };
+    update();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => { window.removeEventListener('scroll', onScroll); if (raf) cancelAnimationFrame(raf); };
+  }, [idx]);
   if (!banners.length) return null;
   const b = banners[idx];
 
@@ -102,13 +123,18 @@ function HeroCarousel({ banners }: { banners: Banner[] }) {
             as a big banner. Wide 2.5:1 artwork on every screen. */}
         <div className="relative -mx-3 overflow-hidden shadow-lift sm:mx-0 sm:rounded-3xl">
           {/* The campaign banner is clickable — it goes to its link (/store). */}
-          <Link to={b.link || '/store'} className="block" aria-label={pick(b, 'title') || 'RibhLife offer'}>
-            <img
-              src={b.image}
-              alt={pick(b, 'title') || 'RibhLife offer'}
-              className="block h-auto w-full object-cover"
-              fetchPriority="high"
-            />
+          <Link to={b.link || '/store'} className="block overflow-hidden" aria-label={pick(b, 'title') || 'RibhLife offer'}>
+            <div key={`${b.id}-${idx}`} className="hero-reveal">
+              <div className="hero-zoom">
+                <img
+                  ref={el => { mediaRef.current = el; }}
+                  src={b.image}
+                  alt={pick(b, 'title') || 'RibhLife offer'}
+                  className="hero-parallax block h-auto w-full object-cover"
+                  fetchPriority="high"
+                />
+              </div>
+            </div>
           </Link>
           {arrows}
         </div>
@@ -119,9 +145,9 @@ function HeroCarousel({ banners }: { banners: Banner[] }) {
   const isPartner = b.link?.includes('partner');
   return (
     <section className="container-app mt-4" aria-roledescription="carousel">
-      <div className="relative overflow-hidden rounded-2xl border border-slate-100 bg-white shadow-lift sm:rounded-3xl">
+      <div className="glass relative overflow-hidden rounded-2xl shadow-lift sm:rounded-3xl">
         <div className="grid items-center gap-0 md:grid-cols-2">
-          <div className="relative z-10 p-6 sm:p-10">
+          <div key={`text-${idx}`} className="hero-reveal relative z-10 p-6 sm:p-10">
             <span className={`chip mb-3 ${isPartner ? 'bg-accent-500 text-white' : 'bg-emerald-50 text-emerald-700 ring-1 ring-inset ring-emerald-200'}`}>
               {isPartner ? <Flame size={12} /> : <Sparkles size={12} />}
               {isPartner ? (lang === 'bn' ? 'পার্টনার ডিল' : 'PARTNER DEALS') : (lang === 'bn' ? 'রিবহলাইফ স্টোর' : 'RIBHLIFE STORE')}
@@ -137,8 +163,12 @@ function HeroCarousel({ banners }: { banners: Banner[] }) {
               </Link>
             </div>
           </div>
-          <div className="relative block h-[220px] sm:h-[280px] md:h-[340px]">
-            <ImageWithFallback src={b.image} alt={pick(b, 'title')} className="absolute inset-0 h-full w-full object-cover" />
+          <div className="relative block h-[220px] overflow-hidden sm:h-[280px] md:h-[340px]">
+            <div key={`media-${idx}`} className="hero-zoom absolute inset-0">
+              <div ref={el => { mediaRef.current = el; }} className="hero-parallax absolute inset-0">
+                <ImageWithFallback src={b.image} alt={pick(b, 'title')} className="absolute inset-0 h-full w-full object-cover" />
+              </div>
+            </div>
             <div className="absolute inset-0 hidden bg-gradient-to-r from-white via-white/30 to-transparent md:block" />
           </div>
         </div>
@@ -155,7 +185,7 @@ function CashbackStrip({ max = 16 }: { max?: number }) {
   const pct = lang === 'bn' ? String(max).replace(/\d/g, d => '০১২৩৪৫৬৭৮৯'[Number(d)]) : String(max);
   return (
     <section className="container-app mt-3">
-      <p className="rounded-xl bg-emerald-50 px-4 py-2.5 text-center text-[12px] font-bold leading-snug text-forest-900 ring-1 ring-emerald-100 sm:text-[13px]">
+      <p className="glass rounded-xl px-4 py-2.5 text-center text-[12px] font-bold leading-snug text-forest-900 sm:text-[13px]">
         {lang === 'bn'
           ? `💰 ${pct}% পর্যন্ত ক্যাশব্যাক — ডেলিভারি ও ৭ দিনের রিটার্ন সময় শেষে ওয়ালেটে`
           : `💰 Up to ${pct}% cashback — credited to your wallet after delivery and the 7-day return window`}
@@ -174,9 +204,9 @@ function TrustStrip() {
   ];
   return (
     <section className="container-app mt-4">
-      <div className="grid grid-cols-2 gap-2 rounded-2xl border border-emerald-100 bg-emerald-50/50 p-3 sm:grid-cols-4 sm:gap-3">
+      <div className="glass grid grid-cols-2 gap-2 rounded-2xl p-3 sm:grid-cols-4 sm:gap-3">
         {items.map(({ icon: Icon, t: tk, d: dk, to }) => (
-          <Link key={tk} to={to} className="flex items-start gap-2.5 rounded-xl bg-white/70 p-2.5 transition hover:bg-white hover:shadow-sm active:scale-[0.98]">
+          <Link key={tk} to={to} className="flex items-start gap-2.5 rounded-xl border border-white/60 bg-white/55 p-2.5 backdrop-blur-md transition duration-500 hover:-translate-y-0.5 hover:bg-white/85 hover:shadow-sm active:scale-[0.98]">
             <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-forest-900 text-white"><Icon size={16} /></span>
             <div className="min-w-0">
               <p className="text-[12px] font-bold text-forest-900">{t(tk)}</p>
@@ -205,8 +235,8 @@ function Shortcuts() {
       <div className="no-scrollbar -mx-3 flex gap-2.5 overflow-x-auto px-3 pb-1 sm:mx-0 sm:grid sm:grid-cols-7 sm:px-0">
         {items.map(it => (
           <Link key={it.to + it.label} to={it.to}
-            className="group flex w-[86px] shrink-0 flex-col items-center gap-2 rounded-2xl border border-slate-100 bg-white p-3 shadow-card transition hover:-translate-y-0.5 hover:shadow-lift sm:w-auto">
-            <span className={`grid h-10 w-10 place-items-center rounded-xl ${it.bg} transition group-hover:scale-105`}><it.icon size={18} /></span>
+            className="glass group flex w-[86px] shrink-0 flex-col items-center gap-2 rounded-2xl p-3 transition duration-500 hover:-translate-y-1 hover:shadow-lift sm:w-auto">
+            <span className={`grid h-10 w-10 place-items-center rounded-xl ${it.bg} transition duration-500 group-hover:scale-110`}><it.icon size={18} /></span>
             <span className="text-center text-[11px] font-bold leading-tight text-slate-600">{it.label}</span>
           </Link>
         ))}
@@ -561,18 +591,18 @@ export default function Home() {
     <div className="pb-4">
       {/* Brand promise — the visible hero headline. */}
       <section className="container-app mt-4 text-center">
-        <h1 className="text-[22px] font-extrabold leading-tight tracking-tight text-forest-900 sm:text-[28px]">Profit in Every Step</h1>
-        <p className="mt-1 text-[13px] font-medium text-slate-500">
+        <h1 className="rise-in text-[22px] font-extrabold leading-tight tracking-tight text-forest-900 sm:text-[28px]">Profit in Every Step</h1>
+        <p className="rise-in-late mt-1 text-[13px] font-medium text-slate-500">
           {lang === 'bn'
             ? 'প্রতিটি কেনাকাটায় ক্যাশব্যাক — স্টোর থেকে কিনুন, পার্টনার ডিলেও ক্যাশব্যাক পান'
             : 'Cashback on every purchase — shop our store and earn on partner deals too'}
         </p>
       </section>
       {hero && <HeroCarousel banners={hero.items as Banner[]} />}
-      <CashbackStrip max={data?.maxCashbackPct || 16} />
-      {byKey['trust'] && <TrustStrip />}
-      {byKey['shortcuts'] && <Shortcuts />}
-      {byKey['vouchers'] && <VoucherRow vouchers={(byKey['vouchers']?.items || []) as unknown as Voucher[]} />}
+      <Reveal><CashbackStrip max={data?.maxCashbackPct || 16} /></Reveal>
+      {byKey['trust'] && <Reveal blur><TrustStrip /></Reveal>}
+      {byKey['shortcuts'] && <Reveal delay={80}><Shortcuts /></Reveal>}
+      {byKey['vouchers'] && <Reveal><VoucherRow vouchers={(byKey['vouchers']?.items || []) as unknown as Voucher[]} /></Reveal>}
 
       {dailyRail.length > 0 && (
         <section className="container-app mt-8">
@@ -581,7 +611,7 @@ export default function Home() {
         </section>
       )}
 
-      {flashRail.length > 0 && <FlashSale items={flashRail} settings={site?.settings} />}
+      {flashRail.length > 0 && <Reveal blur><FlashSale items={flashRail} settings={site?.settings} /></Reveal>}
 
       {featuredRail.length > 0 && (
         <section className="container-app mt-8">
@@ -618,7 +648,7 @@ export default function Home() {
         </section>
       )}
 
-      <PartnerBoxes />
+      <Reveal blur><PartnerBoxes /></Reveal>
 
       <SmartCollections />
 
@@ -646,13 +676,13 @@ export default function Home() {
       )}
 
       {/* The honest explainer — shown whenever the how-it-works section is on */}
-      {byKey['howitworks'] && <HowCashbackWorks />}
-      {byKey['howitworks'] && <HowItWorks />}
-      <LimitedDrops />
-      <ReviewsSection reviews={reviewsData?.reviews || []} />
-      <FaqSection />
-      <TrustSupport className="container-app mt-10" />
-      {byKey['newsletter'] && <Newsletter />}
+      {byKey['howitworks'] && <Reveal blur><HowCashbackWorks /></Reveal>}
+      {byKey['howitworks'] && <Reveal blur><HowItWorks /></Reveal>}
+      <Reveal><LimitedDrops /></Reveal>
+      <Reveal blur><ReviewsSection reviews={reviewsData?.reviews || []} /></Reveal>
+      <Reveal><FaqSection /></Reveal>
+      <Reveal><TrustSupport className="container-app mt-10" /></Reveal>
+      {byKey['newsletter'] && <Reveal blur><Newsletter /></Reveal>}
     </div>
   );
 }
@@ -660,7 +690,11 @@ export default function Home() {
 function HomeGrid({ items }: { items: Product[] }) {
   return (
     <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-      {items.map(p => <ProductCard key={p.id} p={p} />)}
+      {items.map((p, i) => (
+        <Reveal key={p.id} delay={(i % 4) * 90} className="h-full">
+          <ProductCard p={p} />
+        </Reveal>
+      ))}
     </div>
   );
 }
