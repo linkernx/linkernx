@@ -23,21 +23,16 @@ export function Reveal({
     if (!el) return;
     if (
       typeof IntersectionObserver === 'undefined' ||
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      false
     ) {
       setVisible(true);
       return;
     }
     const io = new IntersectionObserver(
       entries => {
-        entries.forEach(entry => {
-          if (entry.isIntersecting) {
-            setVisible(true);
-            io.unobserve(entry.target);
-          }
-        });
+        entries.forEach(entry => setVisible(entry.isIntersecting));
       },
-      { threshold: 0.12, rootMargin: '0px 0px -6% 0px' }
+      { threshold: 0.05, rootMargin: '0px 0px 60px 0px' }
     );
     io.observe(el);
     return () => io.disconnect();

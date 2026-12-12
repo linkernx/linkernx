@@ -136,3 +136,15 @@ details[open]>*:not(summary){animation:fadeUp .45s cubic-bezier(.22,1,.36,1) bot
 @keyframes shimmer{from{background-position:-400px 0}to{background-position:400px 0}}
 .skeleton{background:linear-gradient(90deg,#e7ecea 25%,#f4f7f6 50%,#e7ecea 75%);background-size:800px 100%;animation:shimmer 1.4s infinite}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.page-in,.chip,.gallery-in,.skeleton{animation:none}button:active{transform:none}.card:hover{transform:none}}
+
+/* VISIBLE mobile motion v3 — clearly noticeable on phone */
+.reveal{opacity:0;transform:translate3d(0,64px,0) scale(.93);transition:opacity .85s cubic-bezier(.22,1,.36,1),transform .85s cubic-bezier(.22,1,.36,1),filter .85s}
+.reveal.is-visible{opacity:1;transform:none;filter:none}
+@keyframes heroZoomBig{from{transform:scale(1)}to{transform:scale(1.14)}}
+.hero-zoom{animation:heroZoomBig 6s ease-in-out infinite alternate}
+@keyframes floaty{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-10px) rotate(2deg)}}
+.chip{animation:badgePop .6s cubic-bezier(.22,1,.36,1) both,floaty 3s ease-in-out 1s infinite}
+@keyframes headlineShift{0%{background-position:0% 50%}50%{background-position:100% 50%}100%{background-position:0% 50%}}
+.rise-in{background:linear-gradient(90deg,#064e3b,#0d9488,#d97706,#064e3b);background-size:250% auto;-webkit-background-clip:text;background-clip:text;color:transparent;animation:riseIn 1s cubic-bezier(.22,1,.36,1) both,headlineShift 5s linear infinite}
+.page-in{animation:pageIn .7s cubic-bezier(.22,1,.36,1) both}
+@keyframes cardFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
