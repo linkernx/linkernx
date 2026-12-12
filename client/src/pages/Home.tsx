@@ -330,14 +330,16 @@ function FlashSale({ items, settings }: { items: Product[]; settings: any }) {
             </div>
           </div>
           <div className="grid grid-cols-3 gap-px bg-white px-0 sm:grid-cols-6">
-            {items.map(p => (
-              <Link key={p.id} to={`/product/${p.slug}`} className="group bg-white p-2.5 transition hover:bg-rose-50/50">
+            {items.map((p, i) => (
+              <Reveal key={p.id} delay={(i % 6) * 60} className="h-full">
+              <Link to={`/product/${p.slug}`} className="group block h-full bg-white p-2.5 transition hover:bg-rose-50/50">
                 <div className="relative mb-1.5 aspect-square overflow-hidden rounded-lg bg-slate-50">
                   <ImageWithFallback src={p.images?.[0]} alt={lang === 'bn' ? p.name_bn : p.name_en} className="h-full w-full object-cover transition group-hover:scale-105" />
                 </div>
                 <p className="line-2 text-[11px] font-semibold leading-tight text-slate-700">{lang === 'bn' ? p.name_bn : p.name_en}</p>
                 <p className="mt-1 text-[12px] font-extrabold text-rose-600">৳{p.price.toLocaleString(lang === 'bn' ? 'bn-BD' : 'en-US')}</p>
               </Link>
+              </Reveal>
             ))}
           </div>
         </div>
@@ -690,10 +692,10 @@ export default function Home() {
 function HomeGrid({ items }: { items: Product[] }) {
   return (
     <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-      {items.map(p => (
-        <div key={p.id} className="h-full">
+      {items.map((p, i) => (
+        <Reveal key={p.id} delay={(i % 4) * 70} className="h-full">
           <ProductCard p={p} />
-        </div>
+        </Reveal>
       ))}
     </div>
   );
