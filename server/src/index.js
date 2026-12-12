@@ -844,6 +844,16 @@ function notifyAdmins(title_en, title_bn, body_en, body_bn, link) {
     for (const a of admins) notify(a.id, title_en, title_bn, body_en, body_bn, link);
   } catch (e) { console.error('notifyAdmins error', e.message); }
 }
+/* Email copy for admin (2026-12-12): support@ + Gmail inbox, fire-and-forget. */
+function emailAdminsNewOrder({ code, ship, total, items, pay_method }) {
+  if (!mailer) return;
+  const lines = items.map(i => `- ${i.name} x${i.qty} — ৳${i.price * i.qty}`).join('\n');
+  const text = `New order ${code}\nCustomer: ${ship.name}\nPhone: ${ship.phone}\nAddress: ${ship.address} (${ship.area})\nPayment: ${pay_method}\nTotal: ৳${total}\nItems:\n${lines}\nAdmin: ${SITE_URL}/admin/orders`;
+  for (const to of ['support@ribhlife.com', 'ribhlife@gmail.com']) {
+    mailer.sendMail({ to, subject: `New order ${code} — ৳${total}`, text })
+      .catch(e => console.error('admin order email failed', to, e.message));
+  }
+}
 
 app.post('/api/checkout', requireUser, (req, res) => {
   const { items, ship, pay_method, trx_id, pay_number, customer_note, voucher_code } = req.body || {};
@@ -912,6 +922,7 @@ app.post('/api/checkout', requireUser, (req, res) => {
     return { code, id: o.lastInsertRowid };
   });
   const result = place();
+  emailAdminsNewOrder({ code: result.code, ship, total, pay_method, items: resolved.map(r => ({ name: r.p.name_en, qty: r.qty, price: r.p.price })) });
   res.json({ ok: true, order_code: result.code, status, voucher_used: voucherUsed });
 });
 
