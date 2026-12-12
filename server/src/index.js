@@ -85,26 +85,92 @@ async function sendViaGmailApi({ to, subject, text, html }) {
   if (!r.ok) throw new Error(`gmail_send_${r.status}`);
   return r.json();
 }
+
+/* Zoho Mail API (2026-12-11): preferred sender support@ribhlife.com.
+   Needs ZOHO_CLIENT_ID + ZOHO_CLIENT_SECRET + ZOHO_REFRESH_TOKEN
+   (Self Client at api-console.zoho.com, scopes ZohoMail.accounts.READ,
+   ZohoMail.messages.CREATE; refresh token does not expire unless revoked).
+   Optional ZOHO_ACCOUNT_ID, ZOHO_FROM, ZOHO_DC (com default). */
+const zohoConfigured = !!(process.env.ZOHO_CLIENT_ID && process.env.ZOHO_CLIENT_SECRET && process.env.ZOHO_REFRESH_TOKEN);
+let zohoToken = null;
+async function zohoAccessToken() {
+  if (zohoToken && zohoToken.expiresAt > Date.now() + 60000) return zohoToken.value;
+  const dc = process.env.ZOHO_DC || 'com';
+  const r = await fetch(`https://accounts.zoho.${dc}/oauth/v2/token`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({
+      client_id: process.env.ZOHO_CLIENT_ID,
+      client_secret: process.env.ZOHO_CLIENT_SECRET,
+      refresh_token: process.env.ZOHO_REFRESH_TOKEN,
+      grant_type: 'refresh_token'
+    }),
+    signal: AbortSignal.timeout(15000)
+  });
+  if (!r.ok) throw new Error(`zoho_token_${r.status}`);
+  const j = await r.json();
+  if (!j.access_token) throw new Error('zoho_token_missing');
+  zohoToken = { value: j.access_token, expiresAt: Date.now() + (j.expires_in || 3600) * 1000 };
+  return zohoToken.value;
+}
+let zohoAccountId = process.env.ZOHO_ACCOUNT_ID || null;
+async function sendViaZohoApi({ to, subject, text, html }) {
+  const dc = process.env.ZOHO_DC || 'com';
+  const token = await zohoAccessToken();
+  const headers = { Authorization: `Zoho-oauthtoken ${token}`, 'Content-Type': 'application/json' };
+  if (!zohoAccountId) {
+    const ar = await fetch(`https://mail.zoho.${dc}/api/accounts`, { headers, signal: AbortSignal.timeout(15000) });
+    if (!ar.ok) throw new Error(`zoho_accounts_${ar.status}`);
+    const aj = await ar.json();
+    zohoAccountId = aj?.data?.[0]?.accountId;
+    if (!zohoAccountId) throw new Error('zoho_account_missing');
+  }
+  const r = await fetch(`https://mail.zoho.${dc}/api/accounts/${zohoAccountId}/messages`, {
+    method: 'POST', headers,
+    body: JSON.stringify({
+      fromAddress: process.env.ZOHO_FROM || 'support@ribhlife.com',
+      toAddress: to, subject,
+      content: html || text || '', mailFormat: html ? 'html' : 'plaintext'
+    }),
+    signal: AbortSignal.timeout(15000)
+  });
+  if (!r.ok) throw new Error(`zoho_send_${r.status}`);
+  return r.json();
+}
 const smtpPort = Number(process.env.SMTP_PORT || 465);
 const smtpMailer = (process.env.SMTP_USER && process.env.SMTP_PASS) ? nodemailer.createTransport({
   host: process.env.SMTP_HOST || 'smtp.gmail.com', port: smtpPort, secure: smtpPort === 465,
   connectionTimeout: 10000, greetingTimeout: 10000, socketTimeout: 15000,
   auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS }
 }) : null;
-const mailer = (gmailConfigured || process.env.RESEND_API_KEY || smtpMailer) ? {
+const mailer = (zohoConfigured || gmailConfigured || process.env.RESEND_API_KEY || smtpMailer) ? {
   async sendMail({ to, subject, text, html }) {
-    if (gmailConfigured) return sendViaGmailApi({ to, subject, text, html });
-    if (process.env.RESEND_API_KEY) {
-      const r = await fetch('https://api.resend.com/emails', {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ from: process.env.MAIL_FROM || 'RibhLife <noreply@ribhlife.com>', to: [to], subject, text, html }),
-        signal: AbortSignal.timeout(15000)
-      });
-      if (!r.ok) throw new Error(`resend_${r.status}`);
-      return r.json();
+    const errors = [];
+    if (zohoConfigured) {
+      try { return await sendViaZohoApi({ to, subject, text, html }); }
+      catch (e) { errors.push(e.message); console.error('Zoho API send failed:', e.message); }
     }
-    return smtpMailer.sendMail({ from: `"RibhLife" <${process.env.SMTP_USER}>`, to, subject, text, html });
+    if (gmailConfigured) {
+      try { return await sendViaGmailApi({ to, subject, text, html }); }
+      catch (e) { errors.push(e.message); console.error('Gmail API send failed:', e.message); }
+    }
+    if (process.env.RESEND_API_KEY) {
+      try {
+        const r = await fetch('https://api.resend.com/emails', {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ from: process.env.MAIL_FROM || 'RibhLife <noreply@ribhlife.com>', to: [to], subject, text, html }),
+          signal: AbortSignal.timeout(15000)
+        });
+        if (!r.ok) throw new Error(`resend_${r.status}`);
+        return r.json();
+      } catch (e) { errors.push(e.message); console.error('Resend send failed:', e.message); }
+    }
+    if (smtpMailer) {
+      try { return await smtpMailer.sendMail({ from: `"RibhLife" <${process.env.SMTP_USER}>`, to, subject, text, html }); }
+      catch (e) { errors.push(e.message); console.error('SMTP send failed:', e.message); }
+    }
+    throw new Error(errors.join('; ') || 'email_not_configured');
   }
 } : null;
 const SITE_URL = (process.env.PUBLIC_URL || 'https://ribhlife.com').replace(/\/$/, '');
