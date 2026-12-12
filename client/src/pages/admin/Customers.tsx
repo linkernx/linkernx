@@ -16,7 +16,7 @@ export default function Customers() {
   const [resetErr, setResetErr] = useState('');
   const [creditFor, setCreditFor] = useState<any | null>(null);
   const [creditAmount, setCreditAmount] = useState('');
-  const [creditReason, setCreditReason] = useState('');
+  const [creditReason, setCreditReason] = useState('Cashback');
   const [crediting, setCrediting] = useState(false);
   const [creditMsg, setCreditMsg] = useState('');
   const [creditErr, setCreditErr] = useState('');
@@ -31,7 +31,7 @@ export default function Customers() {
     try {
       const r = await api.post<any>(`/api/admin/customers/${creditFor.id}/wallet-credit`, { amount, reason: creditReason.trim() });
       setCreditMsg(lang === 'bn' ? `${creditFor.full_name}-এর ওয়ালেটে ৳${r.amount} যোগ হয়েছে। এখন available ৳${r.wallet.available}` : `৳${r.amount} added to ${creditFor.full_name}'s wallet. Available now ৳${r.wallet.available}`);
-      setCreditFor(null); setCreditAmount(''); setCreditReason('');
+      setCreditFor(null); setCreditAmount(''); setCreditReason('Cashback');
       cReload();
     } catch (e: any) {
       setCreditErr(e?.message || 'Failed');
@@ -75,16 +75,18 @@ export default function Customers() {
             {creditMsg && <p className="mb-3 rounded-lg bg-emerald-50 px-3 py-2 text-[12px] font-semibold text-emerald-800 ring-1 ring-emerald-200">{creditMsg}</p>}
             {creditErr && !creditFor && <p className="mb-3 rounded-lg bg-red-50 px-3 py-2 text-[12px] font-semibold text-red-600">{creditErr}</p>}
             {creditFor && (
-              <div className="mb-3 rounded-xl bg-white p-3 ring-1 ring-emerald-200">
-                <p className="text-[12.5px] font-extrabold text-slate-900">{lang === 'bn' ? 'ওয়ালেটে টাকা যোগ করুন' : 'Add money to wallet'} — {creditFor.full_name}</p>
-                <p className="text-[11px] text-slate-400">{creditFor.email} · {lang === 'bn' ? 'এখন available' : 'Available now'} <Money n={creditFor.wallet.available} /></p>
-                <div className="mt-2 flex flex-wrap gap-2">
-                  <input className="input w-32 py-2 text-[12px]" type="number" min="1" inputMode="decimal" placeholder={lang === 'bn' ? 'টাকা (৳)' : 'Amount (৳)'} value={creditAmount} onChange={e => setCreditAmount(e.target.value)} />
-                  <input className="input min-w-[200px] flex-1 py-2 text-[12px]" placeholder={lang === 'bn' ? 'কারণ (যেমন: অফলাইন অর্ডারের ক্যাশব্যাক)' : 'Reason (e.g. cashback for offline order)'} value={creditReason} onChange={e => setCreditReason(e.target.value)} />
-                  <button type="button" disabled={crediting} onClick={addWalletCredit} className="rounded-lg bg-emerald-700 px-4 py-2 text-[12px] font-bold text-white disabled:opacity-60">{crediting ? (lang === 'bn' ? 'যোগ হচ্ছে…' : 'Adding…') : (lang === 'bn' ? 'যোগ করুন' : 'Add')}</button>
-                  <button type="button" onClick={() => { setCreditFor(null); setCreditErr(''); }} className="rounded-lg bg-white px-3 py-2 text-[12px] font-bold text-slate-500 ring-1 ring-slate-200">{lang === 'bn' ? 'বাতিল' : 'Cancel'}</button>
+              <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={() => { setCreditFor(null); setCreditErr(''); }}>
+                <div className="w-full max-w-md rounded-2xl bg-white p-4 ring-1 ring-emerald-200" onClick={e => e.stopPropagation()}>
+                  <p className="text-[15px] font-extrabold text-slate-900">Add money to wallet — {creditFor.full_name}</p>
+                  <p className="mt-0.5 text-[12px] text-slate-400">{creditFor.email} · Available now <Money n={creditFor.wallet.available} /></p>
+                  <input autoFocus className="input mt-3 w-full py-2.5 text-[13px]" type="number" min="1" inputMode="decimal" placeholder="Amount (৳)" value={creditAmount} onChange={e => setCreditAmount(e.target.value)} />
+                  <div className="mt-2 flex gap-2">
+                    <input className="input min-w-0 flex-1 py-2.5 text-[13px]" placeholder="Cashback" value={creditReason} onChange={e => setCreditReason(e.target.value)} />
+                    <button type="button" disabled={crediting} onClick={addWalletCredit} className="rounded-xl bg-emerald-700 px-5 py-2.5 text-[13px] font-bold text-white disabled:opacity-60">{crediting ? 'Adding…' : 'Add'}</button>
+                  </div>
+                  <button type="button" onClick={() => { setCreditFor(null); setCreditErr(''); }} className="mt-2 rounded-xl bg-white px-4 py-2.5 text-[13px] font-bold text-slate-500 ring-1 ring-slate-200">Cancel</button>
+                  {creditErr && <p className="mt-2 text-[12px] font-semibold text-red-600">{creditErr}</p>}
                 </div>
-                {creditErr && <p className="mt-2 text-[12px] font-semibold text-red-600">{creditErr}</p>}
               </div>
             )}
             {/* Mobile: customer cards (table is too wide for phones) */}
@@ -96,7 +98,7 @@ export default function Customers() {
                   <p className="mt-1 text-[11.5px] text-slate-500">{c.mobile || '—'} · {fmtDate(c.created_at, lang)}</p>
                   <p className="mt-1 text-[12px]"><span className="font-bold text-emerald-700">{lang === 'bn' ? 'Available' : 'Available'} <Money n={c.wallet.available} /></span> <span className="text-amber-700">· {lang === 'bn' ? 'Pending' : 'Pending'} <Money n={c.wallet.pending} /></span></p>
                   <div className="mt-2 flex gap-2">
-                    <button type="button" onClick={() => { setCreditFor(c); setCreditErr(''); setCreditMsg(''); }} className="rounded-lg bg-emerald-700 px-3 py-2 text-[11.5px] font-bold text-white">{lang === 'bn' ? 'ওয়ালেটে টাকা যোগ' : 'Add wallet money'}</button>
+                    <button type="button" onClick={() => { setCreditFor(c); setCreditAmount(''); setCreditReason('Cashback'); setCreditErr(''); setCreditMsg(''); }} className="rounded-lg bg-emerald-700 px-3 py-2 text-[11.5px] font-bold text-white">{lang === 'bn' ? 'ওয়ালেটে টাকা যোগ' : 'Add wallet money'}</button>
                     <button type="button" disabled={resetting === c.id} onClick={() => resetPassword(c)} className="rounded-lg bg-white px-3 py-2 text-[11.5px] font-bold text-brand-700 ring-1 ring-slate-200 disabled:opacity-60">{lang === 'bn' ? 'পাসওয়ার্ড রিসেট' : 'Reset password'}</button>
                   </div>
                 </div>
@@ -132,7 +134,7 @@ export default function Customers() {
                       <td className="text-[12px] font-bold text-emerald-700"><Money n={c.wallet.available} /></td>
                       <td className="text-[12px] text-amber-700"><Money n={c.wallet.pending} /></td>
                       <td className="whitespace-nowrap text-[11px] text-slate-400">{fmtDate(c.created_at, lang)}</td>
-                      <td><button type="button" onClick={() => { setCreditFor(c); setCreditErr(''); setCreditMsg(''); }} className="whitespace-nowrap rounded-lg bg-emerald-700 px-2.5 py-1.5 text-[11px] font-bold text-white">{lang === 'bn' ? 'টাকা যোগ' : 'Add money'}</button></td>
+                      <td><button type="button" onClick={() => { setCreditFor(c); setCreditAmount(''); setCreditReason('Cashback'); setCreditErr(''); setCreditMsg(''); }} className="whitespace-nowrap rounded-lg bg-emerald-700 px-2.5 py-1.5 text-[11px] font-bold text-white">{lang === 'bn' ? 'টাকা যোগ' : 'Add money'}</button></td>
                       <td><button type="button" disabled={resetting === c.id} onClick={() => resetPassword(c)} className="whitespace-nowrap rounded-lg bg-white px-2.5 py-1.5 text-[11px] font-bold text-brand-700 ring-1 ring-slate-200 hover:bg-slate-50 disabled:opacity-60">{resetting === c.id ? (lang === 'bn' ? 'হচ্ছে…' : 'Resetting…') : (lang === 'bn' ? 'রিসেট করুন' : 'Reset')}</button></td>
                     </tr>
                   ))}
