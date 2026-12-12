@@ -110,6 +110,9 @@ function HeroCarousel({ banners }: { banners: Banner[] }) {
               fetchPriority="high"
             />
           </Link>
+          <span aria-hidden className="coin pointer-events-none absolute right-3 top-2 z-20 text-[26px] sm:text-4xl">🪙</span>
+          <span aria-hidden className="coin pointer-events-none absolute bottom-8 right-12 z-20 text-[20px] sm:text-3xl" style={{animationDelay:'.7s'}}>💰</span>
+          <span aria-hidden className="badge-pulse pointer-events-none absolute left-2 top-2 z-20 rounded-full bg-amber-400 px-2.5 py-1 text-[11px] font-extrabold text-amber-950 shadow-lg sm:text-[13px]">{lang === 'bn' ? 'ক্যাশব্যাক অফার!' : 'Cashback offer!'}</span>
           {arrows}
         </div>
       </section>
@@ -126,8 +129,8 @@ function HeroCarousel({ banners }: { banners: Banner[] }) {
               {isPartner ? <Flame size={12} /> : <Sparkles size={12} />}
               {isPartner ? (lang === 'bn' ? 'পার্টনার ডিল' : 'PARTNER DEALS') : (lang === 'bn' ? 'রিবহলাইফ স্টোর' : 'RIBHLIFE STORE')}
             </span>
-            <h1 className="text-2xl font-extrabold leading-tight tracking-tight text-forest-900 sm:text-4xl">{pick(b, 'title')}</h1>
-            <p className="mt-2 max-w-md text-[13px] leading-relaxed text-slate-600 sm:text-sm">{pick(b, 'subtitle')}</p>
+            <h1 className="hero-text text-2xl font-extrabold leading-tight tracking-tight text-forest-900 sm:text-4xl">{pick(b, 'title')}</h1>
+            <p className="hero-text-2 mt-2 max-w-md text-[13px] leading-relaxed text-slate-600 sm:text-sm">{pick(b, 'subtitle')}</p>
             <div className="mt-5 flex flex-wrap gap-2">
               <Link to={b.link || '/store'} className="inline-flex items-center gap-1.5 rounded-xl bg-forest-900 px-5 py-2.5 text-[13px] font-bold text-white shadow-md transition hover:bg-forest-800">
                 {pick(b, 'cta') || (lang === 'bn' ? 'কেনাকাটা করুন' : 'Shop now')} <ArrowRight size={15} />
@@ -155,11 +158,11 @@ function CashbackStrip({ max = 16 }: { max?: number }) {
   const pct = lang === 'bn' ? String(max).replace(/\d/g, d => '০১২৩৪৫৬৭৮৯'[Number(d)]) : String(max);
   return (
     <section className="container-app mt-3">
-      <p className="rounded-xl bg-emerald-50 px-4 py-2.5 text-center text-[12px] font-bold leading-snug text-forest-900 ring-1 ring-emerald-100 sm:text-[13px]">
-        {lang === 'bn'
-          ? `💰 ${pct}% পর্যন্ত ক্যাশব্যাক — ডেলিভারি ও ৭ দিনের রিটার্ন সময় শেষে ওয়ালেটে`
-          : `💰 Up to ${pct}% cashback — credited to your wallet after delivery and the 7-day return window`}
-      </p>
+      <div className="overflow-hidden rounded-xl bg-gradient-to-r from-emerald-700 via-emerald-600 to-amber-500 py-2.5 shadow-md">
+        <div className="marquee-fast flex w-max whitespace-nowrap text-[13px] font-extrabold text-white sm:text-sm">
+          {[0,1].map(k => <span key={k} className="pr-2">{Array.from({length:4}).map((_,i) => <span key={i} className="mx-4">{lang === 'bn' ? `💰 ${pct}% পর্যন্ত ক্যাশব্যাক 🪙 ক্যাশ অন ডেলিভারি 🚚 সারা দেশে ডেলিভারি 🎁` : `💰 Up to ${pct}% cashback 🪙 Cash on delivery 🚚 Nationwide delivery 🎁`}</span>)}</span>)}
+        </div>
+      </div>
     </section>
   );
 }
@@ -175,9 +178,9 @@ function TrustStrip() {
   return (
     <section className="container-app mt-4">
       <div className="grid grid-cols-2 gap-2 rounded-2xl border border-emerald-100 bg-emerald-50/50 p-3 sm:grid-cols-4 sm:gap-3">
-        {items.map(({ icon: Icon, t: tk, d: dk, to }) => (
+        {items.map(({ icon: Icon, t: tk, d: dk, to }, i) => (
           <Link key={tk} to={to} className="flex items-start gap-2.5 rounded-xl bg-white/70 p-2.5 transition hover:bg-white hover:shadow-sm active:scale-[0.98]">
-            <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-forest-900 text-white"><Icon size={16} /></span>
+            <span style={{['--i' as any]: i}} className="icon-wiggle grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-forest-900 text-white"><Icon size={16} /></span>
             <div className="min-w-0">
               <p className="text-[12px] font-bold text-forest-900">{t(tk)}</p>
               <p className="text-[11px] leading-snug text-slate-500">{t(dk)}</p>
@@ -203,10 +206,10 @@ function Shortcuts() {
   return (
     <section className="container-app mt-4">
       <div className="no-scrollbar -mx-3 flex gap-2.5 overflow-x-auto px-3 pb-1 sm:mx-0 sm:grid sm:grid-cols-7 sm:px-0">
-        {items.map(it => (
+        {items.map((it, i) => (
           <Link key={it.to + it.label} to={it.to}
             className="group flex w-[86px] shrink-0 flex-col items-center gap-2 rounded-2xl border border-slate-100 bg-white p-3 shadow-card transition hover:-translate-y-0.5 hover:shadow-lift sm:w-auto">
-            <span className={`grid h-10 w-10 place-items-center rounded-xl ${it.bg} transition group-hover:scale-105`}><it.icon size={18} /></span>
+            <span style={{['--i' as any]: i}} className={`icon-wiggle grid h-10 w-10 place-items-center rounded-xl ${it.bg} transition group-hover:scale-110`}><it.icon size={18} /></span>
             <span className="text-center text-[11px] font-bold leading-tight text-slate-600">{it.label}</span>
           </Link>
         ))}
@@ -561,8 +564,8 @@ export default function Home() {
     <div className="pb-4">
       {/* Brand promise — the visible hero headline. */}
       <section className="container-app mt-4 text-center">
-        <h1 className="text-[22px] font-extrabold leading-tight tracking-tight text-forest-900 sm:text-[28px]">Profit in Every Step</h1>
-        <p className="mt-1 text-[13px] font-medium text-slate-500">
+        <h1 className="hero-text hero-title text-[26px] font-extrabold leading-tight tracking-tight sm:text-[32px]">Profit in Every Step</h1>
+        <p className="hero-text-2 mt-1 text-[13px] font-medium text-slate-500">
           {lang === 'bn'
             ? 'প্রতিটি কেনাকাটায় ক্যাশব্যাক — স্টোর থেকে কিনুন, পার্টনার ডিলেও ক্যাশব্যাক পান'
             : 'Cashback on every purchase — shop our store and earn on partner deals too'}

@@ -53,8 +53,8 @@
 .hero-in { animation: heroIn .7s cubic-bezier(.22,1,.36,1) both; }
 @keyframes kenburns { from{transform:scale(1)} to{transform:scale(1.06)} }
 .kenburns { animation: kenburns 7s ease-out both; }
-@keyframes cardIn { from{opacity:0; transform:translateY(14px) scale(.98);} to{opacity:1; transform:none;} }
-.card-in { animation: cardIn .45s cubic-bezier(.22,1,.36,1) both; animation-delay: calc(var(--i,0)*45ms); }
+@keyframes cardIn { 0%{opacity:0; transform:translateY(46px) scale(.9);} 60%{opacity:1; transform:translateY(-8px) scale(1.02);} 80%{transform:translateY(3px) scale(.995);} 100%{opacity:1; transform:none;} }
+.card-in { animation: cardIn .75s cubic-bezier(.22,1,.36,1) both; animation-delay: calc(var(--i,0)*90ms); }
 .reveal { opacity:0; transform:translateY(18px); transition:opacity .55s ease, transform .55s cubic-bezier(.22,1,.36,1); }
 .reveal.is-in { opacity:1; transform:none; }
 @keyframes shimmer { from{background-position:200% 0} to{background-position:-200% 0} }
@@ -64,8 +64,23 @@
 .btn-press { transition:transform .12s ease, filter .15s ease; }
 .btn-press:hover{filter:brightness(1.07)} .btn-press:active{transform:scale(.96)}
 @keyframes floaty { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-4px)} }
-.floaty{animation:floaty 3s ease-in-out infinite}
+.floaty{animation:floaty 2.2s ease-in-out infinite}
+@keyframes heroText {0%{opacity:0;transform:translateX(-60px)}60%{opacity:1;transform:translateX(8px)}100%{opacity:1;transform:none}}
+.hero-text{animation:heroText .9s cubic-bezier(.22,1,.36,1) both}
+.hero-text-2{animation:heroText .9s .25s cubic-bezier(.22,1,.36,1) both}
+@keyframes coinFloat{0%,100%{transform:translateY(0) rotate(-8deg) scale(1)}50%{transform:translateY(-16px) rotate(10deg) scale(1.15)}}
+.coin{animation:coinFloat 2.4s ease-in-out infinite;filter:drop-shadow(0 6px 8px rgba(0,0,0,.35))}
+@keyframes badgePulse{0%,100%{transform:scale(1) rotate(-3deg)}50%{transform:scale(1.12) rotate(3deg)}}
+.badge-pulse{animation:badgePulse 1.6s ease-in-out infinite}
+@keyframes wiggle{0%,100%{transform:rotate(0)}25%{transform:rotate(-10deg) scale(1.12)}75%{transform:rotate(10deg) scale(1.12)}}
+.icon-wiggle{animation:wiggle 2.8s ease-in-out infinite;animation-delay:calc(var(--i,0)*.35s)}
+.btn-press{position:relative;overflow:hidden}
+.btn-press::after{content:'';position:absolute;top:0;left:-80%;width:50%;height:100%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.55),transparent);transform:skewX(-20deg);animation:shine 2.6s ease-in-out infinite}
+@keyframes shine{0%,55%{left:-80%}85%,100%{left:130%}}
+.marquee-fast{animation:marquee 14s linear infinite}
+@keyframes gradientShift{0%,100%{background-position:0% 50%}50%{background-position:100% 50%}}
+.hero-title{background:linear-gradient(90deg,#064e3b,#059669,#d97706,#064e3b);background-size:250% auto;-webkit-background-clip:text;background-clip:text;color:transparent;animation:gradientShift 4s ease infinite}
 @media (prefers-reduced-motion: reduce){
-  .hero-in,.kenburns,.card-in,.skeleton,.pop,.floaty,.marquee,.anim-in{animation:none!important}
+  .hero-in,.kenburns,.card-in,.skeleton,.pop,.floaty,.marquee,.anim-in,.hero-text,.hero-text-2,.coin,.badge-pulse,.icon-wiggle,.marquee-fast,.hero-title{animation:none!important}.btn-press::after{display:none}
   .reveal{opacity:1;transform:none;transition:none}
 }
